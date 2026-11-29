@@ -18,6 +18,7 @@ use App\Services\Integrations\IntegrationLogger;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 
 class PaymentService
@@ -162,11 +163,18 @@ class PaymentService
         $gateway = config('farah.integrations.payment.driver');
 
         if (! $valid) {
+            // Forged calls are refused every time but recorded only up to 30 an hour, with no body kept:
+            // enough for the team to see an attack, never enough to fill the table.
+            if (RateLimiter::tooManyAttempts('webhook:invalid-signature', 30)) {
+                throw new BusinessException('Invalid signature', 'invalid_signature', 401);
+            }
+            RateLimiter::hit('webhook:invalid-signature', 3600);
+
             WebhookEvent::create([
                 'gateway' => $gateway,
                 'event_id' => 'invalid:'.Str::uuid(), // never collides with (or blocks) the genuine event id
-                'type' => $data['type'] ?? null,
-                'payload' => $payload,
+                'type' => Str::limit((string) ($data['type'] ?? ''), 60) ?: null,
+                'payload' => [],
                 'signature_valid' => false,
                 'error' => 'invalid signature (claimed id: '.Str::limit((string) ($data['event_id'] ?? '-'), 100).')',
             ]);

@@ -9,6 +9,7 @@ return [
         'minutes' => '{1} 1 minute|[2,*] :count minutes',
     ],
     'method_not_allowed' => 'This action is not available on this address.',
+    'update_required' => 'This version of the app is too old. Update the app to continue.',
     'maintenance' => 'The app is under short maintenance. You can browse and see your bookings; booking and payment will be back shortly.',
     'links' => [
         'expired' => 'This link has expired. Open it again from where you got it.',

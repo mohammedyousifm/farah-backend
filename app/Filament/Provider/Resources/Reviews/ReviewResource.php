@@ -28,7 +28,7 @@ class ReviewResource extends Resource
 
     protected static string $area = 'reviews';
 
-    protected static ?string $viewPermission = null;
+    protected static ?string $viewPermission = 'reviews.reply'; // a member without it does not see this area at all
 
     protected static ?string $managePermission = 'reviews.reply';
 

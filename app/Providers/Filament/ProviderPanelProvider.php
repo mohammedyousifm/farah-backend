@@ -15,6 +15,7 @@ use App\Filament\Provider\Resources\Venues\VenueResource;
 use App\Filament\Provider\Support\ProviderAccess;
 use App\Filament\Support\Brand;
 use App\Filament\Support\InitialsAvatar;
+use App\Http\Middleware\EnforceSessionTimeout;
 use App\Http\Middleware\SetAdminLocale;
 use App\Models\Provider;
 use Filament\Actions\Action;
@@ -137,6 +138,7 @@ class ProviderPanelProvider extends PanelProvider
                 StartSession::class,
                 SetAdminLocale::class,
                 AuthenticateSession::class,
+                EnforceSessionTimeout::class.':provider,provider',
                 ShareErrorsFromSession::class,
                 PreventRequestForgery::class,
                 SubstituteBindings::class,
@@ -145,7 +147,7 @@ class ProviderPanelProvider extends PanelProvider
             ])
             // Same as the admin panel: only the locale re-runs on Livewire updates.
             // Never make the session stack persistent (it logs the user out).
-            ->persistentMiddleware([SetAdminLocale::class])
+            ->persistentMiddleware([SetAdminLocale::class, EnforceSessionTimeout::class])
             ->authMiddleware([
                 Authenticate::class,
             ]);

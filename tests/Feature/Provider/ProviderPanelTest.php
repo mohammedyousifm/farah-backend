@@ -155,14 +155,15 @@ class ProviderPanelTest extends ProviderPanelTestCase
 
         // Sees orders and bookings, nothing else.
         $this->actingAs($this->staff(['orders.view']), 'provider');
-        $this->assertStatuses($only(['dashboard', 'venues', 'venues.view', 'orders', 'orders.view', 'bookings', 'schedule', 'reviews', 'sectors']), 200);
-        $this->assertStatuses($only(['profile', 'documents', 'check-in', 'team', 'ledger', 'settlements', 'venues.create', 'venues.edit']), 403);
+        $this->assertStatuses($only(['dashboard', 'orders', 'orders.view', 'bookings', 'schedule']), 200);
+        // The store, its reviews and its activity types open only with their own permission (WEB-20).
+        $this->assertStatuses($only(['profile', 'documents', 'check-in', 'team', 'ledger', 'settlements', 'venues', 'venues.view', 'venues.create', 'venues.edit', 'reviews', 'sectors']), 403);
 
         // Counter staff: check-in only.
         $this->flushSession(); // AuthenticateSession ties the session to one user's password hash
         $this->actingAs($this->staff(['bookings.checkin'], 'door@example.com'), 'provider');
-        $this->assertStatuses($only(['dashboard', 'check-in', 'venues']), 200);
-        $this->assertStatuses($only(['orders', 'bookings', 'schedule', 'venues.create', 'venues.edit', 'ledger']), 403);
+        $this->assertStatuses($only(['dashboard', 'check-in']), 200);
+        $this->assertStatuses($only(['orders', 'bookings', 'schedule', 'venues', 'venues.create', 'venues.edit', 'ledger', 'reviews', 'sectors']), 403);
 
         // Venue manager: venues and the schedule, no orders.
         $this->flushSession();

@@ -6,6 +6,9 @@ use Filament\Auth\Http\Responses\Contracts\LoginResponse;
 use DanHarrin\LivewireRateLimiting\Exceptions\TooManyRequestsException;
 use Filament\Auth\Pages\Login as BaseLogin;
 use Filament\Notifications\Notification;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Dashboard sign-in (both panels). AUTH-ADMIN-001: the typed password never travels back to the browser.
@@ -19,10 +22,28 @@ class Login extends BaseLogin
 {
     private const PENDING = 'auth.pending_login_password';
 
+    private const ACCOUNT_ATTEMPTS = 10;
+
+    private const ACCOUNT_LOCK_SECONDS = 900;
+
     public function authenticate(): ?LoginResponse
     {
         if ($this->awaitingSecondStep() && blank($this->data['password'] ?? null) && session()->has(self::PENDING)) {
             $this->data['password'] = decrypt(session()->get(self::PENDING));
+        }
+
+        // Filament's own limit is per address. This one follows the account, so guesses spread over many
+        // addresses are stopped too: 10 wrong passwords for one e-mail pause that e-mail for 15 minutes.
+        $account = 'panel-login:'.sha1(Str::lower(trim((string) ($this->data['email'] ?? ''))));
+        if (RateLimiter::tooManyAttempts($account, self::ACCOUNT_ATTEMPTS)) {
+            $this->data['password'] = null;
+            $this->resetErrorBag();
+            Notification::make()->danger()
+                ->title(__('admin.login.locked_title'))
+                ->body(__('admin.login.locked_body', ['seconds' => RateLimiter::availableIn($account)]))
+                ->send();
+
+            return null;
         }
 
         $signedIn = false;
@@ -30,8 +51,15 @@ class Login extends BaseLogin
         try {
             $response = parent::authenticate();
             $signedIn = $response !== null;
+            if ($signedIn) {
+                RateLimiter::clear($account);
+            }
 
             return $response;
+        } catch (ValidationException $e) {
+            RateLimiter::hit($account, self::ACCOUNT_LOCK_SECONDS);
+
+            throw $e;
         } finally {
             if (! $signedIn && $this->awaitingSecondStep() && filled($this->data['password'] ?? null)) {
                 session()->put(self::PENDING, encrypt((string) $this->data['password']));

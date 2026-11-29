@@ -27,7 +27,7 @@ class EnforceSessionTimeout
 
     public const LAST_ACTIVITY = 'auth.last_activity_at';
 
-    public function handle(Request $request, Closure $next, string $guard = 'web'): Response
+    public function handle(Request $request, Closure $next, string $guard = 'web', string $panel = 'admin'): Response
     {
         $auth = Auth::guard($guard);
         if (! $request->hasSession() || ! $auth->check()) {
@@ -43,14 +43,14 @@ class EnforceSessionTimeout
             // First request of this sign-in (or a session from before this check existed).
             $session->put(self::STARTED, $now);
             $session->put(self::LAST_ACTIVITY, $now);
-        } elseif ($now - $last > self::idleSeconds() || $now - $started > self::absoluteSeconds()) {
+        } elseif ($now - $last > self::idleSeconds($panel) || $now - $started > self::absoluteSeconds($panel)) {
             $auth->logout();
             $session->invalidate();
             $session->regenerateToken();
 
             Notification::make()->warning()->title(__('admin.session.expired'))->persistent()->send();
 
-            return redirect()->to(Filament::getPanel('admin')->getLoginUrl());
+            return redirect()->to(Filament::getPanel($panel)->getLoginUrl());
         }
 
         $response = $next($request);
@@ -62,14 +62,14 @@ class EnforceSessionTimeout
         return $response;
     }
 
-    public static function idleSeconds(): int
+    public static function idleSeconds(string $panel = 'admin'): int
     {
-        return max(1, (int) config('farah.admin_session.idle_minutes', 30)) * 60;
+        return max(1, (int) config("farah.{$panel}_session.idle_minutes", 30)) * 60;
     }
 
-    public static function absoluteSeconds(): int
+    public static function absoluteSeconds(string $panel = 'admin'): int
     {
-        return max(1, (int) config('farah.admin_session.absolute_minutes', 720)) * 60;
+        return max(1, (int) config("farah.{$panel}_session.absolute_minutes", 720)) * 60;
     }
 
     /** A Livewire request that only polls or lazy-loads, without any change made by the person. */

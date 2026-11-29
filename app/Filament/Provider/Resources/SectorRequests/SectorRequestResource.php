@@ -29,7 +29,7 @@ class SectorRequestResource extends Resource
 
     protected static string $area = 'sectors';
 
-    protected static ?string $viewPermission = null;
+    protected static ?string $viewPermission = 'profile.manage'; // a member without it does not see this area at all
 
     protected static ?string $managePermission = 'profile.manage';
 

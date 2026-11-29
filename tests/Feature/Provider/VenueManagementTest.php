@@ -339,22 +339,17 @@ class VenueManagementTest extends ProviderPanelTestCase
             ->assertTableActionHidden('edit', $booking->activity);
     }
 
-    public function test_staff_without_venues_manage_sees_venues_read_only(): void
+    /** WEB-20: without "venues.manage" a team member does not reach the store pages at all. */
+    public function test_staff_without_venues_manage_does_not_open_the_store(): void
     {
         $this->actingAs($this->staff(['orders.view']), 'provider');
         $this->panel();
 
+        $this->assertFalse(VenueResource::canViewAny());
         $this->assertFalse(VenueResource::canCreate());
         $this->assertFalse(VenueResource::canEdit($this->venue));
-        Livewire::test(ViewVenue::class, ['record' => $this->venue->getRouteKey()])->assertActionHidden('hours')->assertActionHidden('submit');
-        Livewire::test(ActivitiesRelationManager::class, ['ownerRecord' => $this->venue, 'pageClass' => ViewVenue::class])
-            ->assertOk()
-            ->assertTableActionHidden('create')
-            ->assertTableActionHidden('add_resources', $this->activity($this->venue));
-        Livewire::test(ResourcesRelationManager::class, ['ownerRecord' => $this->venue, 'pageClass' => ViewVenue::class])
-            ->assertOk()
-            ->assertTableActionHidden('add_many')
-            ->assertTableActionHidden('create');
+        $this->get(VenueResource::getUrl('index', tenant: $this->provider))->assertForbidden();
+        $this->get(VenueResource::getUrl('view', ['record' => $this->venue], tenant: $this->provider))->assertForbidden();
     }
 
     public function test_dashboard_guides_an_approved_provider_until_a_venue_is_live(): void

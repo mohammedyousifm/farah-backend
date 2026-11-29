@@ -5,6 +5,7 @@ use App\Http\Controllers\Web\Support\SiteLocale;
 use App\Http\Middleware\ApiAlwaysJson;
 use App\Http\Middleware\EnsureUserIsActive;
 use App\Http\Middleware\PreventDuplicateRequests;
+use App\Http\Middleware\RefuseOutdatedApp;
 use App\Http\Middleware\RefuseWritesInMaintenance;
 use App\Http\Middleware\ReleaseExpiredHolds;
 use App\Http\Middleware\RequestId;
@@ -43,7 +44,7 @@ return Application::configure(basePath: dirname(__DIR__))
         // --- API (owned by the API workstream) ---
         $middleware->append([RequestId::class, SecurityHeaders::class]);
         $middleware->api(
-            prepend: [SetApiLocale::class, ApiAlwaysJson::class, RefuseWritesInMaintenance::class],
+            prepend: [SetApiLocale::class, ApiAlwaysJson::class, RefuseOutdatedApp::class, RefuseWritesInMaintenance::class],
             append: [ReleaseExpiredHolds::class, PreventDuplicateRequests::class],
         );
         // A guest on the API is answered with JSON 401, never sent to a web login page (there is no "login" route).

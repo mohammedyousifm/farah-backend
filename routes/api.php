@@ -25,8 +25,9 @@ use Illuminate\Support\Facades\Route;
 | Route names are prefixed "api.v1.".
 */
 
-// Payment gateway → platform (signed, idempotent). Outside the throttled group.
-Route::post('v1/payments/webhook', PaymentWebhookController::class)->name('api.v1.payments.webhook');
+// Payment gateway → platform (signed, idempotent). Outside the per-user throttled group, with its own generous
+// limit: a real gateway never comes near it, a flood of forged calls does.
+Route::post('v1/payments/webhook', PaymentWebhookController::class)->middleware('throttle:300,1')->name('api.v1.payments.webhook');
 
 Route::prefix('v1')->name('api.v1.')->middleware('throttle:api')->group(function () {
 

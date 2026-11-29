@@ -122,6 +122,12 @@ return [
         'absolute_minutes' => (int) env('ADMIN_SESSION_MAX_MINUTES', 720),
     ],
 
+    // Provider panel: signed out after 2 idle hours, and in any case 7 days after sign-in.
+    'provider_session' => [
+        'idle_minutes' => (int) env('PROVIDER_IDLE_MINUTES', 120),
+        'absolute_minutes' => (int) env('PROVIDER_SESSION_MAX_MINUTES', 10080),
+    ],
+
     'integrations' => [
         'payment' => [
             'driver' => env('PAYMENT_DRIVER', 'fake'),

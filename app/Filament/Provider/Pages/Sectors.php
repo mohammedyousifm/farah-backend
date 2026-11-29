@@ -32,7 +32,7 @@ class Sectors extends Page implements HasTable
 
     public static function canAccess(): bool
     {
-        return ProviderAccess::canView('sectors');
+        return ProviderAccess::canView('sectors', 'profile.manage');
     }
 
     public static function getNavigationLabel(): string
