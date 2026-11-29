@@ -73,6 +73,8 @@ return [
         'point_2' => 'Live availability per table and secure payment',
         'point_3' => 'Reviews, favourites and alerts',
         'soon' => 'Coming soon',
+        'customer_lead' => 'Here to book and play?',
+        'customer_cta' => 'Download the Farah app for Android',
         'app_store' => 'App Store',
         'google_play' => 'Google Play',
         'download_on' => 'Download on the',
@@ -91,7 +93,7 @@ return [
     'faq' => [
         'title' => 'Frequently asked questions',
         'items' => [
-            ['q' => 'Is joining Farah free?', 'a' => 'Yes. Registration is free and there is no subscription; a commission applies to paid bookings only.'],
+            ['q' => 'Is joining Farah free?', 'a' => 'Yes. Registration is free and the free plan has no subscription fee; a commission applies to paid bookings only. Paid plans are optional, for more visibility.'],
             ['q' => 'Who can join as a provider?', 'a' => 'Registered businesses that run entertainment or game venues booked by the hour: billiards halls, bowling centres, gaming lounges, karting tracks, courts and the other activities available on the platform.'],
             ['q' => 'How does a customer book?', 'a' => 'They choose the activity, then the table, lane or room and a free time, and pay in the app. The slot is held for them alone, and they show the booking code on arrival.'],
             ['q' => 'Which documents are required?', 'a' => 'A commercial registration, an IBAN letter, a Google Maps link to your place, and any activity licence that applies.'],

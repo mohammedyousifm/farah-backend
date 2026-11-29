@@ -72,6 +72,8 @@ class Refund extends Model
         return [
             'status' => RefundStatus::class,
             'amount' => 'float',
+            'requested_amount' => 'float',
+            'keep_bookings' => 'boolean',
             'commission_reversed' => 'float',
             'provider_debit' => 'float',
             'items' => 'array',

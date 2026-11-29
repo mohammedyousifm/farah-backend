@@ -53,7 +53,14 @@ class PlanResource extends Resource
             Textarea::make('description_ar')->label(__('admin.fields.description_ar'))->rows(2)->maxLength(1000),
             Textarea::make('description_en')->label(__('admin.fields.description_en'))->rows(2)->maxLength(1000),
             Toggle::make('is_free')->label(__('admin.plans.is_free'))->live()->inline(false)->columnSpanFull()
-                ->helperText(__('admin.plans.is_free_hint')),
+                ->helperText(__('admin.plans.is_free_hint'))
+                // Marking a second plan free would quietly un-free the first and move every store onto this one.
+                ->rules([fn (?Plan $record) => function (string $attribute, $value, \Closure $fail) use ($record) {
+                    $other = $value ? Plan::where('is_free', true)->when($record, fn ($q) => $q->whereKeyNot($record->id))->first() : null;
+                    if ($other) {
+                        $fail(__('admin.plans.free_exists', ['name' => $other->tr('name')]));
+                    }
+                }]),
             // The free plan has no price and no end: both stay stored (0 SAR, the default length) but hidden.
             TextInput::make('price')->label(__('admin.fields.price'))->numeric()->minValue(0)->required()->default(0)->suffix(__('admin.currency'))
                 ->hidden(fn (Get $get) => (bool) $get('is_free'))->dehydratedWhenHidden(),
@@ -73,6 +80,11 @@ class PlanResource extends Resource
                         ->visible(fn (Get $get) => PlanFeature::tryFrom((string) $get('feature'))?->hasValue())
                         ->required(fn (Get $get) => PlanFeature::tryFrom((string) $get('feature'))?->hasValue()),
                     TextInput::make('days')->label(__('admin.plans.feature_days'))->integer()->minValue(1)->maxValue(730)
+                        ->rules([fn (Get $get) => function (string $attribute, $value, \Closure $fail) use ($get) {
+                            if (! $get('../../is_free') && filled($value) && (int) $value > (int) $get('../../duration_days')) {
+                                $fail(__('admin.plans.feature_days_max'));
+                            }
+                        }])
                         ->helperText(__('admin.plans.feature_days_hint'))
                         ->hidden(fn (Get $get) => (bool) $get('../../is_free')),
                 ]),

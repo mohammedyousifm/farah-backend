@@ -16,7 +16,7 @@ class SecurityHeaders
 {
     public function handle(Request $request, Closure $next): Response
     {
-        $panel = $request->is('admin*', 'provider*', 'livewire*');
+        $panel = $request->is('admin*', 'provider*', 'livewire*') || self::onAdminHost($request);
         // Panels get a nonce too: Filament and Livewire put it on the scripts they load, which the stricter
         // report-only policy below needs. The enforced panel policy does not list it (a nonce would switch off
         // 'unsafe-inline', which Filament's own inline scripts still need).
@@ -42,7 +42,7 @@ class SecurityHeaders
         $response->headers->set('X-Permitted-Cross-Domain-Policies', 'none');
 
         // Dashboards, the API and the phone scanner are not for search engines.
-        if ($request->is('admin*', 'provider*', 'api/*', 'scan/*', 'payments/*')) {
+        if ($request->is('admin*', 'provider*', 'api/*', 'scan/*', 'payments/*') || self::onAdminHost($request)) {
             $response->headers->set('X-Robots-Tag', 'noindex, nofollow');
         }
 
@@ -57,6 +57,14 @@ class SecurityHeaders
         }
 
         return $response;
+    }
+
+    /** Anything on the dashboard's own host (ADMIN_DOMAIN) is dashboard. */
+    private static function onAdminHost(Request $request): bool
+    {
+        $domain = config('farah.admin_domain');
+
+        return $domain !== null && strcasecmp($request->getHost(), $domain) === 0;
     }
 
     /** Public pages run only our own files and scripts carrying this request's nonce. */
@@ -81,6 +89,7 @@ class SecurityHeaders
         return implode('; ', [
             "default-src 'self'",
             "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
+            "worker-src 'self' blob:", // the upload field prepares images in a worker it builds itself
             "script-src-attr 'none'",
             ...self::common(),
         ]);

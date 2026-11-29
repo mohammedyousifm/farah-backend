@@ -61,6 +61,12 @@ class ProviderSubscription extends Model
             && $this->starts_at?->lte(now()) && $this->ends_at?->gt(now());
     }
 
+    /** Activated (paid) but waiting for the running plan to end before it starts. */
+    public function isQueued(): bool
+    {
+        return $this->status === SubscriptionStatus::Active && (bool) $this->starts_at?->gt(now());
+    }
+
     public function isExpired(): bool
     {
         return $this->status === SubscriptionStatus::Active && $this->ends_at?->lte(now());

@@ -14,7 +14,10 @@ use App\Filament\Provider\Pages\Sectors;
 use App\Filament\Provider\Resources\Documents\DocumentResource;
 use App\Filament\Provider\Resources\Venues\VenueResource;
 use App\Filament\Provider\Support\ProviderAccess;
+use App\Exceptions\BusinessException;
 use App\Models\Provider;
+use App\Services\ProviderService;
+use Filament\Notifications\Notification;
 use App\Models\ProviderDocument;
 use App\Models\ProviderDocumentRequest;
 use App\Models\Venue;
@@ -181,6 +184,20 @@ class OnboardingWidget extends Widget
         ];
     }
 
+    /** A rejected provider that fixed what was asked sends the request for review again (PRV1-24). */
+    public function resubmit(): void
+    {
+        $provider = ProviderAccess::provider();
+        abort_unless($provider && ProviderAccess::allows('profile.manage'), 403);
+
+        try {
+            app(ProviderService::class)->resubmit($provider);
+            Notification::make()->success()->title(__('store.onboarding.resubmitted'))->send();
+        } catch (BusinessException $e) {
+            Notification::make()->danger()->title($e->getMessage())->send();
+        }
+    }
+
     protected function getViewData(): array
     {
         $provider = ProviderAccess::provider();
@@ -197,6 +214,7 @@ class OnboardingWidget extends Widget
                 'title' => __('provider.onboarding.venue_title'),
                 'description' => __('provider.onboarding.venue_description'),
                 'readyLabel' => __('provider.onboarding.venue_ready'),
+                'canResubmit' => false,
                 'steps' => $steps,
                 'progress' => $steps ? (int) round($completed / count($steps) * 100) : 100,
                 'readyForReview' => $completed === count($steps),
@@ -249,6 +267,14 @@ class OnboardingWidget extends Widget
                     : __('provider.onboarding.plan_free'),
                 'url' => MyPlan::canAccess() ? MyPlan::getUrl() : null,
             ],
+            // The store itself: asked for by the banner, so it is a step here too (PRV1-04). Done once it is sent.
+            [
+                'key' => 'venue',
+                'label' => __('store.onboarding.step_venue'),
+                'done' => ($storeSteps = collect(static::venueSteps($provider))->keyBy('key'))['submit']['done'],
+                'detail' => $storeSteps->firstWhere('done', false)['detail'] ?? $storeSteps['submit']['detail'],
+                'url' => $storeSteps['venue']['url'],
+            ],
             [
                 'key' => 'review',
                 'label' => __('provider.onboarding.step_review'),
@@ -268,7 +294,9 @@ class OnboardingWidget extends Widget
             'provider' => $provider,
             'title' => __('provider.onboarding.title'),
             'description' => __('provider.onboarding.description'),
-            'readyLabel' => __('provider.onboarding.ready'),
+            // A rejected request is not "with the team": the owner sends it again once the steps are complete.
+            'readyLabel' => $provider->status === ProviderStatus::Rejected ? __('store.onboarding.rejected_ready') : __('provider.onboarding.ready'),
+            'canResubmit' => $provider->status === ProviderStatus::Rejected && $canManage && $completed === $required->count(),
             'steps' => $steps,
             'progress' => (int) round($completed / $required->count() * 100),
             'readyForReview' => $completed === $required->count(),

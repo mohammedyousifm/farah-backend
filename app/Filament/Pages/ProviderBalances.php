@@ -106,7 +106,8 @@ class ProviderBalances extends Page implements HasTable
                 Action::make('generate_settlement')->label(__('admin.actions.generate_settlement'))->icon('heroicon-o-document-currency-dollar')
                     ->visible(fn () => Act::can('settlements.manage'))
                     ->schema([
-                        DatePicker::make('until')->label(__('admin.fields.until'))->default(now()->toDateString())->required(),
+                        DatePicker::make('until')->label(__('admin.fields.until'))->default(now()->toDateString())->required()
+                            ->maxDate(now(config('farah.timezone'))->endOfDay())->helperText(__('admin.settlements.until_hint')),
                         Toggle::make('enforce_minimum')->label(__('admin.fields.enforce_minimum'))->default(true),
                     ])
                     ->action(fn (Provider $record, array $data) => Act::run(fn () => app(SettlementService::class)->generate(

@@ -17,6 +17,7 @@ use Filament\Actions\Action;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
 use Filament\Resources\Resource;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
@@ -90,12 +91,24 @@ class ProviderSubscriptionResource extends Resource
                 TextColumn::make('provider.name_ar')->formatStateUsing(Fmt::localized('provider.name'))->label(__('admin.fields.provider'))->weight('bold')->searchable(),
                 TextColumn::make('plan.name_ar')->formatStateUsing(Fmt::localized('plan.name'))->label(__('admin.subscriptions.plan')),
                 TextColumn::make('status')->label(__('admin.fields.status'))->badge()
-                    ->formatStateUsing(fn (ProviderSubscription $record) => $record->isExpired() ? __('enums.subscription_status.expired') : $record->status->getLabel())
-                    ->color(fn (ProviderSubscription $record) => $record->isExpired() ? 'gray' : $record->status->getColor()),
+                    ->formatStateUsing(fn (ProviderSubscription $record) => match (true) {
+                        $record->isExpired() => __('enums.subscription_status.expired'),
+                        $record->isQueued() => __('admin.subscriptions.queued'),
+                        default => $record->status->getLabel(),
+                    })
+                    ->color(fn (ProviderSubscription $record) => match (true) {
+                        $record->isExpired() => 'gray',
+                        $record->isQueued() => 'info',
+                        default => $record->status->getColor(),
+                    }),
                 TextColumn::make('price')->label(__('admin.fields.price'))->formatStateUsing(fn ($state) => Fmt::sar($state)),
                 TextColumn::make('starts_at')->label(__('admin.fields.starts_at'))->date('Y-m-d')->placeholder('-'),
                 TextColumn::make('ends_at')->label(__('admin.fields.ends_at'))->date('Y-m-d')->placeholder('-')
-                    ->description(fn (ProviderSubscription $record) => $record->isCurrent() ? __('admin.subscriptions.days_left', ['days' => $record->daysLeft()]) : null),
+                    ->description(fn (ProviderSubscription $record) => match (true) {
+                        $record->isCurrent() => __('admin.subscriptions.days_left', ['days' => $record->daysLeft()]),
+                        $record->isQueued() => __('admin.subscriptions.starts_on', ['date' => $record->starts_at->timezone(config('farah.timezone'))->format('Y-m-d')]),
+                        default => null,
+                    }),
                 TextColumn::make('payment_reference')->label(__('admin.fields.payment_reference'))->placeholder('-')->toggleable(),
                 TextColumn::make('note')->label(__('admin.fields.reason'))->placeholder('-')->limit(40)->toggleable(),
                 TextColumn::make('created_at')->label(__('admin.fields.created_at'))->since()->sortable(),
@@ -113,10 +126,16 @@ class ProviderSubscriptionResource extends Resource
                 Act::withReason('reject', __('admin.actions.reject'), fn (ProviderSubscription $r, string $reason) => app(SubscriptionService::class)->reject($r, auth()->user(), $reason))
                     ->visible(fn (ProviderSubscription $r) => $r->status === SubscriptionStatus::Pending && static::canManage()),
                 Action::make('stop')->label(__('admin.subscriptions.stop'))->icon('heroicon-o-stop-circle')->color('danger')
-                    ->visible(fn (ProviderSubscription $r) => $r->isCurrent() && static::canManage())
+                    // Running or queued to start later: both can be stopped (a queued one must not come back by itself).
+                    ->visible(fn (ProviderSubscription $r) => ($r->isCurrent() || $r->isQueued()) && static::canManage())
                     ->requiresConfirmation()
-                    ->schema([Textarea::make('reason')->label(__('admin.fields.reason'))->required()->maxLength(1000)])
-                    ->action(fn (ProviderSubscription $record, array $data) => Act::run(fn () => app(SubscriptionService::class)->cancel($record, auth()->user(), $data['reason']))),
+                    ->modalDescription(__('admin.subscriptions.stop_hint'))
+                    ->schema(fn (ProviderSubscription $record) => [
+                        Textarea::make('reason')->label(__('admin.fields.reason'))->required()->maxLength(1000),
+                        Toggle::make('with_queued')->label(__('admin.subscriptions.stop_queued'))->default(true)
+                            ->visible(fn () => $record->isCurrent() && app(SubscriptionService::class)->queued($record->provider)->exists()),
+                    ])
+                    ->action(fn (ProviderSubscription $record, array $data) => Act::run(fn () => app(SubscriptionService::class)->cancel($record, auth()->user(), $data['reason'], (bool) ($data['with_queued'] ?? false)))),
             ]);
     }
 

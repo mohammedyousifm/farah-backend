@@ -2,8 +2,11 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Enums\BookingStatus;
+use App\Enums\RefundStatus;
 use App\Enums\UserStatus;
 use App\Enums\UserType;
+use App\Exceptions\BusinessException;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\Auth\DeviceTokenRequest;
 use App\Http\Requests\Api\Auth\RequestOtpRequest;
@@ -11,12 +14,15 @@ use App\Http\Requests\Api\Auth\UpdateProfileRequest;
 use App\Http\Requests\Api\Auth\VerifyOtpRequest;
 use App\Http\Resources\UserResource;
 use App\Models\DeviceToken;
+use App\Models\Refund;
 use App\Models\User;
 use App\Services\OtpService;
 use App\Support\Geo;
+use App\Support\Wait;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Storage;
 
 /**
@@ -29,7 +35,24 @@ class AuthController extends Controller
 
     public function requestOtp(RequestOtpRequest $request): JsonResponse
     {
-        $otp = $this->otp->send($request->identifier, 'login', $request->ip());
+        $identifier = OtpService::normalize($request->identifier);
+        $this->refuseUnverifiedEmail($identifier);
+
+        // Codes really sent to this number / e-mail lately. Refused requests ("wait a minute", bad input) and
+        // attempts to verify are not counted, so a customer who mistypes is never locked out of asking again.
+        $budget = 'otp-send:'.$identifier;
+        if (RateLimiter::tooManyAttempts($budget, (int) config('farah.otp.max_sends', 5))) {
+            $seconds = RateLimiter::availableIn($budget);
+
+            return response()->json([
+                'message' => __('api.otp.send_limit', ['wait' => Wait::human($seconds)]),
+                'code' => 'otp_send_limit',
+                'retry_after' => $seconds,
+            ], 429, ['Retry-After' => $seconds]);
+        }
+
+        $otp = $this->otp->send($identifier, 'login', $request->ip());
+        RateLimiter::hit($budget, (int) config('farah.otp.sends_window_minutes', 15) * 60);
 
         return response()->json([
             'message' => __('api.otp.sent'),
@@ -45,6 +68,7 @@ class AuthController extends Controller
     public function verifyOtp(VerifyOtpRequest $request): JsonResponse
     {
         $identifier = OtpService::normalize($request->identifier);
+        $this->refuseUnverifiedEmail($identifier);
         $this->otp->verify($identifier, $request->code);
 
         $isEmail = str_contains($identifier, '@');
@@ -92,6 +116,22 @@ class AuthController extends Controller
         ]);
     }
 
+    /**
+     * An e-mail typed into a profile proves nothing until its owner has confirmed it: it must not open the
+     * account (a typo, or someone else's address, would hand the bookings and the wallet to a stranger).
+     * Signing in by e-mail works only for an address the account has verified, or for a brand-new address.
+     */
+    private function refuseUnverifiedEmail(string $identifier): void
+    {
+        if (! str_contains($identifier, '@')) {
+            return;
+        }
+
+        if (User::where('email', $identifier)->whereNull('email_verified_at')->exists()) {
+            throw new BusinessException(__('api.otp.email_not_verified'), 'email_not_verified');
+        }
+    }
+
     public function me(Request $request): UserResource
     {
         return new UserResource($request->user()->load('city', 'providers'));
@@ -109,9 +149,20 @@ class AuthController extends Controller
             }
         }
         if (array_key_exists('email', $data) && $data['email'] !== $user->email) {
+            // A new address is unverified: it cannot be used to sign in until its owner confirms it.
             $data['email_verified_at'] = null;
+            // A deleted account no longer holds its address.
+            if ($data['email'] !== null) {
+                User::onlyTrashed()->where('email', $data['email'])->toBase()->update(['email' => null]);
+            }
         }
-        if (array_key_exists('lat', $data)) {
+        // The customer picked another city by hand: a saved GPS point somewhere else would keep overriding it
+        // (home and search list "nearest first"), so the point is dropped. Sharing the location again sets both.
+        if (! array_key_exists('lat', $data) && array_key_exists('city_id', $data) && $data['city_id'] !== null
+            && (int) $data['city_id'] !== (int) $user->city_id && ($point = $user->location())
+            && Geo::nearestCity($point['lat'], $point['lng'])?->id !== (int) $data['city_id']) {
+            $data['lat'] = $data['lng'] = $data['location_updated_at'] = null;
+        } elseif (array_key_exists('lat', $data)) {
             $data['location_updated_at'] = $data['lat'] === null ? null : now();
             $data['lng'] = $data['lat'] === null ? null : $data['lng'];
             // A new GPS point also sets the city it falls in, unless the same request picks one.
@@ -135,6 +186,37 @@ class AuthController extends Controller
     public function destroy(Request $request): JsonResponse
     {
         $user = $request->user();
+
+        // Deleting the account cuts the customer off from paid bookings (the entry code, the refund request)
+        // and from the wallet money, so it waits until nothing of theirs is left hanging.
+        $upcoming = $user->bookings()
+            ->whereIn('status', [BookingStatus::Confirmed, BookingStatus::CheckedIn])
+            ->where('ends_at', '>=', now())
+            ->count();
+        $refunds = Refund::whereIn('order_id', $user->orders()->select('id'))
+            ->whereIn('status', [RefundStatus::Requested, RefundStatus::Approved])
+            ->count();
+        $wallet = round((float) User::whereKey($user->id)->value('wallet_balance'), 2);
+
+        $lines = array_filter([
+            'upcoming_bookings' => $upcoming > 0 ? trans_choice('api.auth.delete_blocked.upcoming_bookings', $upcoming, ['count' => $upcoming]) : null,
+            'pending_refunds' => $refunds > 0 ? trans_choice('api.auth.delete_blocked.pending_refunds', $refunds, ['count' => $refunds]) : null,
+            'wallet_balance' => $wallet > 0 ? __('api.auth.delete_blocked.wallet_balance', ['amount' => rtrim(rtrim(number_format($wallet, 2, '.', ''), '0'), '.')]) : null,
+        ]);
+        $reasons = array_keys($lines);
+
+        if ($reasons !== []) {
+            return response()->json([
+                'message' => __('api.auth.delete_blocked.intro').' '.implode(' ', $lines),
+                'code' => 'account_delete_blocked',
+                'data' => [
+                    'reasons' => $reasons,
+                    'upcoming_bookings' => $upcoming,
+                    'pending_refunds' => $refunds,
+                    'wallet_balance' => $wallet,
+                ],
+            ], 422);
+        }
 
         DB::transaction(function () use ($user) {
             $user->tokens()->delete();

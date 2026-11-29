@@ -3,11 +3,33 @@
 return [
     'currency' => 'SAR',
 
+    /*
+     * The legal entity that runs the platform (commercial register and ZATCA certificates, 2026-11).
+     * Shown in the website footer and as the issuing platform on invoices.
+     */
+    'company' => [
+        'name_ar' => env('COMPANY_NAME_AR', 'شركة فرة ترفيه'),
+        'name_en' => env('COMPANY_NAME_EN', 'Farah Tarfiyah Company'),
+        'type_ar' => 'شركة ذات مسؤولية محدودة',
+        'type_en' => 'Limited Liability Company',
+        'cr_number' => env('COMPANY_CR_NUMBER', '7055573906'),       // also the unified national number
+        'vat_number' => env('COMPANY_VAT_NUMBER', '315159859900003'), // VAT registration effective 2026-12-01
+        'address_ar' => env('COMPANY_ADDRESS_AR', 'الرياض، حي الملقا، الإمام سعود بن فيصل، 13522'),
+        'address_en' => env('COMPANY_ADDRESS_EN', 'Imam Saud bin Faisal Rd, Al Malqa, Riyadh 13522'),
+    ],
+
     // The scheduler (one cron line) also sends queued mail every minute. Turn off on a server with its own worker.
     'queue_from_scheduler' => (bool) env('QUEUE_FROM_SCHEDULER', true),
 
     // Working hours and time slots are wall-clock times in this timezone; the database stores UTC.
     'timezone' => env('FARAH_TIMEZONE', 'Asia/Riyadh'),
+
+    // Arrival check-in: a booking can be checked in from this many minutes before it starts until it ends,
+    // and a check-in made by mistake can be undone for a short while.
+    'checkin' => [
+        'early_minutes' => (int) env('CHECKIN_EARLY_MINUTES', 120),
+        'undo_minutes' => (int) env('CHECKIN_UNDO_MINUTES', 30),
+    ],
 
     /*
      * Default values for settings editable from Admin → Settings.
@@ -22,6 +44,11 @@ return [
         'settlement_min_amount' => 100,   // SAR, below this nothing is paid out
         'document_expiry_warning_days' => 30,
         'max_bookings_per_order' => 4,   // resources a customer can book in one checkout
+        'max_pending_orders_per_customer' => 3, // unpaid orders one customer may hold at the same time (0 = no limit)
+        'wallet_daily_grant_per_customer' => 1000, // SAR an admin team may add to one customer's wallet per day
+        'wallet_daily_grant_per_staff' => 3000,    // SAR one staff member may add to wallets per day
+        'ledger_adjustment_max' => 5000,           // SAR, largest single manual ledger adjustment (either sign)
+        'settlement_two_person' => false,          // true: who created/approved a settlement cannot approve/pay it
         'support_phone' => '+966500000000',
         'support_email' => 'support@farah.sa',
         'platform_name_ar' => 'فرة',
@@ -45,9 +72,12 @@ return [
 
     'admin_roles' => [
         'super_admin' => '*',
-        'operations' => ['dashboard', 'providers', 'documents', 'sectors', 'venues', 'users.view', 'reviews', 'complaints.view'],
-        'finance' => ['dashboard', 'orders', 'refunds', 'disputes', 'settlements', 'commissions', 'ledger', 'wallet', 'plans', 'reports', 'providers.view'],
-        'content' => ['dashboard', 'content', 'notifications', 'venues.view', 'sectors.view'],
+        // Each role: what its daily work needs, and nothing beyond it. A provider's bank details (IBAN) are changed
+        // only by someone who may manage settlements (finance, super admin) — see ProviderResource::canEditBank().
+        // Existing installs get additions through a data migration (the seeder only runs on a fresh database).
+        'operations' => ['dashboard', 'providers', 'documents', 'sectors', 'venues', 'users.view', 'reviews', 'complaints.view', 'orders.view', 'audit_logs.view', 'integrations.view'],
+        'finance' => ['dashboard', 'orders', 'refunds', 'disputes', 'settlements', 'commissions', 'ledger', 'wallet', 'plans', 'reports', 'providers.view', 'users.view', 'venues.view'],
+        'content' => ['dashboard', 'content', 'notifications', 'venues.view', 'sectors.view', 'reviews.view'],
         'support' => ['dashboard', 'complaints', 'reviews', 'disputes', 'orders.view', 'users.view', 'venues.view', 'providers.view', 'refunds.view', 'wallet'],
     ],
 
@@ -61,6 +91,9 @@ return [
         'length' => (int) env('OTP_LENGTH', 6), // digits in a real code
         'max_attempts' => 5,
         'resend_seconds' => 60,
+        // At most this many codes are sent to one number / e-mail within the window (SMS cost, harassment).
+        'max_sends' => 5,
+        'sends_window_minutes' => 15,
         // Fixed code accepted ONLY in local/testing so the mobile team can log in without SMS.
         // Any other environment (staging, production, ...) requires the real code.
         'dev_code' => in_array(env('APP_ENV'), ['local', 'testing'], true) ? env('OTP_DEV_CODE', '1234') : null,
@@ -73,10 +106,15 @@ return [
         'max_per_page' => 50,
         // The same action sent twice within this many seconds runs once (double tap, retry). 0 turns it off.
         'dedupe_seconds' => (int) env('API_DEDUPE_SECONDS', 5),
+        // With the customer's position, the home rows list venues within this distance (km), each row in its own order.
+        'home_radius_km' => (int) env('HOME_RADIUS_KM', 75),
     ],
 
     // Dashboards also send the stricter target policy (no 'unsafe-inline') as Report-Only; reports go to logs/csp-*.log.
     'csp' => ['report_only' => (bool) env('CSP_REPORT_ONLY', true)],
+
+    // The admin dashboard on its own host (e.g. admin.farah.com.sa, served from "/"). Empty = at /admin on the main site.
+    'admin_domain' => env('ADMIN_DOMAIN') ?: null,
 
     // Admin panel session limits, enforced on the server (EnforceSessionTimeout). Background polling is not activity.
     'admin_session' => [

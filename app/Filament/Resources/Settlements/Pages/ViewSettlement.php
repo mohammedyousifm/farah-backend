@@ -37,8 +37,17 @@ class ViewSettlement extends ViewRecord
                 ->visible(fn () => $can() && $s->status === SettlementStatus::Approved)
                 ->schema([
                     TextInput::make('reference')->label(__('admin.fields.payment_reference'))->required()->maxLength(255),
+                    // The transfer receipt is part of the record: a settlement is not marked paid without it.
                     FileUpload::make('receipt')->label(__('admin.fields.receipt'))->disk(Settlement::RECEIPT_DISK)->visibility('private')->directory('settlements')
-                        ->acceptedFileTypes(['application/pdf', 'image/jpeg', 'image/png', 'image/webp'])->maxSize(10240),
+                        ->required()->helperText(__('admin.settlements.receipt_hint'))
+                        ->acceptedFileTypes(['application/pdf', 'image/jpeg', 'image/png', 'image/webp'])->maxSize(10240)
+                        ->validationMessages([
+                            'required' => __('admin.settlements.receipt_required'),
+                            'mimetypes' => __('admin.settlements.receipt_type'),
+                            'max' => __('admin.settlements.receipt_size'),
+                        ])
+                        // The uploader's own "wrong type" line lists raw MIME types in broken Arabic: replace it.
+                        ->extraAlpineAttributes(['x-init' => 'const t = setInterval(() => { const root = $el.querySelector(".filepond--root"); const pond = root && window.FilePond && window.FilePond.find(root); if (pond) { pond.setOptions({ labelFileTypeNotAllowed: '.json_encode(__('admin.settlements.receipt_type_short'), JSON_UNESCAPED_UNICODE | JSON_HEX_QUOT | JSON_HEX_APOS).', fileValidateTypeLabelExpectedTypes: '.json_encode(__('admin.settlements.receipt_types_list'), JSON_UNESCAPED_UNICODE | JSON_HEX_QUOT | JSON_HEX_APOS).' }); clearInterval(t) } }, 200); setTimeout(() => clearInterval(t), 15000)']),
                 ])
                 ->action(fn (array $data) => Act::run(fn () => $this->service()->markPaid(
                     $s, auth()->user(), $data['reference'], $data['receipt'] ?? null,

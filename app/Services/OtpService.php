@@ -22,10 +22,11 @@ class OtpService
         }
 
         // Arabic keyboards type ٠١٢...: read them as 0-9 before dropping everything that is not a digit.
-        $digits = preg_replace('/\D/', '', strtr($identifier, array_combine(
-            [...mb_str_split('٠١٢٣٤٥٦٧٨٩'), ...mb_str_split('۰۱۲۳۴۵۶۷۸۹')],
-            [...range(0, 9), ...range(0, 9)],
-        )));
+        $digits = preg_replace('/\D/', '', self::latinDigits($identifier));
+        // 00966... is the same number as +966...
+        if (str_starts_with($digits, '00')) {
+            $digits = substr($digits, 2);
+        }
 
         return match (true) {
             str_starts_with($digits, '9665') => '+'.$digits,
@@ -35,6 +36,15 @@ class OtpService
         };
     }
 
+    /** ٠١٢٣ / ۰۱۲۳ typed on an Arabic or Persian keyboard, read as 0123. */
+    public static function latinDigits(string $text): string
+    {
+        return strtr($text, array_combine(
+            [...mb_str_split('٠١٢٣٤٥٦٧٨٩'), ...mb_str_split('۰۱۲۳۴۵۶۷۸۹')],
+            [...range(0, 9), ...range(0, 9)],
+        ));
+    }
+
     public function send(string $identifier, string $purpose = 'login', ?string $ip = null): OtpCode
     {
         $identifier = self::normalize($identifier);
@@ -42,8 +52,9 @@ class OtpService
 
         $last = OtpCode::where('identifier', $identifier)->latest('id')->first();
         $wait = config('farah.otp.resend_seconds');
-        if ($last && $last->created_at->diffInSeconds(now()) < $wait) {
-            throw new BusinessException(__('api.otp.too_soon', ['seconds' => $wait]), 'otp_throttled', 429);
+        if ($last && ($elapsed = (int) $last->created_at->diffInSeconds(now())) < $wait) {
+            // The time really left, not the whole minute again.
+            throw new BusinessException(__('api.otp.too_soon', ['seconds' => max(1, $wait - $elapsed)]), 'otp_throttled', 429);
         }
 
         $length = max(4, (int) config('farah.otp.length', 6));

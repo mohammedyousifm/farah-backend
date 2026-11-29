@@ -92,9 +92,9 @@ class SettlementResource extends Resource
                 TextEntry::make('creator.name')->label(__('admin.fields.created_by'))->placeholder(__('admin.system')),
                 TextEntry::make('created_at')->label(__('admin.fields.created_at'))->dateTime(),
                 TextEntry::make('approver.name')->label(__('admin.fields.approved_by'))->placeholder('-')
-                    ->helperText(fn (Settlement $r) => $r->approved_at?->toDateTimeString()),
+                    ->helperText(fn (Settlement $r) => \App\Support\LocalTime::format($r->approved_at)),
                 TextEntry::make('payer.name')->label(__('admin.fields.paid_by'))->placeholder('-')
-                    ->helperText(fn (Settlement $r) => $r->paid_at?->toDateTimeString()),
+                    ->helperText(fn (Settlement $r) => \App\Support\LocalTime::format($r->paid_at)),
                 TextEntry::make('payment_reference')->label(__('admin.fields.payment_reference'))->placeholder('-')->copyable(),
                 TextEntry::make('receipt_path')->label(__('admin.fields.receipt'))->placeholder('-')
                     ->formatStateUsing(fn () => __('admin.actions.open_file'))
@@ -117,6 +117,9 @@ class SettlementResource extends Resource
                     ->formatStateUsing(fn (Settlement $r) => $r->period_from?->toDateString().' → '.$r->period_to?->toDateString()),
                 TextColumn::make('gross_amount')->label(__('admin.fields.gross_amount'))->formatStateUsing(fn ($state) => Fmt::sar($state))->toggleable(),
                 TextColumn::make('commission_amount')->label(__('admin.fields.commission'))->formatStateUsing(fn ($state) => Fmt::sar($state))->toggleable(),
+                // Sales − commission − refunds ± adjustments = net: every part of the sum is on the row.
+                TextColumn::make('refunds_amount')->label(__('admin.fields.refunds_amount'))->formatStateUsing(fn ($state) => Fmt::sar($state))->toggleable(),
+                TextColumn::make('adjustments_amount')->label(__('admin.fields.adjustments_amount'))->formatStateUsing(fn ($state) => Fmt::sar($state))->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('net_amount')->label(__('admin.fields.net_amount'))->formatStateUsing(fn ($state) => Fmt::sar($state))->weight('bold')
                     ->summarize(Sum::make()->label(__('admin.fields.total'))->formatStateUsing(fn ($state) => Fmt::sar($state))),
                 TextColumn::make('status')->label(__('admin.fields.status'))->badge(),
@@ -133,8 +136,8 @@ class SettlementResource extends Resource
                         DatePicker::make('to')->label(__('admin.fields.to')),
                     ])
                     ->query(fn (Builder $q, array $data) => $q
-                        ->when($data['from'] ?? null, fn ($q, $d) => $q->whereDate('created_at', '>=', $d))
-                        ->when($data['to'] ?? null, fn ($q, $d) => $q->whereDate('created_at', '<=', $d))),
+                        ->when($data['from'] ?? null, fn ($q, $d) => $q->where('created_at', '>=', \App\Support\LocalTime::startOfDay($d)))
+                        ->when($data['to'] ?? null, fn ($q, $d) => $q->where('created_at', '<=', \App\Support\LocalTime::endOfDay($d)))),
             ])
             ->recordActions([ViewAction::make()]);
     }

@@ -87,6 +87,10 @@ class SettlementResource extends Resource
                     ->state(fn (Settlement $r) => $r->period_from?->toDateString().' → '.$r->period_to?->toDateString()),
                 TextColumn::make('gross_amount')->label(__('provider.fields.gross_amount'))->formatStateUsing($money),
                 TextColumn::make('commission_amount')->label(__('provider.fields.commission'))->formatStateUsing($money),
+                // Sales − commission − refunds ± adjustments = net: every part of the sum is on the row.
+                TextColumn::make('refunds_amount')->label(__('provider.fields.refunds_amount'))->formatStateUsing($money),
+                TextColumn::make('adjustments_amount')->label(__('provider.fields.adjustments_amount'))->formatStateUsing($money)
+                    ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('net_amount')->label(__('provider.fields.net_amount'))->formatStateUsing($money)->weight('bold'),
                 TextColumn::make('status')->label(__('provider.fields.status'))->badge(),
                 TextColumn::make('paid_at')->label(__('provider.fields.paid_at'))->date('Y-m-d')->placeholder('-'),

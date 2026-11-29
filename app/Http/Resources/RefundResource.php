@@ -17,6 +17,9 @@ class RefundResource extends JsonResource
             'order_id' => $this->order_id,
             'type' => $this->type,
             'amount' => $this->amount,
+            // What the customer asked for, when the approved amount differs; keep_bookings = the bookings stayed.
+            'requested_amount' => $this->requested_amount,
+            'keep_bookings' => (bool) $this->keep_bookings,
             'items' => $this->items,
             'reason' => $this->reason,
             'status' => $this->status?->toArray(),

@@ -60,19 +60,60 @@ class PlanTest extends ProviderPanelTestCase
         $this->assertFalse($service->has($this->provider, PlanFeature::HomeFeatured));
     }
 
-    public function test_a_new_plan_replaces_the_running_one_and_a_stopped_plan_grants_nothing(): void
+    public function test_a_new_plan_waits_for_the_running_one_to_end_and_a_stopped_plan_grants_nothing(): void
     {
         $service = app(SubscriptionService::class);
         $first = $service->assign($this->provider, $this->plan([[PlanFeature::HomeFeatured, null, null]]), $this->admin);
         $second = $service->assign($this->provider, $this->plan([[PlanFeature::SearchBoost, null, null]]), $this->admin);
 
-        $this->assertSame(SubscriptionStatus::Cancelled, $first->fresh()->status);
-        $this->assertFalse($service->has($this->provider, PlanFeature::HomeFeatured));
-        $this->assertTrue($service->has($this->provider, PlanFeature::SearchBoost));
-
-        $service->cancel($second, $this->admin, 'refund');
+        // No paid day is lost: the running plan stays, the new one is queued to start the moment it ends.
+        $this->assertSame(SubscriptionStatus::Active, $first->fresh()->status);
+        $this->assertTrue($first->fresh()->ends_at->equalTo($second->starts_at));
+        $this->assertTrue($second->isQueued());
+        $this->assertTrue($service->has($this->provider, PlanFeature::HomeFeatured));
         $this->assertFalse($service->has($this->provider, PlanFeature::SearchBoost));
+        $this->assertSame($first->id, $service->current($this->provider)->id);
+
+        // Only one plan may wait in the queue.
+        try {
+            $service->request($this->provider, $this->plan([]), $this->provider->owner);
+            $this->fail('A second queued plan was accepted.');
+        } catch (BusinessException $e) {
+            $this->assertSame('subscription_queued', $e->errorCode);
+        }
+
+        // Stopping the running plan together with the queued one: nothing comes back by itself.
+        $service->cancel($first, $this->admin, 'refund', true);
+        $this->assertSame(SubscriptionStatus::Cancelled, $second->fresh()->status);
+        $this->assertFalse($service->has($this->provider, PlanFeature::HomeFeatured));
         $this->assertNull($service->current($this->provider));
+        $this->assertNull($service->nextStart($this->provider));
+    }
+
+    public function test_a_plan_request_has_one_checkout_and_a_second_capture_is_returned(): void
+    {
+        $service = app(SubscriptionService::class);
+        $payments = app(\App\Services\PaymentService::class);
+        $owner = $this->provider->owner;
+        $request = $service->request($this->provider, $this->plan([[PlanFeature::SearchBoost, null, null]], price: 899), $owner);
+
+        $first = $service->checkout($request, $owner);
+        $this->assertSame($first->id, $service->checkout($request->fresh(), $owner)->id); // "pay now" twice: same page
+
+        $payments->markPaid($first, 'pay_plan', 'mada');
+        $this->assertSame(SubscriptionStatus::Active, $request->fresh()->status);
+
+        // A payment for the same request captured through an older page is given back in full, never kept.
+        $late = \App\Models\Payment::create([
+            'reference' => (string) \Illuminate\Support\Str::uuid(), 'user_id' => $owner->id, 'amount' => 899, 'currency' => 'SAR',
+            'gateway' => 'fake', 'status' => 'failed', 'failure_reason' => 'superseded', 'payload' => ['subscription_id' => $request->id],
+        ]);
+        $payments->markPaid($late, 'pay_plan_2', 'mada');
+
+        $this->assertSame('refunded', $late->fresh()->status->value);
+        $this->assertEquals(899.0, $late->fresh()->refunded_amount);
+        $this->assertTrue($owner->notifications()->where('data->key', 'plan_payment_returned')->exists());
+        $this->assertSame(1, $this->provider->subscriptions()->where('status', 'active')->count());
     }
 
     public function test_the_provider_api_can_only_ask_for_a_paid_plan_never_switch_it_on(): void
@@ -258,7 +299,7 @@ class PlanTest extends ProviderPanelTestCase
                 'name' => 'New Owner', 'email' => 'new.owner@example.com', 'phone' => '0551234567',
                 'password' => 'Secret-pass-123', 'passwordConfirmation' => 'Secret-pass-123',
                 'name_ar' => 'منشأة جديدة', 'cr_number' => '1010101010', 'maps_url' => 'https://maps.app.goo.gl/AbCdEf123456',
-                'city_id' => $this->city->id, 'sector_ids' => [$this->sector->id],
+                'city_id' => $this->city->id, 'sector_ids' => [$this->sector->id], 'terms' => true,
             ])
             ->call('register')
             ->assertHasNoFormErrors();

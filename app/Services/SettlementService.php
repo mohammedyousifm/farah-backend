@@ -30,11 +30,19 @@ class SettlementService
             // One settlement run per provider at a time (scheduler + admin button cannot overlap).
             $provider = Provider::withTrashed()->whereKey($provider->id)->lockForUpdate()->firstOrFail();
 
+            // Whatever date is asked for, money still inside its hold period never enters a settlement:
+            // the cut-off is never later than this very moment.
+            $cutoff = $until->copy()->endOfDay();
+            if ($cutoff->isFuture()) {
+                $cutoff = now();
+                $until = now(config('farah.timezone'));
+            }
+
             $entries = LedgerEntry::where('account', 'provider')
                 ->where('provider_id', $provider->id)
                 ->whereNull('settlement_id')
                 ->where('type', '!=', LedgerType::Payout)
-                ->where('available_at', '<=', $until->copy()->endOfDay())
+                ->where('available_at', '<=', $cutoff)
                 ->orderBy('id')
                 ->lockForUpdate()
                 ->get();
@@ -106,6 +114,9 @@ class SettlementService
             if (empty($locked->bank_snapshot['iban'])) {
                 throw new BusinessException(__('admin.settlements.missing_iban'), 'missing_iban');
             }
+            if ($this->twoPerson($by) && $locked->created_by === $by->id) {
+                throw new BusinessException(__('admin.settlements.creator_cannot_approve'), 'same_person');
+            }
 
             $locked->update(['status' => SettlementStatus::Approved, 'approved_by' => $by->id, 'approved_at' => now()]);
         });
@@ -137,6 +148,10 @@ class SettlementService
             $settlement = $this->lock($settlement);
             $this->assertStatus($settlement, SettlementStatus::Approved);
 
+            if ($this->twoPerson($by) && $settlement->approved_by === $by->id) {
+                throw new BusinessException(__('admin.settlements.approver_cannot_pay'), 'same_person');
+            }
+
             $settlement->update([
                 'status' => SettlementStatus::Paid,
                 'paid_by' => $by->id,
@@ -160,6 +175,16 @@ class SettlementService
         ], ['settlement_id' => $settlement->id]);
 
         return $settlement;
+    }
+
+    /**
+     * Separation of duties (Settings → settlement_two_person, off by default so a one-person finance team is
+     * not blocked): who created a settlement does not approve it, and who approved it does not mark it paid.
+     * The super admin is never blocked.
+     */
+    private function twoPerson(User $by): bool
+    {
+        return (bool) Setting::get('settlement_two_person') && ! $by->hasRole('super_admin');
     }
 
     private function lock(Settlement $settlement): Settlement

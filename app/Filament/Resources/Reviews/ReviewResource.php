@@ -70,7 +70,7 @@ class ReviewResource extends Resource
             TextEntry::make('provider.name_ar')->formatStateUsing(Fmt::localized('provider.name'))->label(__('admin.fields.provider')),
             TextEntry::make('comment')->label(__('admin.fields.comment'))->placeholder('-')->columnSpanFull(),
             TextEntry::make('provider_reply')->label(__('admin.fields.provider_reply'))->placeholder('-')->columnSpanFull()
-                ->helperText(fn (Review $r) => $r->replied_at?->toDateTimeString()),
+                ->helperText(fn (Review $r) => \App\Support\LocalTime::format($r->replied_at)),
             TextEntry::make('created_at')->label(__('admin.fields.created_at'))->dateTime(),
         ]);
     }

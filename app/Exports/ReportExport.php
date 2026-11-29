@@ -4,15 +4,32 @@ namespace App\Exports;
 
 use Maatwebsite\Excel\Concerns\FromArray;
 use Maatwebsite\Excel\Concerns\ShouldAutoSize;
+use Maatwebsite\Excel\Concerns\WithColumnFormatting;
 use Maatwebsite\Excel\Concerns\WithCustomCsvSettings;
 use Maatwebsite\Excel\Concerns\WithEvents;
 use Maatwebsite\Excel\Concerns\WithHeadings;
+use Maatwebsite\Excel\Concerns\WithStrictNullComparison;
 use Maatwebsite\Excel\Concerns\WithTitle;
 use Maatwebsite\Excel\Events\AfterSheet;
+use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
+use PhpOffice\PhpSpreadsheet\Style\NumberFormat;
 
 /** Excel / CSV export of any ReportService result (headings, rows, totals row). */
-class ReportExport implements FromArray, ShouldAutoSize, WithCustomCsvSettings, WithEvents, WithHeadings, WithTitle
+class ReportExport implements FromArray, ShouldAutoSize, WithColumnFormatting, WithCustomCsvSettings, WithEvents, WithHeadings, WithStrictNullComparison, WithTitle
 {
+    /** Money columns always show two decimals (0 is written as 0.00, never as an empty cell). */
+    public function columnFormats(): array
+    {
+        $formats = [];
+        foreach (array_keys($this->report['columns']) as $i => $key) {
+            if (in_array($key, $this->report['money'] ?? [], true)) {
+                $formats[Coordinate::stringFromColumnIndex($i + 1)] = NumberFormat::FORMAT_NUMBER_00;
+            }
+        }
+
+        return $formats;
+    }
+
     public function __construct(private array $report, private string $title) {}
 
     public function headings(): array

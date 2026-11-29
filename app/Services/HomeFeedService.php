@@ -27,12 +27,19 @@ class HomeFeedService
     ) {}
 
     /**
-     * @param  array{lat: float, lng: float}|null  $point  the customer's position: every venue and store row lists the nearest first
+     * @param  array{lat: float, lng: float}|null  $point  the customer's position: venue and store rows keep to what is
+     *                                                     near them (config farah.api.home_radius_km), each row in its own order
      * @return Collection<int, array{section: HomeSection, items: Collection}>
      */
     public function build(?User $user, ?int $cityId = null, ?array $point = null): Collection
     {
         $sections = HomeSection::live()->with('items')->get();
+
+        // A position with nothing around it (travelling, abroad, an old saved point) says nothing useful:
+        // the page then follows the customer's city as if no position was shared.
+        if ($point && ! Geo::withDistance(Venue::visible(), $point['lat'], $point['lng'], $this->radius())->exists()) {
+            $point = null;
+        }
 
         // Stores whose plan includes the moving banner get a slide in the first banner; with no banner set up
         // by the admins, one is opened for them at the top of the page.
@@ -64,9 +71,14 @@ class HomeFeedService
             'categories' => Category::where('is_active', true)->whereNull('parent_id')
                 ->when($params['sector_id'] ?? null, fn ($q, $id) => $q->where('sector_id', $id))
                 ->orderBy('sort_order')->limit($limit)->get(),
-            'sectors' => Sector::where('is_active', true)->orderBy('sort_order')->limit($limit)->get(),
+            // Only activity types the customer can actually book somewhere: a tile never opens an empty list.
+            'sectors' => Sector::where('is_active', true)
+                ->whereHas('activities', fn ($a) => $a->where('is_active', true)->whereHas('venue', fn ($v) => $v->withoutTrashed()->visible()))
+                ->orderBy('sort_order')->limit($limit)->get(),
+            // Best rated first; with a position, only the stores near the customer.
             'providers' => $point
-                ? $this->nearest(Provider::where('status', ProviderStatus::Approved)->orderByDesc('rating_avg')->get(), $point)->take($limit)->values()
+                ? $this->withDistances(Provider::where('status', ProviderStatus::Approved)->orderByDesc('rating_avg')->get(), $point)
+                    ->filter(fn ($provider) => $provider->distance_km === null || $provider->distance_km <= $this->radius())->take($limit)->values()
                 : Provider::where('status', ProviderStatus::Approved)->orderByDesc('rating_avg')->limit($limit)->get(),
             default => collect(),
         };
@@ -77,15 +89,27 @@ class HomeFeedService
         if ($section->source === 'recommended') {
             $venues = $this->recommendations->forUser($user, $limit, $cityId);
 
-            return $point ? $this->nearest($venues, $point)->values() : $venues;
+            // The recommendation order is kept; the position only adds the distance shown on each card.
+            return $point ? $this->withDistances($venues, $point) : $venues;
         }
 
         $query = $this->recommendations->cards(Venue::visible(), $user)
             ->when($cityId && ! $point, fn ($q) => $q->where('city_id', $cityId));
 
-        // With the customer's position every row is "nearest first"; the section's own order breaks ties.
+        // With the customer's position a row keeps its meaning ("top rated" is sorted by rating, "new" by date)
+        // and lists only what is near them. A venue with no map point counts as near in the customer's own city.
         if ($point) {
-            Geo::orderByDistance(Geo::withDistance($query, $point['lat'], $point['lng']));
+            // A box around the customer first (plain column comparisons), then the exact distance inside it.
+            $dLat = $this->radius() / 111;
+            $dLng = $this->radius() / (111 * max(0.1, cos(deg2rad($point['lat']))));
+
+            Geo::withDistance($query, $point['lat'], $point['lng'])
+                ->where(fn ($near) => $near
+                    ->where(fn ($none) => $none->whereNull('venues.lat')->where('venues.city_id', (int) $cityId))
+                    ->orWhere(fn ($box) => $box
+                        ->whereBetween('venues.lat', [$point['lat'] - $dLat, $point['lat'] + $dLat])
+                        ->whereBetween('venues.lng', [$point['lng'] - $dLng, $point['lng'] + $dLng])))
+                ->havingRaw('(distance_km IS NULL OR distance_km <= ?)', [$this->radius()]);
         }
 
         // Venues are matched to a sector / category through their active activities.
@@ -111,14 +135,20 @@ class HomeFeedService
         return $query->limit($limit)->get();
     }
 
-    /** Sorts loaded venues / providers by distance from the point (no coordinates = last) and sets `distance_km` on each. */
-    private function nearest(Collection $rows, array $point): Collection
+    /** Sets `distance_km` from the point on each loaded venue / provider (null without coordinates); the order is kept. */
+    private function withDistances(Collection $rows, array $point): Collection
     {
         return $rows->each(function ($row) use ($point) {
             $row->distance_km = $row->lat !== null && $row->lng !== null
                 ? Geo::km($point['lat'], $point['lng'], (float) $row->lat, (float) $row->lng)
                 : null;
-        })->sortBy(fn ($row) => $row->distance_km ?? INF);
+        });
+    }
+
+    /** How far from the customer a venue may be to appear on their home page, in km. */
+    private function radius(): float
+    {
+        return (float) max(1, (int) config('farah.api.home_radius_km', 75));
     }
 
     /** Is this the banner that carries the plan slides (the first live banner, or the one opened for them)? */

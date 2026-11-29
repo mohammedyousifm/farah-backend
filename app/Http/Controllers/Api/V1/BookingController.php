@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Enums\BookingStatus;
 use App\Enums\OrderStatus;
+use App\Exceptions\BusinessException;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\Customer\BookingRequest;
 use App\Http\Resources\BookingResource;
@@ -29,7 +30,7 @@ use Illuminate\Support\Facades\DB;
  */
 class BookingController extends Controller
 {
-    private const RELATIONS = ['activity', 'resource', 'venue.city', 'order'];
+    private const RELATIONS = ['activity', 'resource', 'venue.city', 'order.pendingRefunds'];
 
     /** The signed-in customer's bookings (the "My bookings" wallet). */
     public function index(Request $request): AnonymousResourceCollection
@@ -39,7 +40,7 @@ class BookingController extends Controller
 
         $bookings = $request->user()->bookings()
             ->with(self::RELATIONS)
-            ->when($request->status, fn ($q, $s) => $q->whereIn('status', explode(',', $s)))
+            ->when(is_string($request->status) && $request->status !== '', fn ($q) => $q->whereIn('status', explode(',', $request->status)))
             ->when($scope === 'upcoming', fn ($q) => $q->whereNotIn('status', $finished)->where('ends_at', '>=', now())->orderBy('starts_at'))
             ->when($scope === 'past', fn ($q) => $q->where(fn ($w) => $w->whereIn('status', $finished)->orWhere('ends_at', '<', now()))->orderByDesc('starts_at'))
             ->when(! in_array($scope, ['upcoming', 'past'], true), fn ($q) => $q->orderByDesc('starts_at'))
@@ -64,6 +65,13 @@ class BookingController extends Controller
     public function store(BookingRequest $request, OrderService $orders, PaymentService $payments): JsonResponse
     {
         $user = $request->user();
+
+        // The venue receives the booking under the customer's name: an account that skipped the name step
+        // (app closed right after the sign-in code) finishes it first. The app sends the customer to the name screen.
+        if (trim((string) $user->name) === '') {
+            throw new BusinessException(__('api.bookings.profile_incomplete'), 'profile_incomplete');
+        }
+
         $lines = $request->lines();
 
         // Everything happens in one transaction that first locks the customer's row, so a double tap

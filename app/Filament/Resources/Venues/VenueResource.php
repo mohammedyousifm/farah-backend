@@ -145,6 +145,15 @@ class VenueResource extends Resource
                     TextEntry::make('status')->label(__('admin.fields.status'))->badge(),
                     IconEntry::make('is_featured')->label(__('admin.fields.is_featured'))->boolean(),
                 ]),
+                // The owner changed the identity of a LIVE store (it stays live): what changed and when,
+                // until an admin marks it as seen (ViewVenue "edits_seen") or approves the store again.
+                TextEntry::make('edited_at')->label(__('store.venue.admin_edited_label'))->columnSpanFull()
+                    ->icon('heroicon-o-pencil-square')->color('warning')->weight('bold')
+                    ->visible(fn (Venue $r) => $r->edited_at !== null)
+                    ->state(fn (Venue $r) => __('store.venue.admin_edited', [
+                        'date' => $r->edited_at?->timezone(config('farah.timezone', 'Asia/Riyadh'))->format('Y-m-d H:i'),
+                        'fields' => collect((array) $r->edited_fields)->map(fn ($f) => __('store.venue.fields.'.$f))->unique()->implode('، '),
+                    ])),
             ]),
             Tabs::make()->columnSpanFull()->tabs([
                 Tab::make(__('admin.tabs.details'))->icon('heroicon-o-information-circle')->columns(3)->schema([

@@ -54,7 +54,7 @@ Route::get('/admin-locale/{locale}', function (Request $request, string $locale)
     // Back to the page the switch was clicked on, but never to another site (the Referer is sent by the browser).
     $back = (string) $request->headers->get('referer');
 
-    return redirect(parse_url($back, PHP_URL_HOST) === $request->getHost() ? $back : '/admin');
+    return redirect(parse_url($back, PHP_URL_HOST) === $request->getHost() ? $back : route('filament.admin.pages.dashboard'));
 })->name('admin.locale');
 // --- end admin locale ---
 

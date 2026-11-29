@@ -6,6 +6,7 @@ use App\Enums\InternalRating;
 use App\Enums\ProviderStatus;
 use App\Filament\Resources\Providers\ProviderResource;
 use App\Filament\Support\Act;
+use App\Filament\Support\SaudiInput;
 use App\Models\Provider;
 use App\Services\ProviderService;
 use App\Services\SettlementService;
@@ -16,7 +17,9 @@ use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\TextInput;
 use Filament\Resources\Pages\ViewRecord;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
 
 class ViewProvider extends ViewRecord
@@ -42,6 +45,10 @@ class ViewProvider extends ViewRecord
                     CheckboxList::make('sector_ids')->label(__('admin.fields.approved_sectors'))
                         ->options(fn () => $p->sectors()->pluck('sectors.name_ar', 'sectors.id'))
                         ->default(fn () => $p->sectors()->pluck('sectors.id')->all())
+                        // At least one: an empty list used to mean "all of them". A type left unticked stays
+                        // pending and its activities are held back (ProviderService::approve).
+                        ->required(fn () => $p->sectors()->exists())
+                        ->helperText(__('admin.providers.approve_sectors_hint'))
                         ->columns(2),
                 ])
                 ->action(fn (array $data) => Act::run(fn () => $this->service()->approve($p, auth()->user(), $data['sector_ids'] ?? []))),
@@ -61,16 +68,29 @@ class ViewProvider extends ViewRecord
             ActionGroup::make([
                 Action::make('generate_settlement')->label(__('admin.actions.generate_settlement'))->icon('heroicon-o-document-currency-dollar')
                     ->visible(fn () => auth()->user()?->can('settlements.manage') && $p->status === ProviderStatus::Approved)
-                    ->schema([DatePicker::make('until')->label(__('admin.fields.until'))->default(now()->toDateString())->required()])
+                    ->schema([DatePicker::make('until')->label(__('admin.fields.until'))->default(fn () => \App\Support\LocalTime::today())->required()])
                     ->action(fn (array $data) => Act::run(fn () => app(SettlementService::class)->generate($p, Carbon::parse($data['until']), auth()->user(), false))),
 
                 Act::withReason('suspend', __('admin.actions.suspend'), fn (Provider $r, string $reason) => $this->service()->suspend($r, auth()->user(), $reason), 'danger', 'heroicon-o-pause-circle')
+                    ->modalDescription(__('admin.providers.suspend_hint'))
                     ->visible(fn () => $can() && $p->status === ProviderStatus::Approved),
 
                 Action::make('reactivate')->label(__('admin.actions.reactivate'))->icon('heroicon-o-play-circle')->color('success')
                     ->visible(fn () => $can() && $p->status === ProviderStatus::Suspended)
                     ->requiresConfirmation()
+                    ->modalDescription(__('admin.providers.reactivate_hint'))
                     ->action(fn () => Act::run(fn () => $this->service()->reactivate($p, auth()->user()))),
+
+                // Finance has no "edit provider" right, yet it is the one that may change where payouts go.
+                Action::make('bank')->label(__('admin.providers.edit_bank'))->icon('heroicon-o-building-library')
+                    ->visible(fn () => ProviderResource::canEditBank())
+                    ->fillForm(fn () => $p->only(['bank_name', 'account_holder', 'iban']))
+                    ->schema([
+                        TextInput::make('bank_name')->label(__('admin.fields.bank_name'))->maxLength(100),
+                        TextInput::make('account_holder')->label(__('admin.fields.account_holder'))->maxLength(150),
+                        SaudiInput::iban()->label(__('admin.fields.iban'))->helperText(__('admin.hints.iban')),
+                    ])
+                    ->action(fn (array $data) => Act::run(fn () => $p->update(Arr::only($data, ['bank_name', 'account_holder', 'iban'])))),
 
                 EditAction::make(),
             ]),

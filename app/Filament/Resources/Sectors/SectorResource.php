@@ -50,7 +50,10 @@ class SectorResource extends Resource
                 TextInput::make('name_en')->label(__('admin.fields.name_en'))->required()->maxLength(255)
                     ->live(onBlur: true)
                     ->afterStateUpdated(fn ($state, callable $set, $get) => blank($get('slug')) ? $set('slug', Str::slug((string) $state)) : null),
-                TextInput::make('slug')->label(__('admin.fields.slug'))->required()->unique(ignoreRecord: true)->maxLength(255),
+                // Used in links: small English letters, digits and dashes only.
+                TextInput::make('slug')->label(__('admin.fields.slug'))->required()->unique(ignoreRecord: true)->maxLength(255)
+                    ->regex('/^[a-z0-9]+(?:-[a-z0-9]+)*$/')->validationMessages(['regex' => __('admin.hints.slug_format')])
+                    ->extraInputAttributes(['dir' => 'ltr']),
                 TextInput::make('icon')->label(__('admin.fields.icon'))->helperText(__('admin.hints.icon'))->maxLength(255),
                 Textarea::make('description_ar')->label(__('admin.fields.description_ar'))->rows(3),
                 Textarea::make('description_en')->label(__('admin.fields.description_en'))->rows(3),

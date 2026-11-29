@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Enums\BookingStatus;
 use App\Enums\OrderStatus;
+use App\Enums\PaymentStatus;
 use App\Enums\VenueStatus;
 use App\Exceptions\BusinessException;
 use App\Models\Activity;
@@ -48,6 +49,13 @@ class OrderService
     public function createOnline(User $user, array $lines): Order
     {
         $this->expireStale(); // a hold whose window ended must not block the slot, cron or not
+
+        // Unpaid holds keep tables away from paying customers: one customer may have only a few at a time.
+        $limit = (int) Setting::get('max_pending_orders_per_customer');
+        $waiting = Order::where('user_id', $user->id)->where('channel', 'online')->where('status', OrderStatus::PendingPayment)->count();
+        if ($limit > 0 && $waiting >= $limit) {
+            throw new BusinessException(__('api.bookings.too_many_pending', ['count' => $waiting]), 'too_many_pending_orders', 422);
+        }
 
         return DB::transaction(fn () => $this->buildOrder($lines, [
             'user_id' => $user->id,
@@ -152,6 +160,10 @@ class OrderService
             SystemNotification::send($confirmed->user, 'order_confirmed', $params, ['order_id' => $confirmed->id]);
         }
         foreach ($confirmed->provider->users()->wherePivot('is_active', true)->get() as $member) {
+            // A counter sale is not news to the team member who has just recorded it.
+            if ($confirmed->channel === 'offline' && $member->id === $confirmed->created_by) {
+                continue;
+            }
             SystemNotification::send($member, 'new_order', $params, ['order_id' => $confirmed->id]);
         }
 
@@ -174,10 +186,20 @@ class OrderService
             $this->releaseBookings($locked->bookings, BookingStatus::Expired);
             $locked->update(['status' => OrderStatus::Expired, 'cancelled_at' => now(), 'cancel_reason' => 'payment_timeout']);
 
+            // Its checkout page is closed too, so the payments list shows no attempt left "started" for ever.
+            // (A capture the gateway reports later is still handled by PaymentService::markPaid.)
+            Payment::where('status', PaymentStatus::Initiated)
+                ->where(fn ($q) => $q->where('id', $locked->payment_id ?? 0)->orWhereJsonContains('payload->order_ids', (int) $locked->id))
+                ->update(['status' => PaymentStatus::Failed, 'failure_reason' => 'order_expired']);
+
             return true;
         });
 
         $order->refresh();
+
+        if ($expired && $order->user) {
+            SystemNotification::send($order->user, 'order_expired', ['number' => $order->number], ['order_id' => $order->id]);
+        }
 
         return $expired;
     }
@@ -397,13 +419,20 @@ class OrderService
             }
         }
 
-        // Skip resources that are visibly taken; the unique key still decides under concurrency.
-        $busy = BookingSlot::whereIn('resource_id', $candidates->pluck('id'))
-            ->whereIn('starts_at', $starts)
+        // Taken = any held time that OVERLAPS the requested range (not only an equal slot start: the grid
+        // may have changed since older bookings were made). Visibly taken resources are skipped first.
+        $from = $starts[0];
+        $to = end($starts)->addMinutes($activity->slot_minutes);
+        $busy = $this->availability->overlapping($candidates->pluck('id')->all(), $from, $to)
             ->pluck('resource_id')
             ->unique();
 
         foreach ($candidates->whereNotIn('id', $busy) as $resource) {
+            // The decision under concurrency: the resource row is locked until the order's transaction
+            // commits, then checked again. The unique key below stays as a second line of defence.
+            if (! $this->availability->lockFree($resource->id, $from, $to)) {
+                continue;
+            }
             try {
                 // Nested transaction = savepoint: a lost race rolls back only this attempt.
                 return DB::transaction(fn () => $this->createBooking($order, $activity, $resource, $starts));
@@ -450,6 +479,7 @@ class OrderService
                 'resource_id' => $booking->resource_id,
                 'booking_id' => $booking->id,
                 'starts_at' => $booking->starts_at->copy()->addMinutes($booking->slot_minutes * $i),
+                'ends_at' => $booking->starts_at->copy()->addMinutes($booking->slot_minutes * ($i + 1)),
             ]);
         }
     }
@@ -468,6 +498,10 @@ class OrderService
                 foreach ($order->bookings as $booking) {
                     if ($booking->ends_at->isPast()) {
                         throw new BusinessException(__('api.bookings.in_the_past'), 'slot_in_past');
+                    }
+                    // Free by real time range, not only by slot start (the grid may have changed meanwhile).
+                    if (! $this->availability->lockFree($booking->resource_id, $booking->starts_at, $booking->ends_at)) {
+                        throw new BusinessException(__('api.bookings.slot_taken'), 'slot_taken', 409);
                     }
                     $this->insertSlots($booking);
                 }

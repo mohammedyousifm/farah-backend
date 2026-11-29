@@ -29,6 +29,9 @@
                 @endforeach
             </ul>
         @elseif ($freePlan)
+            @if ($ended && ! $upcoming)
+                <p class="farah-plan-muted" style="margin-bottom:.75rem">{{ __('provider.plans.ended_notice', ['plan' => $ended->plan->tr('name'), 'date' => $ended->ends_at->timezone($tz)->format('Y-m-d')]) }}</p>
+            @endif
             <div class="farah-plan-current">
                 <div>
                     <div class="farah-plan-name">{{ $freePlan->tr('name') }}</div>
@@ -49,6 +52,13 @@
         @endif
         <p class="farah-plan-muted">{{ __('provider.plans.activities_unlimited') }}</p>
     </x-filament::section>
+
+    {{-- A paid plan queued behind the running one --}}
+    @if ($upcoming)
+        <x-filament::section icon="heroicon-o-calendar-days" :heading="__('provider.plans.upcoming')">
+            <p>{{ __('provider.plans.upcoming_body', ['plan' => $upcoming->plan->tr('name'), 'from' => $upcoming->starts_at->timezone($tz)->format('Y-m-d'), 'to' => $upcoming->ends_at->timezone($tz)->format('Y-m-d')]) }}</p>
+        </x-filament::section>
+    @endif
 
     {{-- A request waiting for the platform --}}
     @if ($pending)
@@ -100,7 +110,7 @@
                             @endforeach
                         </ul>
                         <div class="farah-plan-cta">
-                            @if ($plan->id === $currentPlanId && $current && ! $plan->is_free && $canRequest && ! $pending && $current->daysLeft() <= 14)
+                            @if ($plan->id === $currentPlanId && $current && ! $plan->is_free && $canRequest && ! $pending && ! $upcoming && $current->daysLeft() <= 14)
                                 {{-- Renewing adds the new period after the running one ends. --}}
                                 <x-filament::badge color="success">{{ __('provider.plans.your_plan') }}</x-filament::badge>
                                 {{ ($this->requestAction)(['plan' => $plan->id, 'renew' => true]) }}
@@ -108,7 +118,7 @@
                                 <x-filament::badge color="success">{{ __('provider.plans.your_plan') }}</x-filament::badge>
                             @elseif ($plan->is_free)
                                 <span class="farah-plan-muted">{{ __('provider.plans.free_returns') }}</span>
-                            @elseif ($canRequest && ! $pending)
+                            @elseif ($canRequest && ! $pending && ! $upcoming)
                                 {{ ($this->requestAction)(['plan' => $plan->id]) }}
                             @endif
                         </div>

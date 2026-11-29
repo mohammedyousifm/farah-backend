@@ -15,8 +15,12 @@ use Symfony\Component\HttpFoundation\Response;
  */
 class PreventDuplicateRequests
 {
-    /** Harmless to repeat, or legitimately repeated quickly (favourite on / off / on). */
-    private const SKIP = ['api/v1/track', 'api/v1/favorites/*', 'api/v1/notifications/*', 'api/v1/me/device-tokens', 'api/v1/auth/logout'];
+    /**
+     * Harmless to repeat, or legitimately repeated quickly (favourite on / off / on). The payment webhook is
+     * never answered from memory: its signature must be checked on every call, and the payment service
+     * already ignores an event it has seen.
+     */
+    private const SKIP = ['api/v1/track', 'api/v1/favorites/*', 'api/v1/notifications/*', 'api/v1/me/device-tokens', 'api/v1/auth/logout', 'api/v1/payments/webhook'];
 
     public function handle(Request $request, Closure $next): Response
     {

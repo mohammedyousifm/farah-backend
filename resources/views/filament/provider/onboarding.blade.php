@@ -71,6 +71,11 @@
         @if ($rejectedDocuments > 0)
             <p class="farah-onboarding-warn">{{ __('provider.onboarding.rejected_documents', ['count' => $rejectedDocuments]) }}</p>
         @endif
+        @if ($canResubmit ?? false)
+            <div style="margin-top: .9rem">
+                <x-filament::button wire:click="resubmit" wire:confirm="{{ __('store.onboarding.resubmit_hint') }}" icon="heroicon-o-paper-airplane" color="success">{{ __('store.onboarding.resubmit') }}</x-filament::button>
+            </div>
+        @endif
     </x-filament::section>
     @endif
 

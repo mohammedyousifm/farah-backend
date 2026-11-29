@@ -69,7 +69,7 @@ return [
         'closed' => 'Closed',
     ],
     'complaint_status' => ['open' => 'Open', 'in_progress' => 'In progress', 'resolved' => 'Resolved', 'closed' => 'Closed'],
-    'wallet_type' => ['refund' => 'Refund', 'compensation' => 'Compensation', 'reward' => 'Reward', 'payment' => 'Booking payment'],
+    'wallet_type' => ['refund' => 'Refund', 'compensation' => 'Compensation', 'reward' => 'Reward', 'payment' => 'Booking payment', 'reversal' => 'Reversed addition'],
     'ledger_type' => [
         'sale' => 'Sale',
         'commission' => 'Commission',

@@ -149,7 +149,7 @@ class ScheduleAndBookingsTest extends ProviderPanelTestCase
         $this->assertSame($orders, Order::count());
 
         // Open the second slot again.
-        $page->callAction('unblock', arguments: ['slot' => $blocked[1]->id])->assertNotified(__('provider.schedule.unblocked_done'));
+        $page->callAction('unblock', data: ['all' => false], arguments: ['slot' => $blocked[1]->id])->assertNotified(__('provider.schedule.unblocked_done'));
         $this->assertNull($blocked[1]->fresh());
         $this->assertSame('available', $this->cellAt($page, 2, '19:00')['status']);
         $this->assertSame('blocked', $this->cellAt($page, 2, '18:00')['status']);

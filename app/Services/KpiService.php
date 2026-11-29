@@ -74,7 +74,9 @@ class KpiService
 
         $gmv = (float) (clone $paid)->sum('total');
         $count = (clone $paid)->count();
-        $refunded = (float) Refund::where('status', RefundStatus::Processed)->whereBetween('processed_at', [$from, $to])->sum('amount');
+        // Money given back on the orders counted above: the same figure as the sales report. A payment taken
+        // twice or for a slot already gone was never a sale, so returning it is not a "refund rate".
+        $refunded = (float) (clone $paid)->sum('refunded_amount');
 
         $commission = (float) LedgerEntry::where('account', 'platform')
             ->whereBetween('created_at', [$from, $to])

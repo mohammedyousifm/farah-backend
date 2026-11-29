@@ -40,6 +40,16 @@ class MediaRelationManager extends RelationManager
         return ! in_array($this->getOwnerRecord()->status, VenueResource::LOCKED, true);
     }
 
+    protected static function getModelLabel(): ?string
+    {
+        return __('store.labels.media');
+    }
+
+    protected static function getPluralModelLabel(): ?string
+    {
+        return __('store.labels.medias');
+    }
+
     public function form(Schema $schema): Schema
     {
         $venue = $this->getOwnerRecord();
@@ -53,7 +63,19 @@ class MediaRelationManager extends RelationManager
                 ->maxSize(51200)
                 ->visible(fn (Get $get) => $get('source') !== 'url')
                 ->required(fn (Get $get) => $get('source') !== 'url'),
+            // Only a link that can really be shown: an image file, or a video from YouTube / Vimeo / an mp4 file.
+            // (Any other address used to be saved as a "video" that never plays for the customer.)
             TextInput::make('url')->label(__('provider.fields.url'))->url()->rule('url:http,https')->maxLength(500)->placeholder('https://youtube.com/...')
+                ->helperText(__('store.media.video_url'))
+                ->rule(fn () => function (string $attribute, mixed $value, \Closure $fail): void {
+                    $url = (string) $value;
+                    $host = strtolower((string) parse_url($url, PHP_URL_HOST));
+                    $isFile = (bool) preg_match('/\.(jpe?g|png|webp|gif|mp4|mov)(\?.*)?$/i', $url);
+                    $isVideoSite = (bool) preg_match('/(^|\.)(youtube\.com|youtu\.be|vimeo\.com)$/', $host);
+                    if ($url !== '' && ! $isFile && ! $isVideoSite) {
+                        $fail(__('store.media.video_url'));
+                    }
+                })
                 ->visible(fn (Get $get) => $get('source') === 'url')
                 ->required(fn (Get $get) => $get('source') === 'url'),
         ]);

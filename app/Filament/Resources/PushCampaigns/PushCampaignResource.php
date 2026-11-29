@@ -71,7 +71,7 @@ class PushCampaignResource extends Resource
             Section::make(__('admin.campaigns.targeting'))->columns(2)->columnSpanFull()->schema([
                 Select::make('audience')->label(__('admin.fields.audience'))->options(static::audiences())->required()->default('all')
                     ->helperText(__('admin.hints.campaign_audience')),
-                DateTimePicker::make('scheduled_at')->label(__('admin.fields.scheduled_at'))->seconds(false)->minDate(now()->startOfDay())
+                DateTimePicker::make('scheduled_at')->label(__('admin.fields.scheduled_at'))->seconds(false)->minDate(fn () => \App\Support\LocalTime::now()->startOfDay()->toDateTimeString())
                     ->helperText(__('admin.hints.campaign_schedule')),
                 Select::make('link_type')->label(__('admin.fields.link_type'))->options(ItemsRelationManager::linkTypes())
                     ->required()->default('none')->live()->afterStateUpdated(fn (Set $set) => $set('link_value', null)),

@@ -50,6 +50,25 @@
                 </div>
             </x-filament::section>
 
+            @if ($grid && $grid['outside'] !== [])
+                <div class="farah-schedule-outside" role="alert">
+                    <strong>{{ __('store.schedule.outside_title') }}</strong>
+                    <p>{{ __('store.schedule.outside_hint') }}</p>
+                    <ul>
+                        @foreach ($grid['outside'] as $item)
+                            <li>
+                                <span dir="ltr">{{ $item['range'] }}</span> · {{ $item['resource'] }} · {{ $item['customer'] }}
+                                @if ($item['url'])
+                                    <a href="{{ $item['url'] }}" dir="ltr">{{ $item['code'] }}</a>
+                                @else
+                                    <span dir="ltr">{{ $item['code'] }}</span>
+                                @endif
+                            </li>
+                        @endforeach
+                    </ul>
+                </div>
+            @endif
+
             @if (! $grid)
                 <x-filament::section>
                     <div class="farah-schedule-empty">
@@ -100,7 +119,7 @@
                                 <tr>
                                     <th class="farah-schedule-time">{{ __('provider.fields.time') }}</th>
                                     @foreach ($grid['resources'] as $resource)
-                                        <th>{{ $resource['name'] }}</th>
+                                        <th>{{ $resource['name'] }}@if ($resource['off'] ?? false)<small class="farah-schedule-off-tag">{{ __('store.schedule.resource_off') }}</small>@endif</th>
                                     @endforeach
                                 </tr>
                             </thead>
@@ -125,6 +144,7 @@
                                                         title="{{ $cell['booking_status'] }}">
                                                         <span class="farah-schedule-customer">{{ $cell['customer'] }}</span>
                                                         <span class="farah-schedule-code" dir="ltr">{{ $cell['code'] }}</span>
+                                                        @if ($cell['range'] ?? null)<span class="farah-schedule-code" dir="ltr">{{ $cell['range'] }}</span>@endif
                                                     </{{ $cell['url'] ? 'a' : 'div' }}>
                                                 @elseif ($cell['status'] === 'blocked')
                                                     @if ($canBlock)
@@ -139,6 +159,8 @@
                                                             @if ($cell['reason'])<span class="farah-schedule-code">{{ $cell['reason'] }}</span>@endif
                                                         </div>
                                                     @endif
+                                                @elseif ($cell['status'] === 'off')
+                                                    <div class="farah-schedule-cell is-past">{{ __('store.schedule.resource_off') }}</div>
                                                 @else
                                                     <div class="farah-schedule-cell is-past">{{ __('provider.schedule.statuses.past') }}</div>
                                                 @endif
@@ -156,7 +178,22 @@
     </div>
 
     <style>
-        .farah-schedule { display: grid; gap: 1.25rem; }
+        /* minmax(0, 1fr): the page column may shrink below the table's width, so the table scrolls inside
+           .farah-schedule-scroll instead of pushing the filters and half the columns off a phone screen. */
+        .farah-schedule { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; min-width: 0; }
+        .farah-schedule > * { min-width: 0; }
+        .farah-schedule-date { flex-wrap: wrap; }
+        .farah-schedule-date input { flex: 1 1 9rem; min-width: 0; }
+        .farah-schedule-outside { border: 1px solid rgba(245,158,11,.5); background: rgba(245,158,11,.1); border-radius: .75rem; padding: .8rem 1rem; font-size: .9rem; }
+        .farah-schedule-outside p { opacity: .8; font-size: .8rem; margin: .15rem 0 .4rem; }
+        .farah-schedule-outside ul { display: grid; gap: .25rem; }
+        .farah-schedule-outside a { text-decoration: underline; font-weight: 700; }
+        .farah-schedule-off-tag { display: block; font-weight: 400; font-size: .7rem; opacity: .6; }
+        @media (max-width: 640px) {
+            .farah-schedule-table th, .farah-schedule-table td { min-width: 6rem; }
+            .farah-schedule-table th.farah-schedule-time { min-width: 3.6rem; width: 3.6rem; }
+            .farah-schedule-legend { margin-inline-start: 0; }
+        }
         .farah-schedule-filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 1rem; align-items: end; }
         .farah-schedule-label { display: block; font-weight: 600; font-size: .85rem; margin-bottom: .3rem; }
         .farah-schedule-select { width: 100%; padding: .6rem .75rem; border-radius: .6rem; border: 1px solid rgba(127,127,127,.35); background: transparent; font-size: .95rem; }

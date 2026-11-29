@@ -41,7 +41,9 @@ class AdminPanelProvider extends PanelProvider
     {
         Table::configureUsing(fn (Table $table) => $table
             ->emptyStateIcon('heroicon-o-inbox')
-            ->emptyStateDescription(fn () => __('admin.empty.description'))
+            // "Nothing yet" and "nothing matches your search" are different answers.
+            ->emptyStateHeading(fn (Table $table) => self::narrowed($table) ? __('admin.empty.no_results') : __('admin.empty.heading'))
+            ->emptyStateDescription(fn (Table $table) => self::narrowed($table) ? __('admin.empty.no_results_hint') : __('admin.empty.description'))
             ->paginationPageOptions([10, 25, 50, 100])
             ->defaultPaginationPageOption(25)
             // Coming back to a list finds it as it was left: same search, filters and sort.
@@ -51,12 +53,21 @@ class AdminPanelProvider extends PanelProvider
             ->striped());
     }
 
+    /** A search or a filter is on: an empty table then means "no match", not "no records". */
+    private static function narrowed(Table $table): bool
+    {
+        return $table->getLivewire()->hasTableSearch() || $table->getFilterIndicators() !== [];
+    }
+
     public function panel(Panel $panel): Panel
     {
+        $domain = config('farah.admin_domain');
+
         return $panel
             ->default()
             ->id('admin')
-            ->path('admin')
+            // On a real server the dashboard has its own host (ADMIN_DOMAIN) and lives at its root.
+            ->when($domain, fn (Panel $p) => $p->domain($domain)->path(''), fn (Panel $p) => $p->path('admin'))
             ->login(AdminLogin::class) // no "Remember me"; the typed password is not echoed back (AUTH-ADMIN-001/003)
             // "My account" in the user menu: the signed-in admin's own name, email and password.
             ->profile(EditProfile::class, isSimple: false)

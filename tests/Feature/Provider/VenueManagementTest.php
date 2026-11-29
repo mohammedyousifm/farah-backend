@@ -282,15 +282,25 @@ class VenueManagementTest extends ProviderPanelTestCase
         // The same action is offered from the list.
         Livewire::test(ListVenues::class)->assertCanSeeTableRecords([$this->venue])->assertTableActionVisible('hours', $this->venue);
 
-        // Details: saved through VenueService::update, which sends a live venue back to review.
+        // Details: saved through VenueService::update. A live store STAYS live (PRV1-22 / PRV2-02): the
+        // identity change (name) is only marked for the admins, the ordinary field is simply saved.
         $this->get(VenueResource::getUrl('edit', ['record' => $this->venue], tenant: $this->provider))->assertOk()
-            ->assertSee(__('provider.venues.edit_goes_to_review'));
+            ->assertSee(__('store.venue.edit_published_hint'));
         Livewire::test(EditVenue::class, $record)
             ->fillForm(['name_en' => 'Renamed venue', 'advance_booking_days' => 30])
             ->call('save')
-            ->assertHasNoFormErrors();
+            ->assertHasNoFormErrors()
+            ->assertNotified(__('store.venue.saved.flagged'));
         $fresh = $this->venue->fresh();
-        $this->assertSame(['Renamed venue', 30, VenueStatus::PendingReview], [$fresh->name_en, (int) $fresh->advance_booking_days, $fresh->status]);
+        $this->assertSame(['Renamed venue', 30, VenueStatus::Published], [$fresh->name_en, (int) $fresh->advance_booking_days, $fresh->status]);
+        $this->assertNotNull($fresh->edited_at);
+        $this->assertSame(['name_en'], $fresh->edited_fields);
+
+        // An ordinary field alone: saved silently, no new marker.
+        $fresh->update(['edited_at' => null, 'edited_fields' => null]);
+        Livewire::test(EditVenue::class, $record)->fillForm(['advance_booking_days' => 21])->call('save')
+            ->assertHasNoFormErrors()->assertNotified(__('store.venue.saved.saved'));
+        $this->assertSame([VenueStatus::Published, null], [$this->venue->fresh()->status, $this->venue->fresh()->edited_at]);
         // Hours were not touched by the details form.
         $this->assertSame('12:00', $fresh->hours()->where('weekday', 0)->first()->opens());
     }
@@ -367,7 +377,7 @@ class VenueManagementTest extends ProviderPanelTestCase
             ->assertDontSee('provider.onboarding.');
 
         // Draft venue with hours but nothing to book.
-        $draft = app(VenueService::class)->create($this->provider, ['name_ar' => 'مسودة', 'city_id' => $this->city->id]);
+        $draft = app(VenueService::class)->create($this->provider, ['name_ar' => 'مسودة', 'city_id' => $this->city->id, 'lat' => 24.7136, 'lng' => 46.6753]);
         $this->assertSame([true, true, false, false], array_column(OnboardingWidget::venueSteps($this->provider), 'done'));
 
         // Activity without resources, then with resources.

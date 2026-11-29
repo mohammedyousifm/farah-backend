@@ -92,7 +92,7 @@ class DoubleSubmitTest extends ApiTestCase
         $this->withHeader('Accept-Language', 'ar')->postJson('/api/v1/auth/otp/request', ['identifier' => '123'])
             ->assertStatus(422)->assertJsonPath('message', __('validation.custom.identifier.regex', [], 'ar'));
 
-        for ($i = 0; $i < 8; $i++) {
+        for ($i = 0; $i < 25; $i++) {
             $response = $this->withHeader('Accept-Language', 'ar')->postJson('/api/v1/auth/otp/request', ['identifier' => '05'.random_int(10000000, 99999999)]);
         }
         $response->assertStatus(429)->assertJsonPath('code', 'too_many_attempts');

@@ -101,9 +101,10 @@ class CommissionRuleResource extends Resource
                 ->default(0)->visible($showFixed)->required($showFixed),
             DateTimePicker::make('effective_from')->label(__('admin.fields.effective_from'))->default(now())->required()->seconds(false)
                 ->when($current?->effective_from, fn (DateTimePicker $c) => $c
-                    ->minDate($current->effective_from)
-                    ->after($current->effective_from->toDateTimeString())
-                    ->helperText(__('admin.hints.commission_after', ['date' => $current->effective_from->format('Y-m-d H:i')]))),
+                    // The picker works on the business clock (Riyadh): its limits are given on that clock too.
+                    ->minDate(\App\Support\LocalTime::format($current->effective_from, 'Y-m-d H:i:s'))
+                    ->after(\App\Support\LocalTime::format($current->effective_from, 'Y-m-d H:i:s'))
+                    ->helperText(__('admin.hints.commission_after', ['date' => \App\Support\LocalTime::format($current->effective_from)]))),
             Textarea::make('notes')->label(__('admin.fields.notes'))->rows(2)->columnSpanFull(),
         ];
     }

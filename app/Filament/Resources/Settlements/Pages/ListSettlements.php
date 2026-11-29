@@ -30,7 +30,8 @@ class ListSettlements extends ListRecords
                 ->visible($can)
                 ->modalDescription(__('admin.hints.generate_all_settlements'))
                 ->schema([
-                    DatePicker::make('until')->label(__('admin.fields.until'))->default(now()->subDay()->toDateString())->required(),
+                    DatePicker::make('until')->label(__('admin.fields.until'))->default(now()->subDay()->toDateString())->required()
+                        ->maxDate(now(config('farah.timezone'))->endOfDay())->helperText(__('admin.settlements.until_hint')),
                 ])
                 ->action(function (array $data) {
                     [$created, $skipped] = app(SettlementService::class)->generateAll(Carbon::parse($data['until']), auth()->user());
@@ -45,7 +46,8 @@ class ListSettlements extends ListRecords
                 ->schema([
                     Select::make('provider_id')->label(__('admin.fields.provider'))->required()->searchable()
                         ->options(fn () => Provider::where('status', ProviderStatus::Approved)->orderBy('name_ar')->pluck('name_ar', 'id')),
-                    DatePicker::make('until')->label(__('admin.fields.until'))->default(now()->toDateString())->required(),
+                    DatePicker::make('until')->label(__('admin.fields.until'))->default(now()->toDateString())->required()
+                        ->maxDate(now(config('farah.timezone'))->endOfDay())->helperText(__('admin.settlements.until_hint')),
                     Toggle::make('enforce_minimum')->label(__('admin.fields.enforce_minimum'))->default(true),
                 ])
                 ->action(fn (array $data) => Act::run(fn () => app(SettlementService::class)->generate(

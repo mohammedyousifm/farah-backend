@@ -582,8 +582,8 @@ class AdminWorkflowTest extends AdminTestCase
         $venue = VenueResource::getUrl('view', ['record' => $this->pendingVenue], isAbsolute: false);
 
         $expect = [
-            'operations' => ['/admin/providers' => 200, '/admin/venues' => 200, $venue => 200, '/admin/users' => 200, '/admin/orders' => 403, '/admin/bookings' => 403, '/admin/settlements' => 403, '/admin/reports' => 403],
-            'finance' => ['/admin/orders' => 200, '/admin/bookings' => 200, '/admin/settlements' => 200, '/admin/reports' => 200, '/admin/providers' => 200, '/admin/venues' => 403, '/admin/users' => 403, '/admin/home-sections' => 403],
+            'operations' => ['/admin/providers' => 200, '/admin/venues' => 200, $venue => 200, '/admin/users' => 200, '/admin/orders' => 200, '/admin/bookings' => 200, '/admin/settlements' => 403, '/admin/reports' => 403],
+            'finance' => ['/admin/orders' => 200, '/admin/bookings' => 200, '/admin/settlements' => 200, '/admin/reports' => 200, '/admin/providers' => 200, '/admin/venues' => 200, '/admin/users' => 200, '/admin/home-sections' => 403],
             'content' => ['/admin/home-sections' => 200, '/admin/static-pages' => 200, '/admin/push-campaigns' => 200, '/admin/venues' => 200, '/admin/orders' => 403],
             'support' => ['/admin/complaints' => 200, '/admin/disputes' => 200, '/admin/orders' => 200, '/admin/bookings' => 200, '/admin/venues' => 200, '/admin/refunds' => 200, '/admin/settlements' => 403, '/admin/settings' => 403],
         ];

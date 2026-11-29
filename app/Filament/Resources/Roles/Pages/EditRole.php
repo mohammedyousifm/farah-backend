@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Roles\Pages;
 
 use App\Filament\Resources\Roles\RoleResource;
+use App\Models\AuditLog;
 use Filament\Actions\DeleteAction;
 use Filament\Resources\Pages\EditRecord;
 use Spatie\Permission\PermissionRegistrar;
@@ -27,14 +28,25 @@ class EditRole extends EditRecord
     protected function mutateFormDataBeforeSave(array $data): array
     {
         $this->permissionNames = RoleResource::extractPermissions($data);
+        RoleResource::assertHasPermissions($this->permissionNames, $this);
 
         return $data;
     }
 
     protected function afterSave(): void
     {
-        $this->getRecord()->syncPermissions($this->permissionNames);
+        $role = $this->getRecord();
+        $before = $role->permissions()->pluck('name')->sort()->values()->all();
+        $role->syncPermissions($this->permissionNames);
         app(PermissionRegistrar::class)->forgetCachedPermissions();
+
+        // Who changed what a role may do: the permissions taken away and the ones added.
+        $after = collect($this->permissionNames)->sort()->values()->all();
+        if ($before !== $after || $role->wasChanged('name')) {
+            AuditLog::record('role.updated', $role,
+                array_filter(['name' => $role->wasChanged('name') ? $role->getOriginal('name') : null, 'permissions' => array_values(array_diff($before, $after))]),
+                array_filter(['name' => $role->wasChanged('name') ? $role->name : null, 'permissions' => array_values(array_diff($after, $before))]) ?: ['permissions' => []]);
+        }
     }
 
     protected function getRedirectUrl(): string

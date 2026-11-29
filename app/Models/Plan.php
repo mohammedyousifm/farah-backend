@@ -55,8 +55,10 @@ class Plan extends Model
                 $plan->price = 0;
             }
         });
+        // The free mark never moves by itself: the form refuses a second free plan and names the first
+        // (PlanResource). Kept as a guard for code paths without a form: the plan saved last wins.
         static::saved(function (Plan $plan) {
-            if ($plan->is_free) {
+            if ($plan->is_free && $plan->wasChanged('is_free') || $plan->is_free && $plan->wasRecentlyCreated) {
                 static::where('is_free', true)->whereKeyNot($plan->id)->update(['is_free' => false]);
             }
         });

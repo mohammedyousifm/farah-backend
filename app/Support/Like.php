@@ -14,6 +14,18 @@ class Like
         return '%'.self::escape((string) $term).'%';
     }
 
+    /**
+     * What a person typed in a search box, in the form it is stored: Arabic digits become 0-9, and a local
+     * mobile (05XXXXXXXX) loses its leading zero so it matches the stored +9665XXXXXXXX.
+     */
+    public static function typed(?string $term): string
+    {
+        $term = trim(\App\Services\OtpService::latinDigits((string) $term));
+        $compact = preg_replace('/[\s-]/', '', $term) ?? '';
+
+        return preg_match('/^0(5\d{2,8})$/', $compact, $m) ? $m[1] : $term;
+    }
+
     public static function escape(string $term): string
     {
         return addcslashes($term, '\\%_');

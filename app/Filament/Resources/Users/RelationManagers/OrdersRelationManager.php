@@ -20,7 +20,7 @@ class OrdersRelationManager extends RelationManager
 
     protected static string $relationship = 'orders';
 
-    protected static string $permissionModule = 'users';
+    protected static string $permissionModule = 'orders'; // a customer's orders are order data: "users" alone does not show them
 
     public function isReadOnly(): bool
     {

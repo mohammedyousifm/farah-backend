@@ -31,7 +31,7 @@
             &nbsp;|&nbsp; {{ $label }}: {{ $value }}
         @endforeach
         &nbsp;|&nbsp; {{ __('admin.reports.currency_note') }}
-        &nbsp;|&nbsp; {{ __('admin.reports.generated_at') }}: {{ now()->format('Y-m-d H:i') }}
+        &nbsp;|&nbsp; {{ __('admin.reports.generated_at') }}: {{ now(config('farah.timezone'))->format('Y-m-d H:i') }}
     </div>
 
     @if (empty($report['rows']))

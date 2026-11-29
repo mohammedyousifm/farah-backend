@@ -197,6 +197,19 @@ return [
         ],
         'name' => [
             'regex' => 'Enter your first name and family name (e.g. Abdullah Alqahtani).',
+            'letters' => 'Enter your first name and family name in letters only, no digits or symbols (e.g. Abdullah Alqahtani).',
+        ],
+        'code' => [
+            'digits' => 'The verification code is digits only (4 to 8 digits).',
+        ],
+        'birth_date' => [
+            'range' => 'Choose a valid birth date (at least 10 years old).',
+        ],
+        'date' => [
+            'format' => 'Write the date like this: 2026-12-31.',
+        ],
+        'venue_id' => [
+            'unavailable' => 'The chosen venue is not available.',
         ],
     ],
 
@@ -246,6 +259,15 @@ return [
         'national_id' => 'national ID',
         'vat_number' => 'VAT number',
         'file_path' => 'file',
+        'q' => 'search text',
+        'sort' => 'sort order',
+        'lat' => 'latitude',
+        'lng' => 'longitude',
+        'radius' => 'search radius',
+        'per_page' => 'results per page',
+        'price_min' => 'minimum price',
+        'price_max' => 'maximum price',
+        'birth_date' => 'birth date',
     ],
 
 ];

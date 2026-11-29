@@ -48,9 +48,20 @@ class CustomerLocationTest extends ApiTestCase
         $this->assertSame([$near->id, $away->id], collect($search->json('data'))->pluck('id')->all());
         $this->assertEquals(0.0, $search->json('data.0.distance_km'));
 
+        // Home: a row keeps its own order (best rated first) among the venues near the customer; the one in
+        // another city, hundreds of km away, is left out however well rated.
+        $best = $this->venue($this->provider(null, 'Best'), ['lat' => $far->lat + 0.05, 'lng' => $far->lng, 'rating_avg' => 4.9]);
         $this->getJson('/api/v1/home')->assertOk()
-            ->assertJsonPath('data.0.items.0.id', $near->id)
-            ->assertJsonPath('data.0.items.1.id', $away->id);
+            ->assertJsonCount(2, 'data.0.items')
+            ->assertJsonPath('data.0.items.0.id', $best->id)
+            ->assertJsonPath('data.0.items.1.id', $near->id);
+
+        // A saved point with nothing around it is ignored: the page follows the customer's city instead.
+        Sanctum::actingAs($this->customer('+966501111112', ['lat' => 51.5, 'lng' => -0.12, 'city_id' => $this->city->id]));
+        $this->getJson('/api/v1/home')->assertOk()
+            ->assertJsonCount(3, 'data.0.items')
+            ->assertJsonPath('data.0.items.0.id', $away->id)
+            ->assertJsonPath('data.0.items.0.distance_km', null);
 
         // A point sent by the phone wins over the saved one.
         $this->getJson("/api/v1/venues?lat={$this->city->lat}&lng={$this->city->lng}")->assertJsonPath('data.0.id', $away->id);

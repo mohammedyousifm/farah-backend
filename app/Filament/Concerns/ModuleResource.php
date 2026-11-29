@@ -3,8 +3,10 @@
 namespace App\Filament\Concerns;
 
 use App\Filament\Support\Fmt;
+use App\Support\PhoneSearch;
 use Illuminate\Auth\Access\Response;
 use Illuminate\Contracts\Support\Htmlable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use UnitEnum;
 
@@ -62,6 +64,12 @@ trait ModuleResource
     public static function getNavigationLabel(): string
     {
         return static::getPluralModelLabel();
+    }
+
+    /** The top search box finds a mobile typed as 05…, ٠٥… or +966… (stored as +9665…), and reads Arabic digits as 0-9. */
+    protected static function applyGlobalSearchAttributeConstraints(Builder $query, string $search): void
+    {
+        parent::applyGlobalSearchAttributeConstraints($query, PhoneSearch::normalize($search));
     }
 
     /** Record titles backed by an Arabic column (title_ar / name_ar) follow the panel language. */

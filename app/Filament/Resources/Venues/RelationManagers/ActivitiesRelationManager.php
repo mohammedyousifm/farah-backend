@@ -69,6 +69,7 @@ class ActivitiesRelationManager extends RelationManager
                     ->requiresConfirmation()
                     ->action(function (Activity $r) {
                         app(VenueService::class)->approveActivity($r, auth()->user());
+                        \App\Models\AuditLog::record('activity.approved', $r->venue, [], ['activity' => $r->name_ar]);
                         Notification::make()->success()->title(__('admin.venues.activity_approved'))->send();
                     }),
                 Action::make('reject_activity')->label(__('admin.venues.reject_activity'))->icon('heroicon-o-x-circle')->color('danger')
@@ -76,6 +77,7 @@ class ActivitiesRelationManager extends RelationManager
                     ->schema([Textarea::make('reason')->label(__('admin.fields.reason'))->required()->maxLength(500)])
                     ->action(function (Activity $r, array $data) {
                         app(VenueService::class)->rejectActivity($r, auth()->user(), $data['reason']);
+                        \App\Models\AuditLog::record('activity.rejected', $r->venue, [], ['activity' => $r->name_ar, 'reason' => $data['reason']]);
                         Notification::make()->success()->title(__('admin.venues.activity_rejected'))->send();
                     }),
             ]);

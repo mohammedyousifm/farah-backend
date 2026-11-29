@@ -5,8 +5,11 @@ namespace App\Filament\Provider\Pages;
 use App\Filament\Provider\ProviderNavGroup;
 use App\Filament\Provider\Resources\Venues\VenueResource;
 use App\Filament\Provider\Support\ProviderAccess;
+use App\Exceptions\BusinessException;
+use App\Models\Booking;
 use App\Models\Venue;
 use App\Services\AvailabilityService;
+use App\Services\CheckInService;
 use App\Support\PhoneScanner;
 use chillerlan\QRCode\QRCode;
 use Filament\Pages\Page;
@@ -77,6 +80,9 @@ class CheckIn extends Page
     {
         abort_unless(static::canAccess(), 403);
 
+        // The previous customer's green card must not stay on screen while this code is refused.
+        $this->result = null;
+
         $this->validate(['code' => ['required', 'string', 'max:30'], 'venueId' => ['nullable', 'integer']],
             [], ['code' => __('provider.checkin.code')]);
 
@@ -88,6 +94,27 @@ class CheckIn extends Page
         $this->show(PhoneScanner::attempt(ProviderAccess::provider(), $this->code, $venueId, auth()->user()));
 
         $this->code = '';
+    }
+
+    /** The check-in on the card was a mistake (wrong customer, read too early): take it back. */
+    public function undo(): void
+    {
+        abort_unless(static::canAccess(), 403);
+
+        $provider = ProviderAccess::provider();
+        $booking = ($this->result['ok'] ?? false) && ($this->result['booking_id'] ?? null)
+            ? Booking::where('provider_id', $provider->id)->find((int) $this->result['booking_id'])
+            : null;
+        if (! $booking) {
+            return;
+        }
+
+        try {
+            app(CheckInService::class)->undo($provider, $booking, auth()->user());
+            $this->show(['ok' => false, 'message' => __('store.checkin.undone'), 'code' => $booking->code]);
+        } catch (BusinessException $e) {
+            $this->show(['ok' => false, 'message' => $e->getMessage(), 'code' => $booking->code]);
+        }
     }
 
     /** Opens the phone link: the QR shown next lets a phone scan for this screen. */

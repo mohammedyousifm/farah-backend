@@ -63,6 +63,10 @@ class MyPlan extends Page
             'plans' => Plan::active()->with('items')->orderByDesc('is_free')->orderBy('sort_order')->orderBy('price')->get(),
             'onboarding' => ProviderAccess::onboarding(),
             'history' => $provider->subscriptions()->with('plan')->latest('id')->limit(10)->get(),
+            'upcoming' => $subscriptions->queued($provider)->first(),
+            // The paid plan that ended most recently (last 30 days), shown while the store is on the free plan.
+            'ended' => $provider->subscriptions()->where('status', SubscriptionStatus::Active)
+                ->whereBetween('ends_at', [now()->subDays(30), now()])->with('plan')->latest('ends_at')->first(),
             'canRequest' => static::canRequest(),
             'approved' => $provider->isApproved(),
         ];
@@ -75,7 +79,28 @@ class MyPlan extends Page
             ->icon('heroicon-o-arrow-up-circle')
             ->requiresConfirmation()
             ->modalHeading(fn (array $arguments) => __('provider.plans.confirm_heading', ['plan' => Plan::find($arguments['plan'] ?? 0)?->tr('name')]))
-            ->modalDescription(__('provider.plans.confirm_body'))
+            // The text fits the situation: a running paid plan is named with its end date, and the new plan is
+            // said to start after it (no paid day is lost); an approved store is not told to wait for approval.
+            ->modalDescription(function (array $arguments) {
+                $provider = ProviderAccess::provider();
+                $subscriptions = app(SubscriptionService::class);
+                $plan = Plan::find($arguments['plan'] ?? 0);
+                $base = __($provider->isApproved() ? 'provider.plans.confirm_approved' : 'provider.plans.confirm_body');
+                $last = $subscriptions->nextStart($provider);
+
+                if (! $last || ! $plan) {
+                    return $base;
+                }
+
+                $running = $subscriptions->current($provider) ?? $subscriptions->queued($provider)->first();
+
+                return __('provider.plans.confirm_running', [
+                    'current' => $running?->plan?->tr('name') ?? '',
+                    'plan' => $plan->tr('name'),
+                    'date' => $last->copy()->timezone(config('farah.timezone'))->format('Y-m-d'),
+                    'days' => $plan->duration_days,
+                ]).' '.$base;
+            })
             ->visible(fn () => static::canRequest())
             ->action(function (array $arguments) {
                 try {

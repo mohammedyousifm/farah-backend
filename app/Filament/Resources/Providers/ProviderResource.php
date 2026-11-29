@@ -24,10 +24,13 @@ use App\Filament\Support\Upload;
 use App\Models\City;
 use App\Models\Provider;
 use App\Models\User;
+use App\Rules\CommercialRegister;
 use App\Rules\GoogleMapsLink;
+use App\Rules\VatNumber;
 use App\Services\KpiService;
 use App\Services\LedgerService;
 use App\Support\Like;
+use App\Support\PhoneSearch;
 use Filament\Actions\EditAction;
 use Filament\Actions\ViewAction;
 use Filament\Forms\Components\FileUpload;
@@ -75,6 +78,12 @@ class ProviderResource extends Resource
         return ['name_ar', 'name_en', 'cr_number', 'phone', 'email'];
     }
 
+    /** Bank details decide where payouts go: changing them takes the right to manage settlements. */
+    public static function canEditBank(): bool
+    {
+        return (bool) auth()->user()?->can('settlements.manage');
+    }
+
     public static function getGlobalSearchResultTitle(Model $record): string
     {
         /** @var Provider $record */
@@ -117,8 +126,8 @@ class ProviderResource extends Resource
                         ->visibleOn('create')
                         ->getSearchResultsUsing(fn (string $search) => User::where('type', '!=', UserType::Admin->value)
                             ->whereDoesntHave('ownedProvider')
-                            ->where(fn ($q) => $q->where('name', 'like', Like::contains($search))->orWhere('phone', 'like', Like::contains($search))->orWhere('email', 'like', Like::contains($search)))
-                            ->limit(20)->get()->mapWithKeys(fn (User $u) => [$u->id => "{$u->name} ({$u->phone}{$u->email})"]))
+                            ->where(fn ($q) => $q->where('name', 'like', Like::contains($search))->orWhere('phone', 'like', PhoneSearch::pattern($search))->orWhere('email', 'like', Like::contains($search)))
+                            ->limit(20)->get()->mapWithKeys(fn (User $u) => [$u->id => $u->name.' ('.implode(' · ', array_filter([SaudiInput::localMobile($u->phone), $u->email])).')']))
                         ->getOptionLabelUsing(fn ($value) => User::find($value)?->name),
                     Hidden::make('type')->default(ProviderType::Establishment->value),
                     TextInput::make('name_ar')->label(__('admin.fields.name_ar'))->required()->maxLength(255),
@@ -135,18 +144,25 @@ class ProviderResource extends Resource
                     TextInput::make('maps_url')->label(__('admin.fields.maps_url'))->url()->rule('url:http,https')->maxLength(500)->rule(new GoogleMapsLink),
                     Select::make('city_id')->label(__('admin.fields.city'))->options(fn () => City::orderBy('sort_order')->pluck('name_ar', 'id'))->searchable(),
                     TextInput::make('address')->label(__('admin.fields.address'))->columnSpanFull(),
-                    TextInput::make('lat')->label(__('admin.fields.lat'))->numeric(),
-                    TextInput::make('lng')->label(__('admin.fields.lng'))->numeric(),
+                    TextInput::make('lat')->label(__('admin.fields.lat'))->numeric()->minValue(-90)->maxValue(90),
+                    TextInput::make('lng')->label(__('admin.fields.lng'))->numeric()->minValue(-180)->maxValue(180),
                 ]),
                 Tab::make(__('admin.tabs.legal'))->icon('heroicon-o-scale')->columns(2)->schema([
-                    TextInput::make('cr_number')->label(__('admin.fields.cr_number'))->maxLength(20),
+                    // 10 digits (Arabic digits become 0-9), not a filler, not another live business's number.
+                    // A value that was already stored is not re-checked, so an old record can still be edited.
+                    SaudiInput::digits('cr_number', 10)->label(__('admin.fields.cr_number'))
+                        ->rule(fn (?Provider $record) => new CommercialRegister($record?->id), fn (?Provider $record, $state) => CommercialRegister::clean((string) $state) !== (string) $record?->cr_number),
                     TextInput::make('legal_name')->label(__('admin.fields.legal_name')),
-                    TextInput::make('vat_number')->label(__('admin.fields.vat_number'))->maxLength(20),
+                    SaudiInput::digits('vat_number', 15)->label(__('admin.fields.vat_number'))
+                        ->rule(new VatNumber, fn (?Provider $record, $state) => CommercialRegister::clean((string) $state) !== (string) $record?->vat_number),
                 ]),
+                // Where payouts go: only someone who may manage settlements (finance, super admin) changes it.
+                // A disabled field is never saved, so this holds on the server too.
                 Tab::make(__('admin.tabs.bank'))->icon('heroicon-o-building-library')->columns(2)->schema([
-                    TextInput::make('bank_name')->label(__('admin.fields.bank_name')),
-                    TextInput::make('account_holder')->label(__('admin.fields.account_holder')),
-                    SaudiInput::iban()->label(__('admin.fields.iban'))->helperText(__('admin.hints.iban')),
+                    TextInput::make('bank_name')->label(__('admin.fields.bank_name'))->maxLength(100)->disabled(fn () => ! static::canEditBank()),
+                    TextInput::make('account_holder')->label(__('admin.fields.account_holder'))->maxLength(150)->disabled(fn () => ! static::canEditBank()),
+                    SaudiInput::iban()->label(__('admin.fields.iban'))->disabled(fn () => ! static::canEditBank())
+                        ->helperText(fn () => static::canEditBank() ? __('admin.hints.iban') : __('admin.hints.bank_locked')),
                 ]),
             ]),
         ]);
@@ -187,7 +203,10 @@ class ProviderResource extends Resource
                     TextEntry::make('internal_notes')->label(__('admin.fields.internal_notes'))->placeholder('-')->columnSpanFull(),
                 ]),
                 Tab::make(__('admin.tabs.legal'))->icon('heroicon-o-scale')->columns(3)->schema([
-                    TextEntry::make('cr_number')->label(__('admin.fields.cr_number'))->placeholder('-')->copyable(),
+                    TextEntry::make('cr_number')->label(__('admin.fields.cr_number'))->placeholder('-')->copyable()
+                        // The same register number on another live business is said here, before anything is approved (ADM1-15).
+                        ->helperText(fn ($record) => ($other = \App\Rules\CommercialRegister::holder($record->cr_number, $record->id)) ? __('store.validation.cr_duplicate_admin', ['name' => $other->name_ar, 'id' => $other->id]) : null)
+                        ->color(fn ($record) => \App\Rules\CommercialRegister::holder($record->cr_number, $record->id) ? 'danger' : null),
                     TextEntry::make('legal_name')->label(__('admin.fields.legal_name'))->placeholder('-'),
                     TextEntry::make('vat_number')->label(__('admin.fields.vat_number'))->placeholder('-'),
                 ]),
@@ -223,7 +242,12 @@ class ProviderResource extends Resource
             ->defaultSort('created_at', 'desc')
             ->columns([
                 ImageColumn::make('logo')->label('')->disk('public')->circular()->imageSize(36),
-                TextColumn::make('name_ar')->formatStateUsing(Fmt::localized('name'))->label(__('admin.fields.name'))->searchable(['name_ar', 'name_en', 'cr_number'])->weight('bold')
+                TextColumn::make('name_ar')->formatStateUsing(Fmt::localized('name'))->label(__('admin.fields.name'))->weight('bold')
+                    // Name, commercial register, or the store's phone typed in any spelling (05…, ٠٥…, +966…).
+                    ->searchable(query: fn (Builder $query, string $search) => $query->where(fn ($q) => $q
+                        ->where('name_ar', 'like', Like::contains($search))->orWhere('name_en', 'like', Like::contains($search))
+                        ->orWhere('cr_number', 'like', Like::contains(PhoneSearch::latinDigits($search)))
+                        ->orWhere('phone', 'like', PhoneSearch::pattern($search))->orWhere('email', 'like', Like::contains($search))))
                     ->description(fn (Provider $r) => $r->name_en),
                 TextColumn::make('type')->label(__('admin.fields.provider_type'))->badge(),
                 TextColumn::make('status')->label(__('admin.fields.status'))->badge(),

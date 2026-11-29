@@ -66,6 +66,12 @@ class WalletTransaction extends Model
         return $this->belongsTo(Complaint::class);
     }
 
+    /** The addition this row takes back (set on a reversal only). */
+    public function reverses(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'reverses_id');
+    }
+
     public function creator(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by');

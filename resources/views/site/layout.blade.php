@@ -166,9 +166,19 @@
                     </ul>
                 </div>
             </div>
+            @php
+                $company = config('farah.company');
+                $ar = app()->getLocale() === 'ar';
+            @endphp
+            <div class="legal">
+                <span><strong>{{ $ar ? $company['name_ar'] : $company['name_en'] }}</strong> · {{ $ar ? $company['type_ar'] : $company['type_en'] }}</span>
+                <span>{{ __('site.footer.cr_number') }}: <span class="ltr">{{ $company['cr_number'] }}</span></span>
+                <span>{{ __('site.footer.vat_number') }}: <span class="ltr">{{ $company['vat_number'] }}</span></span>
+                <span>{{ $ar ? $company['address_ar'] : $company['address_en'] }}</span>
+            </div>
             <div class="copy">
-                <span>© {{ date('Y') }} {{ __('site.brand') }}. {{ __('landing.footer.rights') }}</span>
-                <span class="ltr">farah.sa</span>
+                <span>© {{ date('Y') }} {{ $ar ? $company['name_ar'] : $company['name_en'] }}. {{ __('landing.footer.rights') }}</span>
+                <span class="ltr">farah.com.sa</span>
             </div>
         </div>
     </footer>

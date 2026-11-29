@@ -9,7 +9,9 @@ use App\Filament\Provider\Support\ProviderAccess;
 use App\Filament\Support\Act;
 use App\Filament\Support\Fmt;
 use App\Filament\Support\SaudiInput;
+use App\Enums\BookingStatus;
 use App\Models\Activity;
+use App\Models\Booking;
 use App\Models\BookingSlot;
 use App\Models\Resource;
 use App\Models\Venue;
@@ -17,6 +19,7 @@ use App\Services\AvailabilityService;
 use App\Services\OrderService;
 use Carbon\CarbonImmutable;
 use Filament\Actions\Action;
+use Filament\Forms\Components\Checkbox;
 use Filament\Forms\Components\Radio;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
@@ -176,18 +179,23 @@ class Schedule extends Page
         }
 
         $tz = AvailabilityService::timezone();
-        $day = app(AvailabilityService::class)->forDate($activity, $this->day());
+        $availability = app(AvailabilityService::class);
+        // Staff view: a switched-off resource that still has bookings on this day keeps its column.
+        $day = $availability->forDate($activity, $this->day(), staff: true);
         $first = $day['resources'][0]['slots'] ?? [];
+        $length = 60 * $activity->slot_minutes;
 
-        // Who holds each slot: a booking (with its customer) or a block made by the provider.
+        // Who holds each slot: a booking (with its customer) or a block made by the provider. Matched by real
+        // time overlap, so a booking made on an older grid (other slot length / opening time) is still drawn.
         $held = [];
         if ($first !== []) {
-            BookingSlot::whereIn('resource_id', collect($day['resources'])->map(fn ($r) => $r['resource']->id))
-                ->whereBetween('starts_at', [$first[0]['starts_at'], end($first)['starts_at']])
-                ->with('booking.order.user')
-                ->get()
+            $availability->overlapping(
+                collect($day['resources'])->map(fn ($r) => $r['resource']->id)->all(),
+                $first[0]['starts_at'],
+                end($first)['ends_at'],
+            )->with('booking.order.user')->orderBy('starts_at')->get()
                 ->each(function (BookingSlot $slot) use (&$held) {
-                    $held[$slot->resource_id][$slot->starts_at->getTimestamp()] = $slot;
+                    $held[$slot->resource_id][] = $slot;
                 });
         }
 
@@ -195,28 +203,44 @@ class Schedule extends Page
         $runningSince = CarbonImmutable::now()->subMinutes($activity->slot_minutes);
         $counts = ['available' => 0, 'booked' => 0, 'blocked' => 0];
         $rows = [];
+        $shown = [];
 
         foreach ($first as $i => $slot) {
             $cells = [];
             foreach ($day['resources'] as $column) {
                 $start = $column['slots'][$i]['starts_at'];
-                $taken = $held[$column['resource']->id][$start->getTimestamp()] ?? null;
+                $from = $start->getTimestamp();
+                $taken = null;
+                foreach ($held[$column['resource']->id] ?? [] as $candidate) {
+                    $heldFrom = $candidate->starts_at->getTimestamp();
+                    if ($heldFrom < $from + $length && ($candidate->ends_at?->getTimestamp() ?? $heldFrom + $length) > $from) {
+                        $taken = $candidate;
+                        break;
+                    }
+                }
                 $cell = ['resource' => $column['resource']->id, 'start' => $start->toIso8601String()];
 
                 if ($taken?->booking) {
+                    $booking = $taken->booking;
+                    $shown[$booking->id] = true;
                     $cell += [
                         'status' => 'booked',
-                        'customer' => $taken->booking->order?->customerDisplayName() ?? '-',
-                        'code' => $taken->booking->code,
-                        'booking_status' => $taken->booking->status->getLabel(),
-                        'checked_in' => $taken->booking->checked_in_at !== null,
-                        'url' => $taken->booking->order && OrderResource::canViewAny()
-                            ? OrderResource::getUrl('view', ['record' => $taken->booking->order_id]) : null,
+                        'customer' => $booking->order?->customerDisplayName() ?? '-',
+                        'code' => $booking->code,
+                        'booking_status' => $booking->status->getLabel(),
+                        'checked_in' => $booking->checked_in_at !== null,
+                        // Shown on the cell when the booking does not sit exactly on today's grid.
+                        'range' => $booking->slot_minutes !== $activity->slot_minutes || ($from - $booking->starts_at->getTimestamp()) % $length !== 0
+                            ? $booking->starts_at->timezone($tz)->format('H:i').' - '.$booking->ends_at->timezone($tz)->format('H:i') : null,
+                        'url' => $booking->order && OrderResource::canViewAny()
+                            ? OrderResource::getUrl('view', ['record' => $booking->order_id]) : null,
                     ];
                 } elseif ($taken) {
                     $cell += ['status' => 'blocked', 'slot' => $taken->id, 'reason' => $taken->block_reason === 'blocked' ? null : $taken->block_reason];
                 } elseif ($column['slots'][$i]['status'] === 'past' && $start->lessThanOrEqualTo($runningSince)) {
                     $cell += ['status' => 'past'];
+                } elseif (! $column['resource']->is_active) {
+                    $cell += ['status' => 'off'];
                 } else {
                     $cell += ['status' => 'available'];
                 }
@@ -234,15 +258,35 @@ class Schedule extends Page
             ];
         }
 
+        // Bookings of this day that the grid cannot draw (outside today's working hours, or the day is now
+        // closed): listed above the table so the counter never loses sight of a paid booking.
+        $dayStart = $this->day();
+        $outside = Booking::where('activity_id', $activity->id)
+            ->whereIn('status', [BookingStatus::Pending, BookingStatus::Confirmed, BookingStatus::CheckedIn])
+            ->where('starts_at', '>=', $dayStart->utc())
+            ->where('starts_at', '<', $dayStart->addDay()->utc())
+            ->whereNotIn('id', array_keys($shown))
+            ->with(['resource', 'order.user'])
+            ->orderBy('starts_at')
+            ->get()
+            ->map(fn (Booking $booking) => [
+                'range' => $booking->starts_at->timezone($tz)->format('H:i').' - '.$booking->ends_at->timezone($tz)->format('H:i'),
+                'resource' => $booking->resource ? Fmt::tr($booking->resource, 'name') : '-',
+                'customer' => $booking->order?->customerDisplayName() ?? '-',
+                'code' => $booking->code,
+                'url' => $booking->order && OrderResource::canViewAny() ? OrderResource::getUrl('view', ['record' => $booking->order_id]) : null,
+            ])->all();
+
         return [
             'is_open' => $day['is_open'],
             'opens_at' => $day['opens_at'],
             'closes_at' => $day['closes_at'],
             'slot_minutes' => $day['slot_minutes'],
             'slot_price' => $day['slot_price'],
-            'resources' => collect($day['resources'])->map(fn ($r) => ['id' => $r['resource']->id, 'name' => Fmt::tr($r['resource'], 'name')])->all(),
+            'resources' => collect($day['resources'])->map(fn ($r) => ['id' => $r['resource']->id, 'name' => Fmt::tr($r['resource'], 'name'), 'off' => ! $r['resource']->is_active])->all(),
             'rows' => $rows,
             'counts' => $counts,
+            'outside' => $outside,
         ];
     }
 
@@ -343,7 +387,9 @@ class Schedule extends Page
             ->requiresConfirmation()
             ->modalHeading(__('provider.schedule.unblock'))
             ->modalDescription(__('provider.schedule.unblock_hint'))
-            ->action(function (array $arguments) {
+            // Several slots closed in one go are reopened in one go too (PRV2-11), unless the box is unticked.
+            ->schema([Checkbox::make('all')->label(__('store.schedule.unblock_all'))->default(true)])
+            ->action(function (array $arguments, array $data) {
                 abort_unless(static::canBlock(), 403);
                 $activity = $this->activity();
                 abort_unless($activity, 404);
@@ -352,7 +398,39 @@ class Schedule extends Page
                     ->whereIn('resource_id', $activity->resources->pluck('id'))
                     ->firstOrFail();
 
-                Act::run(fn () => app(AvailabilityService::class)->unblock($slot), __('provider.schedule.unblocked_done'));
+                Act::run(function () use ($slot, $data) {
+                    $service = app(AvailabilityService::class);
+                    $run = ($data['all'] ?? false) ? $this->blockedRun($slot) : [$slot];
+                    foreach ($run as $blocked) {
+                        $service->unblock($blocked);
+                    }
+                }, __('provider.schedule.unblocked_done'));
             });
+    }
+
+    /**
+     * The closed slot and the closed slots touching it on the same resource (before and after, no gap).
+     *
+     * @return array<int, BookingSlot>
+     */
+    private function blockedRun(BookingSlot $slot): array
+    {
+        $blocks = BookingSlot::where('resource_id', $slot->resource_id)->whereNull('booking_id')
+            ->whereBetween('starts_at', [$slot->starts_at->copy()->subDay(), $slot->starts_at->copy()->addDay()])
+            ->orderBy('starts_at')->get();
+        $index = $blocks->search(fn (BookingSlot $b) => $b->id === $slot->id);
+        if ($index === false) {
+            return [$slot];
+        }
+
+        $run = [$blocks[$index]];
+        for ($i = $index - 1; $i >= 0 && $blocks[$i]->ends_at?->equalTo($blocks[$i + 1]->starts_at); $i--) {
+            $run[] = $blocks[$i];
+        }
+        for ($i = $index + 1; $i < $blocks->count() && $blocks[$i - 1]->ends_at?->equalTo($blocks[$i]->starts_at); $i++) {
+            $run[] = $blocks[$i];
+        }
+
+        return $run;
     }
 }

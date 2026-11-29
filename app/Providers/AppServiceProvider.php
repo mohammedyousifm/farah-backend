@@ -7,6 +7,7 @@ use App\Models\Activity;
 use App\Models\AuditLog;
 use App\Models\Booking;
 use App\Models\Category;
+use App\Models\City;
 use App\Models\CommissionRule;
 use App\Models\Complaint;
 use App\Models\Dispute;
@@ -36,8 +37,14 @@ use App\Services\Integrations\Drivers\LogPushSender;
 use App\Services\Integrations\Drivers\LogSmsSender;
 use App\Services\Integrations\Drivers\NullAccountingClient;
 use App\Services\OtpService;
+use App\Support\LocalTime;
 use App\Support\PhoneScanner;
 use Filament\Forms\Components\FileUpload;
+use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\TimePicker;
+use Filament\Infolists\Components\TextEntry;
+use Filament\Support\Facades\FilamentTimezone;
+use Filament\Tables\Columns\TextColumn;
 use Illuminate\Auth\Events\Failed;
 use Illuminate\Auth\Events\Lockout;
 use Illuminate\Auth\Events\Login;
@@ -57,6 +64,7 @@ use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password;
+use Spatie\Permission\Models\Role;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -117,6 +125,8 @@ class AppServiceProvider extends ServiceProvider
             'recommendation_rule' => RecommendationRule::class,
             'plan' => Plan::class,
             'provider_subscription' => ProviderSubscription::class,
+            'city' => City::class,
+            'role' => Role::class, // audit log of role / permission changes
         ]);
 
         // Super admins pass every permission check.
@@ -130,6 +140,11 @@ class AppServiceProvider extends ServiceProvider
         // Only the path the record already had, or a fresh upload, is accepted.
         FileUpload::configureUsing(fn (FileUpload $upload) => $upload->preventFilePathTampering());
 
+        $this->showLocalTime();
+        // Deleting a role (from the list or its page) leaves a trace; creating / changing one is logged by its pages.
+        Role::deleted(fn (Role $role) => AuditLog::record('role.deleted', $role, ['name' => $role->name], []));
+        $this->boundNumberFields();
+
         // Registered here so it runs after Livewire's own RequestHandled listener (script injection).
         Event::listen(RequestHandled::class, fn (RequestHandled $event) => CompressResponse::compress($event->request, $event->response));
 
@@ -142,11 +157,52 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('actions', fn (Request $request) => Limit::perMinute(30)->by('actions:'.($request->user()?->id ?: $request->ip())));
 
         RateLimiter::for('api', fn (Request $request) => Limit::perMinute(120)->by($request->user()?->id ?: $request->ip()));
-        // Keyed on the normalised identifier, so "05..." / "+9665..." / "5..." share one budget.
-        RateLimiter::for('otp', fn (Request $request) => [
-            Limit::perMinute(5)->by('otp-ip:'.$request->ip()),
-            Limit::perHour(10)->by('otp-id:'.OtpService::normalize((string) $request->input('identifier'))),
+        // Sign-in codes. Asking for a code and typing it are counted apart, and the per-address limits are wide:
+        // mobile networks, malls and cafés put thousands of customers behind one address. What protects a number
+        // is narrower and lives elsewhere: one code a minute and 5 codes per 15 minutes actually sent
+        // (AuthController::requestOtp), and 5 guesses per code (OtpService::verify).
+        RateLimiter::for('otp-request', fn (Request $request) => [
+            Limit::perMinute(20)->by('otp-request-ip:'.$request->ip()),
+            Limit::perHour(300)->by('otp-request-ip-hour:'.$request->ip()),
         ]);
+        // Keyed on the normalised identifier, so "05..." / "+9665..." / "5..." share one budget of guesses.
+        RateLimiter::for('otp-verify', fn (Request $request) => [
+            Limit::perMinute(40)->by('otp-verify-ip:'.$request->ip()),
+            Limit::perMinutes(15, 15)->by('otp-verify-id:'.OtpService::normalize(is_string($id = $request->input('identifier')) ? $id : '')),
+        ]);
+    }
+
+    /**
+     * Both dashboards show and accept times on the business clock (config farah.timezone, Asia/Riyadh);
+     * the database and `app.timezone` stay UTC. One place for every table column, detail entry and
+     * date-time picker, so no screen can forget it. (A plain date such as a document's expiry is stored
+     * at 00:00 UTC and stays on the same day, the business clock being ahead of UTC.)
+     */
+    private function showLocalTime(): void
+    {
+        $timezone = fn (): string => LocalTime::timezone();
+
+        FilamentTimezone::set($timezone); // DateTimePicker: shown in local time, saved back as UTC
+        TextColumn::configureUsing(fn (TextColumn $column) => $column->timezone($timezone));
+        TextEntry::configureUsing(fn (TextEntry $entry) => $entry->timezone($timezone));
+        // Opening hours are wall-clock strings ("10:00"), not moments: they must not be shifted.
+        TimePicker::configureUsing(fn (TimePicker $picker) => $picker->timezone(config('app.timezone')));
+    }
+
+    /**
+     * Number fields whose column has a hard range get that range as a validation rule by default, so a typo
+     * (-5 as an order, 99999999999 as a price) is answered with a message under the field, not a database error.
+     * A resource that sets its own minValue / maxValue afterwards overrides this.
+     */
+    private function boundNumberFields(): void
+    {
+        TextInput::configureUsing(function (TextInput $input): void {
+            match (true) {
+                $input->getName() === 'sort_order' => $input->rule('integer')->minValue(0)->maxValue(65535),          // unsigned column
+                in_array($input->getName(), ['price', 'amount', 'fixed_amount', 'refund_amount'], true) => $input->maxValue(99999999.99), // decimal(10,2)
+                default => null,
+            };
+        });
     }
 
     /** Settings that must hold on a real server whatever the .env file says. */

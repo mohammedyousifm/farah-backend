@@ -96,7 +96,9 @@ class ReportService
     {
         return 'COUNT(orders.id) as orders, COALESCE(SUM(ob.qty), 0) as bookings, COALESCE(SUM(ob.hours), 0) as hours, SUM(orders.total) as gross, '
             .'SUM(orders.refunded_amount) as refunded, SUM(orders.vat_amount) as vat, '
-            .'SUM(orders.commission_amount) as commission, SUM(orders.provider_net) as provider_net';
+            // After refunds: what the platform and the provider really keep, so net sales = commission + provider share.
+            ."SUM(orders.commission_amount - COALESCE((SELECT SUM(r.commission_reversed) FROM refunds r WHERE r.order_id = orders.id AND r.status = 'processed'), 0)) as commission, "
+            ."SUM(orders.provider_net - COALESCE((SELECT SUM(r.provider_debit) FROM refunds r WHERE r.order_id = orders.id AND r.status = 'processed'), 0)) as provider_net";
     }
 
     private function salesColumns(): array
@@ -155,19 +157,24 @@ class ReportService
      * @param  iterable<array>  $rows
      * @param  array<int, string>  $money  money column keys
      * @param  array<int, string>|null  $sum  keys to total (defaults to the money keys + orders/bookings/hours when present)
+     * @param  callable|null  $counts  which rows enter the totals (e.g. not the rejected ones); all when null
+     * @param  string|null  $totalLabel  label of the totals row when it does not cover every row
      */
-    private function result(array $columns, iterable $rows, array $money, ?array $sum = null): array
+    private function result(array $columns, iterable $rows, array $money, ?array $sum = null, ?callable $counts = null, ?string $totalLabel = null): array
     {
         $rows = collect($rows)->values()->all();
         $sum ??= array_values(array_intersect(array_keys($columns), [...$money, 'orders', 'bookings', 'hours']));
+        $counted = $counts ? array_values(array_filter($rows, $counts)) : $rows;
+        // Helper keys (starting with "_") are for the totals only, never shown.
+        $rows = array_map(fn (array $row) => array_filter($row, fn ($key) => ! str_starts_with((string) $key, '_'), ARRAY_FILTER_USE_KEY), $rows);
 
         $totals = null;
         if ($sum !== [] && $rows !== []) {
             $totals = [];
             foreach (array_keys($columns) as $i => $key) {
                 $totals[$key] = in_array($key, $sum, true)
-                    ? (in_array($key, $money, true) ? $this->money(array_sum(array_column($rows, $key))) : array_sum(array_column($rows, $key)))
-                    : ($i === 0 ? __('admin.reports.total') : null);
+                    ? (in_array($key, $money, true) ? $this->money(array_sum(array_column($counted, $key))) : array_sum(array_column($counted, $key)))
+                    : ($i === 0 ? ($totalLabel ?? __('admin.reports.total')) : null);
             }
         }
 

@@ -77,7 +77,8 @@ class HomeSectionResource extends Resource
             ]),
             Section::make(__('admin.home_sections.schedule'))->columns(3)->columnSpanFull()->schema([
                 DateTimePicker::make('starts_at')->label(__('admin.fields.starts_at'))->seconds(false),
-                DateTimePicker::make('ends_at')->label(__('admin.fields.ends_at'))->seconds(false)->after('starts_at'),
+                DateTimePicker::make('ends_at')->label(__('admin.fields.ends_at'))->seconds(false)->after('starts_at')
+                    ->validationMessages(['after' => __('admin.home_sections.ends_after_starts')]),
                 Toggle::make('is_active')->label(__('admin.fields.is_active'))->default(true)->inline(false),
             ]),
         ]);

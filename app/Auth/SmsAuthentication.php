@@ -105,8 +105,9 @@ class SmsAuthentication implements HasBeforeChallengeHook, MultiFactorAuthentica
 
     public function beforeChallenge(Authenticatable $user): void
     {
-        if ($user instanceof User) {
-            $this->sendCode($user);
+        // No message went out (asked too often): say so, instead of a page that claims "we sent the code".
+        if ($user instanceof User && ! $this->sendCode($user)) {
+            Notification::make()->title(__('two_factor.too_many'))->danger()->persistent()->send();
         }
     }
 
@@ -153,7 +154,9 @@ class SmsAuthentication implements HasBeforeChallengeHook, MultiFactorAuthentica
             ->disabled(fn (): bool => blank(Filament::auth()->user()?->phone))
             ->mountUsing(function (Schema $schema): void {
                 $schema->fill();
-                $this->sendCode(Filament::auth()->user());
+                if (! $this->sendCode(Filament::auth()->user())) {
+                    Notification::make()->title(__('two_factor.too_many'))->danger()->persistent()->send();
+                }
             })
             ->modalWidth(Width::Medium)
             ->modalHeading(__("two_factor.sms.{$name}_heading"))

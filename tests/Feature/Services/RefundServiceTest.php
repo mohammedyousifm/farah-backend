@@ -90,7 +90,8 @@ class RefundServiceTest extends ServiceTestCase
         $rest = $this->refunds()->request($order->fresh(['venue', 'bookings']), $order->user,
             [['booking_id' => $kept->id], ['booking_id' => $alsoKept->id]], null);
         $this->assertSame('full', $rest->type);
-        $this->assertEquals(200.0, $rest->amount);
+        // $kept was checked in above, and a visit that started is not refundable: only the other booking counts.
+        $this->assertEquals(100.0, $rest->amount);
     }
 
     public function test_refund_can_never_exceed_what_was_paid(): void
@@ -169,10 +170,11 @@ class RefundServiceTest extends ServiceTestCase
 
         $this->assertEquals(200.0, $this->refunds()->policyQuote($order, [['booking_id' => $later->id]])['amount']);
         $this->assertEquals(50.0, $this->refunds()->policyQuote($order, [['booking_id' => $soon->id]])['amount']);
-        // The whole order is judged by its first booking.
+        // The whole order: each booking at its own percentage (50 + 200), not the lowest one for all.
         $whole = $this->refunds()->policyQuote($order);
-        $this->assertSame(50, $whole['percent']);
-        $this->assertEquals(150.0, $whole['amount']);
+        $this->assertEquals(250.0, $whole['amount']);
+        $this->assertSame(83, $whole['percent']); // effective: 250 of 300
+        $this->assertSame([50, 100], array_column($whole['bookings'], 'percent'));
         $this->assertSame(35, $whole['hours_before_start']);
     }
 

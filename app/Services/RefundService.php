@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\BookingStatus;
 use App\Enums\OrderStatus;
 use App\Enums\PaymentStatus;
 use App\Enums\RefundStatus;
@@ -40,30 +41,102 @@ class RefundService
         private WalletService $wallet,
     ) {}
 
-    /** Amount the customer is entitled to under the venue's refund policy right now. */
+    /**
+     * Amount the customer is entitled to under the venue's refund policy right now.
+     *
+     * Each booking is judged on its own start time (a table tonight and a table next week in the same order
+     * do not share one percentage), and a booking the customer has already checked in to earns nothing.
+     * `percent` is the single percentage when every booking gets the same one, otherwise the effective
+     * percentage of the amount asked about; `bookings` carries the figure of each booking.
+     */
     public function policyQuote(Order $order, ?array $items = null): array
     {
         $venue = $order->venue;
         $bookings = $this->selectedBookings($order, $items);
-        // The policy clock runs to the earliest booking being given up.
-        $start = $bookings->min('starts_at') ?? now();
-        $hoursLeft = now()->diffInHours($start, false);
-        $percent = 0;
+        $tiers = config("farah.refund_policies.{$venue->refund_policy}", [0 => 0]);
 
-        foreach (config("farah.refund_policies.{$venue->refund_policy}", [0 => 0]) as $minHours => $pct) {
-            if ($hoursLeft >= $minHours) {
-                $percent = $pct;
-                break;
+        $lines = $bookings->map(function ($booking) use ($tiers) {
+            $hoursLeft = now()->diffInHours($booking->starts_at, false);
+            $percent = 0;
+
+            if ($booking->status !== BookingStatus::CheckedIn && $booking->status !== BookingStatus::Completed) {
+                foreach ($tiers as $minHours => $pct) {
+                    if ($hoursLeft >= $minHours) {
+                        $percent = $pct;
+                        break;
+                    }
+                }
             }
-        }
 
-        $base = $items ? round($bookings->sum('total'), 2) : $order->refundableAmount();
+            return [
+                'booking_id' => $booking->id,
+                'hours_before_start' => max(0, (int) $hoursLeft),
+                'percent' => $percent,
+                'amount' => round($booking->total * $percent / 100, 2),
+                'checked_in' => in_array($booking->status, [BookingStatus::CheckedIn, BookingStatus::Completed], true) && $booking->checked_in_at !== null,
+            ];
+        })->values();
+
+        $base = round((float) $bookings->sum('total'), 2);
+        $amount = round((float) $lines->sum('amount'), 2);
+        $refundable = $order->refundableAmount();
+
+        // Part of the order's money already went back without giving up a booking: the rest shrinks with it.
+        if (! $items && $base > 0 && $refundable < $base) {
+            $amount = round($amount * $refundable / $base, 2);
+        }
+        $amount = round(max(0, min($amount, $refundable)), 2);
+
+        $percents = $lines->pluck('percent')->unique();
 
         return [
             'policy' => $venue->refund_policy,
-            'hours_before_start' => max(0, (int) $hoursLeft),
-            'percent' => $percent,
-            'amount' => round(min($base * $percent / 100, $order->refundableAmount()), 2),
+            // The clock of the earliest booking being given up.
+            'hours_before_start' => (int) ($lines->min('hours_before_start') ?? 0),
+            'percent' => $percents->count() === 1 ? $percents->first() : ($base > 0 ? (int) round($amount / $base * 100) : 0),
+            'amount' => $amount,
+            'base_amount' => $items ? $base : min($base, $refundable),
+            'bookings' => $lines->all(),
+        ];
+    }
+
+    /**
+     * What the app shows before the customer asks: the policy figures plus whether asking is possible right
+     * now and, when it is not, why (`reason`): not_refundable | refund_pending | nothing_left | checked_in | policy.
+     */
+    public function quote(Order $order, ?array $items = null): array
+    {
+        $order->loadMissing('venue', 'bookings');
+        $reason = null;
+
+        if (! in_array($order->status, [OrderStatus::Confirmed, OrderStatus::PartiallyRefunded, OrderStatus::Completed], true)) {
+            $reason = 'not_refundable';
+        } elseif ($order->refundableAmount() <= 0 || $this->activeBookings($order)->isEmpty()) {
+            $reason = 'nothing_left';
+        } elseif ($this->pendingBlocks($order, $items)) {
+            $reason = 'refund_pending';
+        }
+
+        $quote = $reason === 'not_refundable' || $reason === 'nothing_left'
+            ? ['policy' => $order->venue->refund_policy, 'hours_before_start' => 0, 'percent' => 0, 'amount' => 0.0, 'base_amount' => 0.0, 'bookings' => []]
+            : $this->policyQuote($order, $items);
+
+        if ($reason === null && $quote['amount'] <= 0) {
+            $reason = collect($quote['bookings'])->every(fn ($line) => $line['checked_in']) && $quote['bookings'] !== [] ? 'checked_in' : 'policy';
+        }
+
+        return $quote + [
+            'refundable_amount' => $order->refundableAmount(),
+            'eligible' => $reason === null,
+            'reason' => $reason,
+            'message' => match ($reason) {
+                null => null,
+                'refund_pending' => __('api.refunds.already_requested'),
+                'nothing_left' => __('api.refunds.nothing_left'),
+                'checked_in' => __('api.refunds.checked_in'),
+                'policy' => __('api.refunds.not_eligible'),
+                default => __('api.refunds.order_not_refundable'),
+            },
         ];
     }
 
@@ -74,7 +147,9 @@ class RefundService
             $order = $this->lockOrder($order);
             $this->assertRefundable($order);
 
-            if ($order->refunds()->whereIn('status', [RefundStatus::Requested, RefundStatus::Approved])->exists()) {
+            // Another booking of the same order may be asked about while a request is under review;
+            // the same booking (or the whole order) may not be asked about twice.
+            if ($this->pendingBlocks($order, $items)) {
                 throw new BusinessException(__('api.refunds.already_requested'), 'refund_pending');
             }
 
@@ -86,7 +161,9 @@ class RefundService
             $quote = $this->policyQuote($order, $items);
 
             if ($quote['amount'] <= 0) {
-                throw new BusinessException(__('api.refunds.not_eligible'), 'refund_not_eligible');
+                $checkedIn = $quote['bookings'] !== [] && collect($quote['bookings'])->every(fn ($line) => $line['checked_in']);
+
+                throw new BusinessException(__($checkedIn ? 'api.refunds.checked_in' : 'api.refunds.not_eligible'), 'refund_not_eligible');
             }
 
             return Refund::create([
@@ -96,6 +173,7 @@ class RefundService
                 'user_id' => $order->user_id,
                 'type' => $this->isFull($order, $items) ? 'full' : 'partial',
                 'amount' => $quote['amount'],
+                'requested_amount' => $quote['amount'],
                 'items' => $items,
                 'reason' => $reason,
                 'status' => RefundStatus::Requested,
@@ -142,9 +220,17 @@ class RefundService
         return $this->process($refund);
     }
 
-    public function approve(Refund $refund, User $by, ?float $amount = null, ?string $notes = null): Refund
+    /**
+     * Approve a customer's request. The amount may be changed, never above what the request is about: the
+     * bookings it names (or what is left of the order for a whole-order request).
+     *
+     * Approving LESS than the customer asked for is an explicit decision with a written reason, and by default
+     * it is a partial refund of money only: the bookings stay with the customer. Only when the admin says so
+     * ($keepBookings = false) are the bookings still given up for the reduced amount.
+     */
+    public function approve(Refund $refund, User $by, ?float $amount = null, ?string $notes = null, bool $keepBookings = true): Refund
     {
-        $approved = DB::transaction(function () use ($refund, $by, $amount, $notes) {
+        $approved = DB::transaction(function () use ($refund, $by, $amount, $notes, $keepBookings) {
             $order = $this->lockOrder($refund->order);
             $locked = Refund::whereKey($refund->id)->lockForUpdate()->firstOrFail();
 
@@ -152,15 +238,25 @@ class RefundService
                 throw new BusinessException(__('api.refunds.not_pending'), 'refund_not_pending');
             }
 
+            $asked = round((float) ($locked->requested_amount ?? $locked->amount), 2);
             $amount = round($amount ?? $locked->amount, 2);
-            $available = $this->availableToRefund($order, $locked->id);
+            $max = $this->approvalCap($order, $locked);
 
-            if ($amount <= 0 || $amount > $available + 0.001) {
-                throw new BusinessException(__('api.refunds.invalid_amount', ['max' => number_format($available, 2)]), 'invalid_amount');
+            if ($amount <= 0 || $amount > $max + 0.001) {
+                throw new BusinessException(__('api.refunds.invalid_amount', ['max' => number_format($max, 2)]), 'invalid_amount');
+            }
+
+            $reduced = $amount < $asked - 0.001;
+            if ($reduced && blank($notes)) {
+                throw new BusinessException(__('api.refunds.reduction_needs_reason'), 'reason_required');
             }
 
             $locked->update([
                 'amount' => $amount,
+                'requested_amount' => $asked,
+                'keep_bookings' => $reduced && $keepBookings,
+                // Money only, the bookings stay: by definition a partial refund.
+                'type' => $reduced && $keepBookings ? 'partial' : $locked->type,
                 'status' => RefundStatus::Approved,
                 'reviewed_by' => $by->id,
                 'reviewed_at' => now(),
@@ -171,6 +267,21 @@ class RefundService
         });
 
         return $this->process($approved);
+    }
+
+    /** The most that may be approved for this request: its own bookings' value, within what the order has left. */
+    public function approvalCap(Order $order, Refund $refund): float
+    {
+        $available = $this->availableToRefund($order, $refund->id);
+
+        if (! $refund->items) {
+            return $available;
+        }
+
+        $order->loadMissing('bookings');
+        $ids = array_map(fn ($line) => (int) ($line['booking_id'] ?? 0), $refund->items);
+
+        return round(min($available, (float) $order->bookings->whereIn('id', $ids)->sum('total')), 2);
     }
 
     public function reject(Refund $refund, User $by, string $notes): Refund
@@ -185,7 +296,7 @@ class RefundService
         $refund->refresh();
 
         if ($refund->user) {
-            SystemNotification::send($refund->user, 'refund_rejected', ['number' => $refund->order->number], ['order_id' => $refund->order_id]);
+            SystemNotification::send($refund->user, 'refund_rejected', ['number' => $refund->order->number, 'reason' => $notes], ['order_id' => $refund->order_id, 'refund_id' => $refund->id]);
         }
 
         return $refund;
@@ -278,6 +389,11 @@ class RefundService
             $this->addToPayment($payment, $refund->amount);
         });
 
+        // The customer is told the extra charge went back: an unexplained double charge reads as a theft.
+        if ($refund->user) {
+            SystemNotification::send($refund->user, 'duplicate_payment_refunded', ['number' => $order->number, 'amount' => number_format($refund->amount, 2)], ['order_id' => $order->id]);
+        }
+
         return $refund->fresh();
     }
 
@@ -334,8 +450,11 @@ class RefundService
             }
 
             // Bookings follow the refund's scope, not the money: a "full" request refunded at a
-            // policy percentage (e.g. 50%) still gives up every remaining booking.
-            $this->cancelBookings($order, $locked->items, $isFull || ($locked->type === 'full' && ! $locked->items));
+            // policy percentage (e.g. 50%) still gives up every remaining booking. The exception is a
+            // request the admin approved for less than was asked while leaving the bookings in place.
+            if ($isFull || ! $locked->keep_bookings) {
+                $this->cancelBookings($order, $locked->items, $isFull || ($locked->type === 'full' && ! $locked->items));
+            }
             $this->ledger->recordRefund($locked);
 
             if ($toWallet) {
@@ -436,6 +555,27 @@ class RefundService
         }
 
         return $selected;
+    }
+
+    /**
+     * Is a request for these bookings blocked by one still under review? Yes when either of them is about the
+     * whole order, or when they share a booking.
+     */
+    private function pendingBlocks(Order $order, ?array $items): bool
+    {
+        $pending = $order->refunds()->whereIn('status', [RefundStatus::Requested, RefundStatus::Approved])->get();
+
+        if ($pending->isEmpty()) {
+            return false;
+        }
+        if (! $items || $pending->contains(fn (Refund $r) => empty($r->items))) {
+            return true;
+        }
+
+        $taken = $pending->flatMap(fn (Refund $r) => array_map(fn ($line) => (int) ($line['booking_id'] ?? 0), $r->items))->all();
+        $asked = array_map(fn ($line) => (int) ($line['booking_id'] ?? 0), $items);
+
+        return array_intersect($asked, $taken) !== [];
     }
 
     private function lockOrder(Order $order): Order

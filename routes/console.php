@@ -3,6 +3,7 @@
 use App\Models\Setting;
 use App\Services\CampaignService;
 use App\Services\OrderService;
+use App\Services\PaymentService;
 use App\Services\ProviderService;
 use App\Services\SettlementService;
 use App\Services\SubscriptionService;
@@ -18,8 +19,8 @@ use Illuminate\Support\Facades\Schedule;
 | Production cron:  * * * * * php /path/to/artisan schedule:run
 */
 
-Artisan::command('farah:expire-orders', function (OrderService $orders) {
-    $this->info('Expired '.$orders->expireStale().' unpaid orders.');
+Artisan::command('farah:expire-orders', function (OrderService $orders, PaymentService $payments) {
+    $this->info('Expired '.$orders->expireStale().' unpaid orders, closed '.$payments->closeAbandoned().' abandoned checkouts.');
 })->purpose('Release seats of unpaid orders whose payment window passed');
 
 Artisan::command('farah:complete-bookings', function (OrderService $orders) {
@@ -29,7 +30,7 @@ Artisan::command('farah:complete-bookings', function (OrderService $orders) {
 })->purpose('Mark bookings whose time passed, and their orders, as completed');
 
 Artisan::command('farah:plan-reminders', function (SubscriptionService $subscriptions) {
-    $this->info('Told '.$subscriptions->remindExpiring().' owners their plan ends soon.');
+    $this->info('Told '.$subscriptions->remindExpiring().' owners their plan ends soon, '.$subscriptions->notifyEnded().' that it has ended.');
 })->purpose('Tell providers 3 days before a paid plan ends');
 
 Artisan::command('farah:document-expiry', function (ProviderService $providers) {

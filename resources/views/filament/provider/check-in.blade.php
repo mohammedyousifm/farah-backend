@@ -103,6 +103,12 @@
                             <div><dt>{{ __('provider.fields.order') }}</dt><dd>{{ $result['order'] ?? '-' }}</dd></div>
                             <div><dt>{{ __('provider.fields.checked_in_at') }}</dt><dd><bdi dir="ltr">{{ $result['time'] ?? '-' }}</bdi></dd></div>
                         </dl>
+                        @if ($result['booking_id'] ?? null)
+                            <button type="button" class="farah-checkin-camera-stop" wire:click="undo" wire:loading.attr="disabled" wire:target="undo"
+                                wire:confirm="{{ __('store.checkin.undo_confirm') }}">
+                                {{ __('store.checkin.undo') }}
+                            </button>
+                        @endif
                     @endif
                     <div class="farah-checkin-next">{{ __('provider.checkin.next') }}</div>
                 </div>

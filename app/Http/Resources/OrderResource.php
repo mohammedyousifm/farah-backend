@@ -41,6 +41,7 @@ class OrderResource extends JsonResource
             'bookings' => BookingResource::collection($this->whenLoaded('bookings', fn () => $this->bookings->each(fn ($booking) => $this->nest($booking)))),
             'payment' => new PaymentResource($this->whenLoaded('payment')),
             'refunds' => RefundResource::collection($this->whenLoaded('refunds')),
+            'refund_pending' => $this->whenLoaded('refunds', fn () => $this->refunds->contains(fn ($refund) => in_array($refund->status?->value, ['requested', 'approved'], true))),
             'has_review' => $this->when(isset($this->reviews_exists), fn () => (bool) $this->reviews_exists),
             'customer' => $this->when($isProvider, fn () => [
                 'name' => $this->customer_name,
@@ -57,7 +58,11 @@ class OrderResource extends JsonResource
     /** Bookings inside an order carry the same shape as on their own: point them back at this order and its venue. */
     private function nest($booking): void
     {
-        $booking->setRelation('order', $this->resource->withoutRelations());
+        $order = $this->resource->withoutRelations();
+        if ($this->relationLoaded('refunds')) {
+            $order->setRelation('pendingRefunds', $this->refunds->filter(fn ($refund) => in_array($refund->status?->value, ['requested', 'approved'], true))->values());
+        }
+        $booking->setRelation('order', $order);
         if ($this->relationLoaded('venue')) {
             $booking->setRelation('venue', $this->venue);
         }

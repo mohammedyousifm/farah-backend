@@ -4,7 +4,7 @@ namespace App\Livewire;
 
 use App\Support\AdminNotificationLinks;
 use Filament\Actions\Action;
-use Filament\Notifications\Livewire\DatabaseNotifications;
+use Filament\Livewire\DatabaseNotifications; // the panel's component: the bare package one has no bell button (getTrigger)
 use Filament\Notifications\Notification;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\Relation;

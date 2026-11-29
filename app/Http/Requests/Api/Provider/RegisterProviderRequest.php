@@ -25,7 +25,8 @@ class RegisterProviderRequest extends ApiRequest
             'address' => ['nullable', 'string', 'max:255'],
             'lat' => ['nullable', 'numeric', 'between:-90,90'],
             'lng' => ['nullable', 'numeric', 'between:-180,180'],
-            'cr_number' => ['required', 'digits:10'],
+            // One live business per commercial register (a rejected registration frees the number).
+            'cr_number' => ['required', 'digits:10', new \App\Rules\CommercialRegister],
             'legal_name' => ['nullable', 'string', 'max:200'],
             'vat_number' => ['nullable', 'digits:15'],
             'bank_name' => ['nullable', 'string', 'max:100'],

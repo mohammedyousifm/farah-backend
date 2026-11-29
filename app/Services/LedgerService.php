@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Enums\LedgerType;
+use App\Exceptions\BusinessException;
 use App\Models\LedgerEntry;
 use App\Models\Order;
 use App\Models\Provider;
@@ -54,7 +55,9 @@ class LedgerService
             'provider_id' => $order->provider_id,
             'order_id' => $order->id,
             'refund_id' => $refund->id,
-            'available_at' => now(),
+            // A refund follows the money it takes back: while the sale is still inside its hold period the
+            // refund waits with it, so the two cancel out in "pending" and the available balance is not cut.
+            'available_at' => $this->refundAvailableAt($order),
         ];
 
         if ($order->channel === 'online' && $refund->amount > 0) {
@@ -67,9 +70,27 @@ class LedgerService
         }
     }
 
+    /**
+     * A manual correction on a provider's account. Never zero, never above the configured limit per entry
+     * (Settings → ledger_adjustment_max), always with a written reason. Entries are append-only: a wrong
+     * adjustment is corrected by a second one with the opposite sign.
+     */
     public function adjustment(Provider $provider, float $amount, string $description): LedgerEntry
     {
-        return $this->entry('provider', LedgerType::Adjustment, $amount, $description, [
+        $amount = round($amount, 2);
+        $max = (float) Setting::get('ledger_adjustment_max');
+
+        if ($amount == 0.0) {
+            throw new BusinessException(__('admin.ledger.amount_zero'), 'invalid_amount');
+        }
+        if ($max > 0 && abs($amount) > $max + 0.001) {
+            throw new BusinessException(__('admin.ledger.amount_over_limit', ['max' => number_format($max, 2)]), 'invalid_amount');
+        }
+        if (mb_strlen(trim($description)) < 5) {
+            throw new BusinessException(__('admin.ledger.reason_required'), 'reason_required');
+        }
+
+        return $this->entry('provider', LedgerType::Adjustment, $amount, trim($description), [
             'provider_id' => $provider->id,
             'available_at' => now(),
         ]);
@@ -106,6 +127,19 @@ class LedgerService
             'description' => $description,
             'created_by' => auth()->id(),
         ]));
+    }
+
+    /** The release date of the order's sale entries when they are still held and not settled yet, otherwise now. */
+    private function refundAvailableAt(Order $order): CarbonInterface
+    {
+        $held = LedgerEntry::where('order_id', $order->id)->where('account', 'provider')
+            ->whereNull('refund_id')->whereNull('settlement_id')
+            ->whereIn('type', [LedgerType::Sale, LedgerType::Commission])
+            ->max('available_at');
+
+        $held = $held ? Carbon::parse($held) : null;
+
+        return $held && $held->isFuture() ? $held : now();
     }
 
     /** Funds are held until the last booked slot is over plus the configured hold days (BR-006). */

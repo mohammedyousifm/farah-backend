@@ -213,10 +213,18 @@ class OrderPaymentServiceTest extends ServiceTestCase
         $customer = $this->customer();
         $venue = $this->venue($this->provider());
         [$order, $first] = $this->checkout($customer, $venue, 1);
-        $second = app(PaymentService::class)->checkout($customer, collect([$order])); // "retry" → new session
+
+        // "Pay now" pressed again: the checkout that is still open is handed back, never a second live one.
+        $this->assertSame($first->id, app(PaymentService::class)->checkout($customer, collect([$order]))->id);
+
+        // The first attempt is declined; only then is a new checkout made.
+        app(PaymentService::class)->markFailed($first, 'declined');
+        $second = app(PaymentService::class)->checkout($customer, collect([$order->fresh()]));
+        $this->assertNotSame($first->id, $second->id);
 
         $this->signedWebhook($second, 'evt_second');
-        $this->signedWebhook($first, 'evt_first'); // the abandoned session was paid too
+        $this->signedWebhook($first, 'evt_first'); // the gateway captured the old session after all
+        $this->assertTrue($customer->notifications()->where('data->key', 'duplicate_payment_refunded')->exists());
 
         $order->refresh();
         $this->assertSame(OrderStatus::Confirmed, $order->status);

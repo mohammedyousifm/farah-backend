@@ -104,8 +104,11 @@ class OrderResource extends Resource
                 TextEntry::make('total')->label(__('provider.fields.total'))->formatStateUsing(static::money())->weight('bold'),
                 TextEntry::make('refunded_amount')->label(__('provider.fields.refunded_amount'))->formatStateUsing(static::money())
                     ->color(fn ($state) => $state > 0 ? 'danger' : null),
-                TextEntry::make('commission_amount')->label(__('provider.fields.commission_amount'))->formatStateUsing(static::money()),
-                TextEntry::make('provider_net')->label(__('provider.fields.provider_net'))->formatStateUsing(static::money())->color('success'),
+                TextEntry::make('commission_amount')->label(__('provider.fields.commission_amount'))->formatStateUsing(static::money())
+                    ->helperText(fn (Order $record) => $record->refunded_amount > 0 ? __('provider.orders.after_refunds', ['amount' => Fmt::sar($record->commissionAfterRefunds())]) : null),
+                TextEntry::make('provider_net')->label(__('provider.fields.provider_net'))->formatStateUsing(static::money())
+                    ->color(fn (Order $record) => $record->refunded_amount > 0 ? 'gray' : 'success')
+                    ->helperText(fn (Order $record) => $record->refunded_amount > 0 ? __('provider.orders.after_refunds', ['amount' => Fmt::sar($record->providerNetAfterRefunds())]) : null),
             ]),
             Section::make(__('provider.orders.payment'))->columnSpan(1)->schema([
                 TextEntry::make('payment.reference')->label(__('provider.fields.reference'))->placeholder('-')->copyable()->fontFamily('mono'),
@@ -132,9 +135,9 @@ class OrderResource extends Resource
                     ->state(fn (Order $r) => $r->customerDisplayName())
                     ->description(fn (Order $r) => Fmt::phone($r->user?->phone ?? $r->customer_phone))
                     ->searchable(query: fn (Builder $query, string $search) => $query->where(fn ($w) => $w
-                        ->where('customer_name', 'like', Like::contains($search))
-                        ->orWhere('customer_phone', 'like', Like::contains($search))
-                        ->orWhereHas('user', fn ($u) => $u->where('name', 'like', Like::contains($search))->orWhere('phone', 'like', Like::contains($search))))),
+                        ->where('customer_name', 'like', Like::contains(Like::typed($search)))
+                        ->orWhere('customer_phone', 'like', Like::contains(Like::typed($search)))
+                        ->orWhereHas('user', fn ($u) => $u->where('name', 'like', Like::contains(Like::typed($search)))->orWhere('phone', 'like', Like::contains(Like::typed($search)))))),
                 TextColumn::make('channel')->label(__('provider.fields.channel'))->badge()->color('gray')
                     ->formatStateUsing(fn ($state) => __("provider.orders.channels.{$state}")),
                 TextColumn::make('total')->label(__('provider.fields.total'))->formatStateUsing(static::money())->sortable(),
@@ -155,8 +158,8 @@ class OrderResource extends Resource
                         DatePicker::make('until')->label(__('provider.fields.until')),
                     ])
                     ->query(fn (Builder $query, array $data) => $query
-                        ->when($data['from'] ?? null, fn ($q, $d) => $q->whereDate('created_at', '>=', $d))
-                        ->when($data['until'] ?? null, fn ($q, $d) => $q->whereDate('created_at', '<=', $d))),
+                        ->when($data['from'] ?? null, fn ($q, $d) => $q->where('created_at', '>=', \App\Support\LocalTime::startOfDay($d)))
+                        ->when($data['until'] ?? null, fn ($q, $d) => $q->where('created_at', '<=', \App\Support\LocalTime::endOfDay($d)))),
             ])
             ->filtersFormColumns(2)
             ->recordActions([ViewAction::make()]);

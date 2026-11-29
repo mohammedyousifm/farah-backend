@@ -69,6 +69,7 @@ trait FinanceReports
                 'net' => 'net_payout', 'status' => 'status', 'paid_at' => 'paid_at', 'reference' => 'payment_reference',
             ],
             $rows->map(fn ($r) => [
+                '_status' => $r->status,
                 'number' => $r->number,
                 'provider' => $r->provider,
                 'period' => $r->period_from.' → '.$r->period_to,
@@ -82,6 +83,10 @@ trait FinanceReports
                 'reference' => $r->payment_reference ?? '-',
             ]),
             ['gross', 'commission', 'refunds', 'adjustments', 'net'],
+            null,
+            // A rejected settlement's entries go back and enter a later one: counting both doubles the money.
+            fn (array $row) => $row['_status'] !== SettlementStatus::Rejected->value,
+            __('admin.reports.total_without_rejected'),
         );
     }
 
@@ -102,6 +107,7 @@ trait FinanceReports
             ->selectRaw('refunds.number, refunds.amount, refunds.status, refunds.reason, refunds.created_at, orders.number as order_number, '.$this->name('venues', 'name').' as venue, '.$this->name('providers', 'name').' as provider')
             ->get()
             ->map(fn ($r) => [
+                '_counts' => $r->status === RefundStatus::Processed->value,
                 'kind' => __('admin.reports.kind_refund'),
                 'number' => $r->number,
                 'order' => $r->order_number,
@@ -117,6 +123,7 @@ trait FinanceReports
             ->selectRaw('disputes.number, disputes.amount, disputes.status, disputes.reason, disputes.created_at, orders.number as order_number, '.$this->name('venues', 'name').' as venue, '.$this->name('providers', 'name').' as provider')
             ->get()
             ->map(fn ($r) => [
+                '_counts' => false,
                 'kind' => __('admin.reports.kind_dispute'),
                 'number' => $r->number,
                 'order' => $r->order_number,
@@ -132,6 +139,10 @@ trait FinanceReports
             ['kind' => 'type', 'number' => 'number', 'order' => 'order', 'venue' => 'venue', 'provider' => 'provider', 'amount' => 'amount', 'status' => 'status', 'reason' => 'reason', 'date' => 'date'],
             $refunds->concat($disputes)->sortByDesc('date')->values(),
             ['amount'],
+            null,
+            // Only money that really went back: not requests still open, rejected or failed, nor disputes.
+            fn (array $row) => $row['_counts'],
+            __('admin.reports.total_refunded_only'),
         );
     }
 

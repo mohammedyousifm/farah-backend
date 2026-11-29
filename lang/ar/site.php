@@ -24,6 +24,8 @@ return [
     'footer' => [
         'company' => 'عن المنصة',
         'whatsapp' => 'واتساب',
+        'cr_number' => 'السجل التجاري',
+        'vat_number' => 'الرقم الضريبي',
     ],
 
     'page' => [

@@ -9,6 +9,7 @@ use App\Exceptions\BusinessException;
 use App\Models\Order;
 use App\Models\Payment;
 use App\Models\ProviderSubscription;
+use App\Models\Setting;
 use App\Models\User;
 use App\Models\WebhookEvent;
 use App\Notifications\SystemNotification;
@@ -27,31 +28,122 @@ class PaymentService
         private RefundService $refunds,
     ) {}
 
-    /** @param  Collection<int, Order>  $orders */
+    /** Why a checkout that was never paid got closed (stored in payments.failure_reason). */
+    public const VOID_SUPERSEDED = 'superseded';      // a newer checkout was opened for the same thing
+
+    public const VOID_ALREADY_PAID = 'already_paid';   // the order / plan was paid through another checkout
+
+    public const VOID_ORDER_EXPIRED = 'order_expired'; // the payment window of the order ended
+
+    public const VOID_ABANDONED = 'abandoned';         // opened and left
+
+    /**
+     * One payable checkout per order at a time. Pressing "pay" again gives back the checkout that is still
+     * open (same link); if it can no longer be used it is closed before a new one is created, so two live
+     * checkout pages for the same order never exist.
+     *
+     * @param  Collection<int, Order>  $orders
+     */
     public function checkout(User $user, Collection $orders): Payment
     {
         foreach ($orders as $order) {
             $this->orders->assertPayable($order, $user);
         }
 
-        $payment = Payment::create([
-            'reference' => (string) Str::uuid(),
-            'user_id' => $user->id,
-            'amount' => round($orders->sum('total'), 2),
-            'currency' => config('farah.currency'),
-            'gateway' => config('farah.integrations.payment.driver'),
-            'status' => PaymentStatus::Initiated,
-            // Orders this payment was created for; they stay attached even if a retry re-links them.
-            'payload' => ['order_ids' => $orders->pluck('id')->values()->all()],
-        ]);
+        return DB::transaction(function () use ($user, $orders) {
+            // The order rows are locked: two "pay" taps at the same moment are answered one after the other.
+            $ids = $orders->pluck('id')->map(fn ($id) => (int) $id)->sort()->values();
+            $locked = Order::whereIn('id', $ids)->orderBy('id')->lockForUpdate()->get();
+            if ($locked->count() !== $ids->count() || $locked->contains(fn (Order $o) => $o->status !== OrderStatus::PendingPayment)) {
+                throw new BusinessException(__('api.payments.order_not_payable'), 'order_not_payable');
+            }
 
-        $checkout = IntegrationLogger::call('payment', 'create_checkout', ['reference' => $payment->reference, 'amount' => $payment->amount],
-            fn () => $this->gateway->createCheckout($payment, ['orders' => $orders->pluck('number')->all()]));
+            $amount = round($locked->sum('total'), 2);
+            $open = $this->openCheckouts($ids);
 
-        $payment->update(['gateway_payment_id' => $checkout['id'], 'checkout_url' => $checkout['checkout_url']]);
-        Order::whereIn('id', $orders->pluck('id'))->update(['payment_id' => $payment->id]);
+            $reusable = $open->first(fn (Payment $p) => $p->checkout_url
+                && $p->user_id === $user->id
+                && abs($p->amount - $amount) < 0.001
+                && collect($p->payload['order_ids'] ?? [])->map(fn ($id) => (int) $id)->sort()->values()->all() === $ids->all()
+                && $p->created_at->gt(now()->subMinutes((int) Setting::get('order_payment_timeout_minutes'))));
 
-        return $payment;
+            $this->void($open->reject(fn (Payment $p) => $reusable && $p->is($reusable)), self::VOID_SUPERSEDED);
+
+            if ($reusable) {
+                Order::whereIn('id', $ids)->update(['payment_id' => $reusable->id]);
+
+                return $reusable;
+            }
+
+            $payment = Payment::create([
+                'reference' => (string) Str::uuid(),
+                'user_id' => $user->id,
+                'amount' => $amount,
+                'currency' => config('farah.currency'),
+                'gateway' => config('farah.integrations.payment.driver'),
+                'status' => PaymentStatus::Initiated,
+                // Orders this payment was created for; they stay attached even if a retry re-links them.
+                'payload' => ['order_ids' => $ids->all()],
+            ]);
+
+            $checkout = IntegrationLogger::call('payment', 'create_checkout', ['reference' => $payment->reference, 'amount' => $payment->amount],
+                fn () => $this->gateway->createCheckout($payment, ['orders' => $locked->pluck('number')->all()]));
+
+            $payment->update(['gateway_payment_id' => $checkout['id'], 'checkout_url' => $checkout['checkout_url']]);
+            Order::whereIn('id', $ids)->update(['payment_id' => $payment->id]);
+
+            return $payment;
+        });
+    }
+
+    /**
+     * Checkouts still waiting for the customer (never the wallet's own instant payments) for any of these orders.
+     *
+     * @param  Collection<int, int>  $orderIds
+     * @return \Illuminate\Database\Eloquent\Collection<int, Payment>
+     */
+    public function openCheckouts(Collection $orderIds, ?int $exceptPaymentId = null)
+    {
+        if ($orderIds->isEmpty()) {
+            return Payment::whereRaw('1 = 0')->get();
+        }
+
+        return Payment::where('status', PaymentStatus::Initiated)
+            ->where('gateway', '!=', WalletService::GATEWAY)
+            ->when($exceptPaymentId, fn ($q) => $q->whereKeyNot($exceptPaymentId))
+            ->where(function ($q) use ($orderIds) {
+                $q->whereIn('id', Order::whereIn('id', $orderIds)->whereNotNull('payment_id')->select('payment_id'));
+                foreach ($orderIds as $id) {
+                    $q->orWhereJsonContains('payload->order_ids', (int) $id);
+                }
+            })
+            ->lockForUpdate()
+            ->get();
+    }
+
+    /**
+     * Close checkouts that were never paid, quietly (no "payment failed" notification: nothing was attempted).
+     * Only a checkout still "initiated" is touched. If the gateway captures one of them anyway, markPaid()
+     * still runs and the money is either used for the order or returned at once.
+     *
+     * @param  iterable<Payment>  $payments
+     */
+    public function void(iterable $payments, string $reason): int
+    {
+        $ids = collect($payments)->pluck('id');
+
+        return $ids->isEmpty() ? 0 : Payment::whereIn('id', $ids)->where('status', PaymentStatus::Initiated)
+            ->update(['status' => PaymentStatus::Failed, 'failure_reason' => $reason]);
+    }
+
+    /** Scheduler: checkouts opened and left (order paid another way, expired, or a plan page closed). */
+    public function closeAbandoned(): int
+    {
+        $before = now()->subMinutes((int) Setting::get('order_payment_timeout_minutes') + 30);
+
+        return Payment::where('status', PaymentStatus::Initiated)->where('created_at', '<', $before)
+            ->where('gateway', '!=', WalletService::GATEWAY)
+            ->update(['status' => PaymentStatus::Failed, 'failure_reason' => self::VOID_ABANDONED]);
     }
 
     /**
@@ -193,6 +285,9 @@ class PaymentService
                 }
             }
         }
+
+        // Paid: any other checkout page still open for these orders can no longer take money.
+        DB::transaction(fn () => $this->void($this->openCheckouts($ids, $payment->id), self::VOID_ALREADY_PAID));
     }
 
     public function markFailed(Payment $payment, ?string $reason = null): void
@@ -207,7 +302,9 @@ class PaymentService
         $payment->refresh();
 
         if ($payment->user) {
-            SystemNotification::send($payment->user, 'payment_failed', [], ['payment_reference' => $payment->reference]);
+            // order_id lets the app open the order so the customer can pay again inside the payment window.
+            $orderId = Order::where('payment_id', $payment->id)->value('id') ?? ($payment->payload['order_ids'][0] ?? null);
+            SystemNotification::send($payment->user, 'payment_failed', [], array_filter(['payment_reference' => $payment->reference, 'order_id' => $orderId]));
         }
     }
 

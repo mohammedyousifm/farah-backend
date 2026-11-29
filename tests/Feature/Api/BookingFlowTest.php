@@ -297,12 +297,12 @@ class BookingFlowTest extends ApiTestCase
         $venue = $this->venue($this->provider());
         Sanctum::actingAs($this->customer());
 
-        // Pay again: a fresh checkout session for the same held order.
+        // Pay again: the same open checkout comes back, so one order can never be charged through two pages.
         $second = $this->postJson('/api/v1/bookings', $this->line($venue))->assertCreated();
         $orderId = $second->json('data.order.id');
         $this->travel(20)->seconds();
         $retry = $this->postJson("/api/v1/orders/{$orderId}/pay")->assertCreated()->assertJsonPath('data.payment.status.value', 'initiated');
-        $this->assertNotSame($second->json('data.payment.reference'), $retry->json('data.payment.reference'));
+        $this->assertSame($second->json('data.payment.reference'), $retry->json('data.payment.reference'));
         $this->assertSame(2, BookingSlot::count());
 
         // Not paid in time: the hold is dropped and the order can no longer be paid.

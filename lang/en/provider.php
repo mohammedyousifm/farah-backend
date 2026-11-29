@@ -75,7 +75,7 @@ return [
     'onboarding' => [
         'title' => 'Activate your account',
         'description' => 'Complete these steps so the Farah team can approve your business.',
-        'step_profile' => 'Complete the business profile (name, city, IBAN)',
+        'step_profile' => 'Complete the business profile (name, city, mobile, commercial register)',
         'step_documents' => 'Upload the commercial register and required documents',
         'step_sectors' => 'Choose the activity types you offer or request a new one',
         'step_plan' => 'Your plan',
@@ -331,6 +331,7 @@ return [
     ],
 
     'orders' => [
+        'after_refunds' => 'After refunds: :amount',
         'empty' => 'No orders yet',
         'empty_hint' => 'Customer orders from the app and the counter bookings you record show up here.',
         'summary' => 'Order summary',
@@ -593,7 +594,7 @@ return [
         'cancel_request' => 'Cancel request',
         'request_cancelled' => 'Request cancelled.',
         'available' => 'Available plans',
-        'available_hint' => 'Choose a plan and send the request. Once activated, the new plan replaces your current one.',
+        'available_hint' => 'Choose a plan and send the request. If a paid plan is running, the new one starts when it ends, so no paid day is lost.',
         'none_available' => 'No plans are offered right now.',
         'for_days' => ':days days',
         'choose' => 'Request this plan',
@@ -612,6 +613,11 @@ return [
         'pending_after_approval' => 'The pay button appears here once your account is approved.',
         'pending_pay_hint' => 'Pay online now (mada / card); the plan starts by itself once the gateway confirms.',
         'pay_now' => 'Pay now',
+        'confirm_approved' => 'You pay online from this page and the plan starts when the payment is confirmed. A bank transfer activated by the team also works.',
+        'confirm_running' => 'Your current plan ":current" runs until :date and you lose none of its days: the ":plan" plan starts right after it, on :date, for :days days. The new plan does not start before that date even if you pay today.',
+        'upcoming' => 'Your next plan',
+        'upcoming_body' => 'The :plan plan is paid and starts by itself on :from, running until :to.',
+        'ended_notice' => 'The :plan plan ended on :date and your store is back on the free plan. You can renew it from the plans below.',
         'renew' => 'Renew plan',
     ],
     'password_reset' => [

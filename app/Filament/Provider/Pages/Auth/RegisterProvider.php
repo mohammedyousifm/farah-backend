@@ -13,7 +13,9 @@ use App\Models\Plan;
 use App\Models\Sector;
 use App\Models\User;
 use App\Rules\ArabicText;
+use App\Rules\CommercialRegister;
 use App\Rules\GoogleMapsLink;
+use App\Rules\VatNumber;
 use App\Services\OtpService;
 use App\Services\ProviderService;
 use App\Services\SubscriptionService;
@@ -23,6 +25,7 @@ use Filament\Auth\Events\Registered;
 use Filament\Auth\Http\Responses\Contracts\RegistrationResponse;
 use Filament\Auth\Pages\Register;
 use Filament\Facades\Filament;
+use Filament\Forms\Components\Checkbox;
 use Filament\Forms\Components\Field;
 use Filament\Forms\Components\Radio;
 use Filament\Forms\Components\Select;
@@ -105,6 +108,12 @@ class RegisterProvider extends Register
                             Text::make(__('provider.register.next_3')),
                             Text::make(__('provider.register.next_4')),
                         ]),
+                        // The account is created only by someone who accepted the terms and the privacy policy.
+                        Checkbox::make('terms')->accepted()->dehydrated(false)
+                            ->label(new HtmlString(__('store.register.terms', [
+                                'terms' => e(route('site.page', 'terms')), 'privacy' => e(route('site.page', 'privacy')),
+                            ])))
+                            ->validationMessages(['accepted' => __('store.register.terms_required')]),
                     ]),
             ])->submitAction(new HtmlString(Blade::render('<x-filament::button type="submit" wire:target="register">{{ $label }}</x-filament::button>', ['label' => __('provider.register.submit')])))
                 ->nextAction(fn (Action $action) => $action->label(__('provider.register.continue')))
@@ -124,7 +133,10 @@ class RegisterProvider extends Register
     private function accountSection(): Section
     {
         return Section::make(__('provider.register.account'))->columns(2)->schema([
-            $this->checkOnBlur($this->getNameFormComponent()->label(__('provider.fields.full_name'))),
+            // A real name: at least three characters with letters in it (not "1" or "***").
+            $this->checkOnBlur($this->getNameFormComponent()->label(__('provider.fields.full_name'))
+                ->minLength(3)->rule('regex:/\p{L}{2,}/u')
+                ->validationMessages(['regex' => __('store.validation.person_name'), 'min' => __('store.validation.person_name')])),
             $this->checkOnBlur($this->getEmailFormComponent()),
             $this->checkOnBlur(SaudiInput::mobile()->label(__('provider.fields.mobile'))->required()
                 ->rule(fn () => function (string $attribute, $value, \Closure $fail) {
@@ -141,18 +153,21 @@ class RegisterProvider extends Register
     {
         return Section::make(__('provider.register.business'))->columns(2)->schema([
             TextInput::make('name_ar')->label(__('provider.fields.business_name_ar'))->required()->maxLength(150)->rule(new ArabicText),
-            TextInput::make('name_en')->label(__('provider.fields.business_name_en'))->maxLength(150),
-            $this->checkOnBlur(TextInput::make('cr_number')->label(__('provider.fields.cr_number'))->rule('digits:10')->required()
-                ->extraInputAttributes(['dir' => 'ltr', 'inputmode' => 'numeric', 'maxlength' => 10])),
+            TextInput::make('name_en')->label(__('provider.fields.business_name_en'))->maxLength(150)
+                ->rule('not_regex:/\p{Arabic}/u')->validationMessages(['not_regex' => __('store.validation.latin_name')]),
+            // Arabic digits are accepted (turned into 0-9); a number another business registered with is refused.
+            $this->checkOnBlur(SaudiInput::digits('cr_number', 10)->label(__('provider.fields.cr_number'))->required()
+                ->rule(new CommercialRegister)),
             TextInput::make('legal_name')->label(__('provider.fields.legal_name'))->maxLength(200),
-            $this->checkOnBlur(TextInput::make('vat_number')->label(__('provider.fields.vat_number'))->rule('digits:15')
-                ->extraInputAttributes(['dir' => 'ltr', 'inputmode' => 'numeric', 'maxlength' => 15])),
+            $this->checkOnBlur(SaudiInput::digits('vat_number', 15)->label(__('provider.fields.vat_number'))
+                ->rule(new VatNumber)),
             Select::make('city_id')->label(__('provider.fields.city'))->required()->searchable()
                 ->options(fn () => City::where('is_active', true)->orderBy('sort_order')->pluck(Fmt::col('name'), 'id')),
             $this->checkOnBlur(TextInput::make('maps_url')->label(__('provider.fields.maps_url'))->url()->rule('url:http,https')->required()->maxLength(500)
                 ->rule(new GoogleMapsLink)->placeholder('https://maps.app.goo.gl/...')
                 ->extraInputAttributes(['dir' => 'ltr'])),
             $this->checkOnBlur(TextInput::make('website')->label(__('provider.register.website_optional'))->url()->rule('url:http,https')->maxLength(200)
+                ->validationMessages(['url' => __('store.validation.website')])
                 ->placeholder('https://')->extraInputAttributes(['dir' => 'ltr'])),
             // A searchable multi-select: type to filter, pick as many types as the store offers.
             Select::make('sector_ids')->label(__('provider.fields.sectors'))->required()->columnSpanFull()
@@ -167,6 +182,12 @@ class RegisterProvider extends Register
     {
         parent::mount();
         $this->restoreDraft();
+
+        // "Start with this plan" on the website (?plan=) wins over a plan kept in an older draft.
+        $plan = (int) request()->query('plan');
+        if ($plan && Plan::active()->whereKey($plan)->exists()) {
+            $this->data['plan_id'] = $plan;
+        }
     }
 
     protected function draftExcept(): array

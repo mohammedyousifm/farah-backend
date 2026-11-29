@@ -57,6 +57,16 @@ class SystemNotification extends Notification
         $notification = new self($key, $params, $data);
         $user->notify($notification);
 
+        // Decisions about a store also reach its owner by e-mail (queued): the bell alone is seen only by
+        // someone who is already inside the dashboard. A mail problem never stops the decision itself.
+        if (in_array($key, ProviderDecisionMail::KEYS, true) && filled($user->email ?? null)) {
+            try {
+                $user->notify(new ProviderDecisionMail($key, $params));
+            } catch (\Throwable $e) {
+                report($e);
+            }
+        }
+
         $tokens = method_exists($user, 'deviceTokens') ? $user->deviceTokens()->pluck('token')->all() : [];
         if ($tokens !== []) {
             $locale = $user->locale ?? 'ar';

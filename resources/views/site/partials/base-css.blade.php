@@ -79,7 +79,9 @@ footer.site h2 { color: var(--text); margin: 0 0 .8rem; font-size: .95rem; }
 footer.site ul { list-style: none; padding: 0; margin: 0; display: grid; gap: .45rem; }
 footer.site a:hover { color: var(--text); }
 footer.site p { margin: .9rem 0 0; max-width: 22rem; }
-.copy { margin-top: 2.5rem; padding-top: 1.5rem; border-top: 1px solid var(--line); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 1rem; font-size: .82rem; }
+.legal { margin-top: 2.5rem; padding-top: 1.5rem; border-top: 1px solid var(--line); display: flex; flex-wrap: wrap; gap: .4rem 1.75rem; font-size: .82rem; }
+.legal strong { color: var(--text); }
+.copy { margin-top: 1rem; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 1rem; font-size: .82rem; }
 
 @media (max-width: 1024px) {
     nav.links { display: none; }

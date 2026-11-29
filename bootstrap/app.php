@@ -1,20 +1,28 @@
 <?php
 
 use App\Exceptions\BusinessException;
+use App\Http\Controllers\Web\Support\SiteLocale;
+use App\Http\Middleware\ApiAlwaysJson;
 use App\Http\Middleware\EnsureUserIsActive;
 use App\Http\Middleware\PreventDuplicateRequests;
+use App\Http\Middleware\RefuseWritesInMaintenance;
 use App\Http\Middleware\ReleaseExpiredHolds;
 use App\Http\Middleware\RequestId;
 use App\Http\Middleware\ResolveProvider;
 use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\SetApiLocale;
+use App\Support\Wait;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Exceptions\ThrottleRequestsException;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Exceptions\InvalidSignatureException;
+use Illuminate\Support\Facades\URL;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
+use Symfony\Component\HttpKernel\Exception\HttpException;
+use Symfony\Component\HttpKernel\Exception\MethodNotAllowedHttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 return Application::configure(basePath: dirname(__DIR__))
@@ -34,7 +42,12 @@ return Application::configure(basePath: dirname(__DIR__))
 
         // --- API (owned by the API workstream) ---
         $middleware->append([RequestId::class, SecurityHeaders::class]);
-        $middleware->api(prepend: [SetApiLocale::class], append: [ReleaseExpiredHolds::class, PreventDuplicateRequests::class]);
+        $middleware->api(
+            prepend: [SetApiLocale::class, ApiAlwaysJson::class, RefuseWritesInMaintenance::class],
+            append: [ReleaseExpiredHolds::class, PreventDuplicateRequests::class],
+        );
+        // A guest on the API is answered with JSON 401, never sent to a web login page (there is no "login" route).
+        $middleware->redirectGuestsTo(fn (Request $request) => $request->is('api/*') ? null : url('/'));
         $middleware->alias([
             'active' => EnsureUserIsActive::class,
             'provider' => ResolveProvider::class,
@@ -71,7 +84,22 @@ return Application::configure(basePath: dirname(__DIR__))
             if ($request->is('api/*')) {
                 $seconds = (int) ($e->getHeaders()['Retry-After'] ?? 60);
 
-                return response()->json(['message' => __('api.too_many_attempts', ['seconds' => $seconds]), 'code' => 'too_many_attempts', 'retry_after' => $seconds], 429, $e->getHeaders());
+                // "after 12 minutes", not "wait 713 seconds".
+                return response()->json(['message' => __('api.too_many_attempts_wait', ['wait' => Wait::human($seconds)]), 'code' => 'too_many_attempts', 'retry_after' => $seconds], 429, $e->getHeaders());
             }
+        });
+        $exceptions->render(function (MethodNotAllowedHttpException $e, Request $request) {
+            if ($request->is('api/*')) {
+                return response()->json(['message' => __('api.method_not_allowed'), 'code' => 'method_not_allowed'], 405, ['Allow' => $e->getHeaders()['Allow'] ?? '']);
+            }
+        });
+        // A signed link (invoice PDF, private file) opened after its time, or altered: say so in the visitor's
+        // language instead of the framework's "Invalid signature." The 403 page shows this text.
+        $exceptions->map(function (InvalidSignatureException $e) {
+            $request = request();
+            $expired = URL::hasCorrectSignature($request) && ! URL::signatureHasNotExpired($request);
+            $key = ! $expired ? 'invalid' : ($request->routeIs('invoices.pdf') ? 'invoice_expired' : 'expired');
+
+            return new HttpException(403, __("api.links.{$key}", [], SiteLocale::forErrorPage()), $e);
         });
     })->create();

@@ -74,7 +74,9 @@ class PaymentResource extends Resource
                 TextEntry::make('user.name')->label(__('admin.fields.customer'))->placeholder('-'),
                 TextEntry::make('created_at')->label(__('admin.fields.created_at'))->dateTime(),
                 TextEntry::make('paid_at')->label(__('admin.fields.paid_at'))->dateTime()->placeholder('-'),
-                TextEntry::make('failure_reason')->label(__('admin.fields.failure_reason'))->placeholder('-')->color('danger')->columnSpanFull(),
+                TextEntry::make('failure_reason')->label(__('admin.fields.failure_reason'))->placeholder('-')->color('danger')->columnSpanFull()
+                    // Checkouts closed by the system (never attempted) read as plain words, not codes.
+                    ->formatStateUsing(fn ($state) => \Illuminate\Support\Facades\Lang::has("admin.payments.void.{$state}") ? __("admin.payments.void.{$state}") : $state),
             ]),
             Section::make(__('admin.resources.orders.plural'))->columnSpan(1)->schema([
                 RepeatableEntry::make('orders')->label(__('admin.resources.orders.plural'))->hiddenLabel()->placeholder('-')->schema([

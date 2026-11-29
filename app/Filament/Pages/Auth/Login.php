@@ -3,7 +3,9 @@
 namespace App\Filament\Pages\Auth;
 
 use Filament\Auth\Http\Responses\Contracts\LoginResponse;
+use DanHarrin\LivewireRateLimiting\Exceptions\TooManyRequestsException;
 use Filament\Auth\Pages\Login as BaseLogin;
+use Filament\Notifications\Notification;
 
 /**
  * Dashboard sign-in (both panels). AUTH-ADMIN-001: the typed password never travels back to the browser.
@@ -39,6 +41,19 @@ class Login extends BaseLogin
 
             $this->data['password'] = null;
         }
+    }
+
+    /**
+     * Too many attempts: say plainly that sign-in is paused (even the right password is refused until then),
+     * and drop the "wrong credentials" line left under the field by the attempt before.
+     */
+    protected function getRateLimitedNotification(TooManyRequestsException $exception): ?Notification
+    {
+        $this->resetErrorBag();
+
+        return Notification::make()->danger()
+            ->title(__('admin.login.locked_title'))
+            ->body(__('admin.login.locked_body', ['seconds' => $exception->secondsUntilAvailable]));
     }
 
     private function awaitingSecondStep(): bool

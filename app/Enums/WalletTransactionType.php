@@ -14,6 +14,7 @@ enum WalletTransactionType: string implements HasColor, HasLabel
     case Compensation = 'compensation';
     case Reward = 'reward';
     case Payment = 'payment';
+    case Reversal = 'reversal'; // an addition made by mistake, taken back by an admin
 
     public function getLabel(): string
     {
@@ -27,6 +28,7 @@ enum WalletTransactionType: string implements HasColor, HasLabel
             self::Compensation => 'warning',
             self::Reward => 'success',
             self::Payment => 'gray',
+            self::Reversal => 'danger',
         };
     }
 

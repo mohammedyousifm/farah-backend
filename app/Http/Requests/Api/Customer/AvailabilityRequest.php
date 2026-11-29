@@ -13,4 +13,9 @@ class AvailabilityRequest extends ApiRequest
             'date' => ['nullable', 'date_format:Y-m-d'],
         ];
     }
+
+    public function messages(): array
+    {
+        return ['date.date_format' => __('validation.custom.date.format')];
+    }
 }

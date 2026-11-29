@@ -126,8 +126,17 @@ class OrderResource extends Resource
                     ->color(fn ($state) => $state > 0 ? 'danger' : null),
                 TextEntry::make('commission_rate')->label(__('admin.fields.commission_rate'))
                     ->state(fn (Order $r) => rtrim(rtrim(number_format($r->commission_rate, 2), '0'), '.').'%'.($r->commission_fixed > 0 ? ' + '.Fmt::sar($r->commission_fixed) : '')),
-                TextEntry::make('commission_amount')->label(__('admin.fields.commission_amount'))->formatStateUsing(static::money()),
-                TextEntry::make('provider_net')->label(__('admin.fields.provider_net'))->formatStateUsing(static::money())->color('success'),
+                // As charged at confirmation; the line under each says what is left after the refunds made so far.
+                TextEntry::make('commission_amount')->label(__('admin.fields.commission_amount'))->formatStateUsing(static::money())
+                    ->helperText(fn (Order $record) => $record->refunded_amount > 0 ? __('admin.orders.after_refunds', ['amount' => Fmt::sar($record->commissionAfterRefunds())]) : null),
+                TextEntry::make('provider_net')->label(__('admin.fields.provider_net'))->formatStateUsing(static::money())
+                    ->color(fn (Order $record) => $record->refunded_amount > 0 ? 'gray' : 'success')
+                    ->helperText(fn (Order $record) => $record->refunded_amount > 0 ? __('admin.orders.after_refunds', ['amount' => Fmt::sar($record->providerNetAfterRefunds())]) : null),
+                // The tax invoice: its number, issue time (Saudi time) and the PDF itself.
+                TextEntry::make('invoice_number')->label(__('admin.orders.invoice_number'))->placeholder('-')->copyable()
+                    ->helperText(fn (Order $record) => $record->invoice_issued_at?->timezone(config('farah.timezone'))->format('Y-m-d H:i'))
+                    ->url(fn (Order $record) => $record->invoice_number ? app(\App\Services\InvoiceService::class)->pdfUrl($record) : null, shouldOpenInNewTab: true)
+                    ->color('primary'),
             ]),
             Section::make(__('admin.orders.payment'))->columnSpan(1)->schema([
                 TextEntry::make('payment.reference')->label(__('admin.fields.reference'))->placeholder('-')->copyable()->fontFamily('mono')
@@ -150,15 +159,17 @@ class OrderResource extends Resource
             ->modifyQueryUsing(fn (Builder $query) => $query->with(['user', 'venue', 'provider']))
             ->defaultSort('created_at', 'desc')
             ->columns([
-                TextColumn::make('number')->label(__('admin.fields.number'))->searchable()->weight('bold')->copyable(),
+                TextColumn::make('number')->label(__('admin.fields.number'))->searchable(['orders.number', 'orders.invoice_number'])->weight('bold')->copyable(),
+                TextColumn::make('invoice_number')->label(__('admin.orders.invoice_number'))->placeholder('-')->copyable()->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('customer')->label(__('admin.fields.customer'))
                     ->state(fn (Order $r) => $r->customerDisplayName())
                     ->description(fn (Order $r) => Fmt::phone($r->user?->phone ?? $r->customer_phone))
                     ->searchable(query: fn (Builder $query, string $search) => $query->where(fn ($q) => $q
                         ->where('customer_name', 'like', Like::contains($search))
-                        ->orWhere('customer_phone', 'like', Like::contains($search))
-                        ->orWhereHas('user', fn ($u) => $u->where('name', 'like', Like::contains($search))->orWhere('phone', 'like', Like::contains($search))))),
-                TextColumn::make('venue.name_ar')->formatStateUsing(Fmt::localized('venue.name'))->label(__('admin.fields.venue'))->limit(30),
+                        ->orWhere('customer_phone', 'like', \App\Support\PhoneSearch::pattern($search))
+                        ->orWhereHas('user', fn ($u) => $u->where('name', 'like', Like::contains($search))->orWhere('phone', 'like', \App\Support\PhoneSearch::pattern($search))))),
+                TextColumn::make('venue.name_ar')->formatStateUsing(Fmt::localized('venue.name'))->label(__('admin.fields.venue'))->limit(30)
+                    ->searchable(query: fn (Builder $query, string $search) => $query->whereHas('venue', fn ($v) => $v->where('name_ar', 'like', Like::contains($search))->orWhere('name_en', 'like', Like::contains($search)))),
                 TextColumn::make('provider.name_ar')->formatStateUsing(Fmt::localized('provider.name'))->label(__('admin.fields.provider'))->limit(25)->toggleable(),
                 TextColumn::make('total')->label(__('admin.fields.total'))->formatStateUsing(static::money())->sortable(),
                 TextColumn::make('commission_amount')->label(__('admin.fields.commission'))->formatStateUsing(static::money())->sortable()->toggleable(),
@@ -183,8 +194,8 @@ class OrderResource extends Resource
                         DatePicker::make('until')->label(__('admin.fields.to')),
                     ])
                     ->query(fn (Builder $query, array $data) => $query
-                        ->when($data['from'] ?? null, fn ($q, $d) => $q->whereDate('created_at', '>=', $d))
-                        ->when($data['until'] ?? null, fn ($q, $d) => $q->whereDate('created_at', '<=', $d)))
+                        ->when($data['from'] ?? null, fn ($q, $d) => $q->where('created_at', '>=', \App\Support\LocalTime::startOfDay($d)))
+                        ->when($data['until'] ?? null, fn ($q, $d) => $q->where('created_at', '<=', \App\Support\LocalTime::endOfDay($d))))
                     ->indicateUsing(fn (array $data) => array_values(array_filter([
                         ($data['from'] ?? null) ? __('admin.fields.from').': '.$data['from'] : null,
                         ($data['until'] ?? null) ? __('admin.fields.to').': '.$data['until'] : null,

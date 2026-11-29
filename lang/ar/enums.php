@@ -69,7 +69,7 @@ return [
         'closed' => 'مغلق',
     ],
     'complaint_status' => ['open' => 'مفتوحة', 'in_progress' => 'قيد المعالجة', 'resolved' => 'محلولة', 'closed' => 'مغلقة'],
-    'wallet_type' => ['refund' => 'استرداد', 'compensation' => 'تعويض', 'reward' => 'مكافأة', 'payment' => 'دفع حجز'],
+    'wallet_type' => ['refund' => 'استرداد', 'compensation' => 'تعويض', 'reward' => 'مكافأة', 'payment' => 'دفع حجز', 'reversal' => 'عكس إضافة'],
     'ledger_type' => [
         'sale' => 'مبيعات',
         'commission' => 'عمولة',

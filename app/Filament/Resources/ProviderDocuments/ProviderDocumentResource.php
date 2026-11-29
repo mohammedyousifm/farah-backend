@@ -80,7 +80,7 @@ class ProviderDocumentResource extends Resource
             TextEntry::make('expires_at')->label(__('admin.fields.expires_at'))->date()->placeholder('-')
                 ->color(fn (ProviderDocument $r) => static::expiryColor($r)),
             TextEntry::make('reviewer.name')->label(__('admin.fields.reviewed_by'))->placeholder('-')
-                ->helperText(fn (ProviderDocument $r) => $r->reviewed_at?->toDateTimeString()),
+                ->helperText(fn (ProviderDocument $r) => \App\Support\LocalTime::format($r->reviewed_at)),
             TextEntry::make('rejection_reason')->label(__('admin.fields.status_reason'))->placeholder('-')->color('danger')->columnSpanFull(),
             ImageEntry::make('file_path')->label(__('admin.fields.file'))->state(fn (ProviderDocument $r) => $r->panelUrl())->imageHeight(420)->columnSpanFull()
                 ->visible(fn (ProviderDocument $r) => static::isImage($r->file_path)),

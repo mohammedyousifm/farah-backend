@@ -63,7 +63,13 @@ class ScheduleController extends ProviderController
                         'id' => $row['resource']->id,
                         'name' => $row['resource']->tr('name'),
                         'slots' => array_map(function (array $slot) use ($row, $held, $now, $timezone, $withCustomer) {
-                            $taken = $held->get($row['resource']->id.':'.$slot['starts_at']->getTimestamp());
+                            // By real time overlap: a booking made on an older grid still marks the slots it covers.
+                            $from = $slot['starts_at']->getTimestamp();
+                            $to = $slot['ends_at']->getTimestamp();
+                            $taken = ($held->get($row['resource']->id) ?? collect())->first(
+                                fn (BookingSlot $h) => $h->starts_at->getTimestamp() < $to
+                                    && ($h->ends_at?->getTimestamp() ?? $h->starts_at->getTimestamp() + ($to - $from)) > $from
+                            );
 
                             return [
                                 'starts_at' => $slot['starts_at']->toIso8601String(),
@@ -129,18 +135,18 @@ class ScheduleController extends ProviderController
 
     /**
      * Held slots (bookings and blocks) of the venue's resources inside the day's window,
-     * keyed by "resource_id:start timestamp".
+     * grouped by resource id.
      *
      * @param  array{0: CarbonImmutable, 1: CarbonImmutable}  $window
      */
     private function heldSlots(Venue $venue, array $window): Collection
     {
-        return BookingSlot::whereIn('resource_id', $venue->activities->flatMap->resources->pluck('id'))
-            ->where('starts_at', '>=', $window[0]->utc())
-            ->where('starts_at', '<', $window[1]->utc())
+        return app(AvailabilityService::class)
+            ->overlapping($venue->activities->flatMap->resources->pluck('id')->all(), $window[0], $window[1])
             ->with('booking.order.user')
+            ->orderBy('starts_at')
             ->get()
-            ->keyBy(fn (BookingSlot $slot) => $slot->resource_id.':'.$slot->starts_at->getTimestamp());
+            ->groupBy('resource_id');
     }
 
     private function booking($booking, bool $withCustomer): array

@@ -66,7 +66,7 @@ class ProviderApiTest extends ApiTestCase
 
         // One request: before approval the provider prepares the store and its activities (in the activity
         // types it asked for) and submits it; approving the provider publishes the store.
-        $venueId = $this->postJson('/api/v1/provider/venues', ['city_id' => $this->city->id, 'name_ar' => 'صالة جديدة'])->assertCreated()->json('data.id');
+        $venueId = $this->postJson('/api/v1/provider/venues', ['city_id' => $this->city->id, 'name_ar' => 'صالة جديدة', 'lat' => 24.7136, 'lng' => 46.6753])->assertCreated()->json('data.id');
         $other = Sector::where('slug', 'bowling')->firstOrFail();
         $this->postJson("/api/v1/provider/venues/{$venueId}/activities", ['sector_id' => $other->id, 'name_ar' => 'بولينج', 'price_per_hour' => 80])
             ->assertForbidden()->assertJsonPath('code', 'sector_not_allowed'); // not an activity type it asked for
@@ -197,16 +197,19 @@ class ProviderApiTest extends ApiTestCase
         $this->getJson($base)->assertOk()->assertJsonCount(2, 'data.media')->assertJsonCount(1, 'data.activities')->assertJsonPath('data.rejection_reason', null);
         $this->getJson("/api/v1/venues/{$venueId}")->assertNotFound();
 
-        // Approved → live; editing it sends it back to review, changing hours does not.
+        // Approved → live; neither an edit nor new hours take a live store down (the name change is only
+        // marked for the admins: PRV1-22 / PRV2-02).
         app(VenueService::class)->approve(Venue::find($venueId), $provider->owner);
         $this->getJson("/api/v1/venues/{$venueId}")->assertOk();
         $this->assertSame(1, $provider->owner->notifications()->where('data->key', 'venue_approved')->count());
         $this->putJson("{$base}/hours", ['hours' => [['weekday' => 0, 'opens_at' => '12:00', 'closes_at' => '22:00']]])->assertOk();
         $this->assertSame(VenueStatus::Published, Venue::find($venueId)->status);
-        $this->putJson($base, ['name_en' => 'Eight Ball Lounge'])->assertOk()->assertJsonPath('data.status.value', 'pending_review');
+        $this->putJson($base, ['name_en' => 'Eight Ball Lounge'])->assertOk()->assertJsonPath('data.status.value', 'published');
+        $this->assertNotNull(Venue::find($venueId)->edited_at);
+        $this->getJson("/api/v1/venues/{$venueId}")->assertOk();
 
         $this->getJson('/api/v1/provider/venues')->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.id', $venueId);
-        $this->getJson('/api/v1/provider/venues?status=published')->assertOk()->assertJsonCount(0, 'data');
+        $this->getJson('/api/v1/provider/venues?status=published')->assertOk()->assertJsonCount(1, 'data');
 
         // A venue suspended by the platform is locked.
         app(VenueService::class)->suspend(Venue::find($venueId), $provider->owner, 'Complaints');

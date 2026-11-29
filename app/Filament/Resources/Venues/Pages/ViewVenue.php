@@ -33,6 +33,13 @@ class ViewVenue extends ViewRecord
             Act::withReason('reject', __('admin.actions.reject'), fn (Venue $r, string $reason) => $this->service()->reject($r, auth()->user(), $reason))
                 ->visible(fn (Venue $record) => $can() && $record->status === VenueStatus::PendingReview),
 
+            // The owner edited the identity of a live store: it stayed live, the admin confirms having looked.
+            Action::make('edits_seen')->label(__('store.venue.admin_edits_seen'))->icon('heroicon-o-eye')->color('warning')
+                ->visible(fn (Venue $record) => $can() && $record->edited_at !== null)
+                ->requiresConfirmation()
+                ->modalDescription(__('store.venue.admin_edits_seen_hint'))
+                ->action(fn (Venue $record) => Act::run(fn () => $this->service()->acknowledgeEdits($record))),
+
             // A suspended venue comes back through the same approval as a new one.
             Action::make('reactivate')->label(__('admin.actions.reactivate'))->icon('heroicon-o-play-circle')->color('success')
                 ->visible(fn (Venue $record) => $can() && $record->status === VenueStatus::Suspended)

@@ -68,7 +68,7 @@ class AuditLogResource extends Resource
         return $schema->components([
             Section::make()->columns(4)->columnSpanFull()->schema([
                 TextEntry::make('action')->label(__('admin.fields.action'))->badge()
-                    ->formatStateUsing(fn ($state) => __("admin.audit_actions.{$state}"))
+                    ->formatStateUsing(fn ($state) => Fmt::label('audit_actions', $state))
                     ->color(fn ($state) => static::actionColor($state)),
                 TextEntry::make('auditable_type')->label(__('admin.fields.subject'))
                     ->formatStateUsing(fn ($state, AuditLog $record) => (static::subjectTypes()[$state] ?? $state).' #'.$record->auditable_id)
@@ -93,7 +93,7 @@ class AuditLogResource extends Resource
                 TextColumn::make('created_at')->label(__('admin.fields.created_at'))->dateTime()->sortable(),
                 TextColumn::make('user.name')->label(__('admin.fields.user'))->placeholder(__('admin.audit.system'))->searchable(),
                 TextColumn::make('action')->label(__('admin.fields.action'))->badge()
-                    ->formatStateUsing(fn ($state) => __("admin.audit_actions.{$state}"))
+                    ->formatStateUsing(fn ($state) => Fmt::label('audit_actions', $state))
                     ->color(fn ($state) => static::actionColor($state)),
                 TextColumn::make('auditable_type')->label(__('admin.fields.subject'))->placeholder('-')
                     ->formatStateUsing(fn ($state) => static::subjectTypes()[$state] ?? $state),
@@ -105,7 +105,7 @@ class AuditLogResource extends Resource
             ->filters([
                 SelectFilter::make('action')->label(__('admin.fields.action'))
                     ->options(fn () => AuditLog::query()->distinct()->orderBy('action')->pluck('action')
-                        ->mapWithKeys(fn ($a) => [$a => __("admin.audit_actions.{$a}")])->all()),
+                        ->mapWithKeys(fn ($a) => [$a => Fmt::label('audit_actions', $a)])->all()),
                 SelectFilter::make('auditable_type')->label(__('admin.fields.subject'))->options(fn () => static::subjectTypes()),
                 SelectFilter::make('user_id')->label(__('admin.fields.user'))->searchable()
                     ->options(fn () => User::where('type', UserType::Admin)->orderBy('name')->pluck('name', 'id')->all()),
@@ -115,8 +115,8 @@ class AuditLogResource extends Resource
                         DatePicker::make('to')->label(__('admin.fields.to')),
                     ])
                     ->query(fn (Builder $query, array $data) => $query
-                        ->when($data['from'] ?? null, fn ($q, $d) => $q->whereDate('created_at', '>=', $d))
-                        ->when($data['to'] ?? null, fn ($q, $d) => $q->whereDate('created_at', '<=', $d))),
+                        ->when($data['from'] ?? null, fn ($q, $d) => $q->where('created_at', '>=', \App\Support\LocalTime::startOfDay($d)))
+                        ->when($data['to'] ?? null, fn ($q, $d) => $q->where('created_at', '<=', \App\Support\LocalTime::endOfDay($d)))),
             ])
             ->recordActions([ViewAction::make()]);
     }

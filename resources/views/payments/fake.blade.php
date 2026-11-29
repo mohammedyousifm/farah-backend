@@ -35,7 +35,13 @@
             <button class="btn btn-fail" type="submit" name="action" value="fail">محاكاة فشل الدفع</button>
         </form>
     @else
-        <p class="center muted">تمت معالجة هذه العملية مسبقاً ({{ $payment->status->getLabel() }}).</p>
+        <p class="center muted">
+            @if ($payment->status->value === 'failed' && in_array($payment->failure_reason, ['already_paid', 'superseded', 'order_expired', 'abandoned'], true))
+                هذه الصفحة لم تعد صالحة للدفع ولم يُخصم منك شيء منها. افتح الدفع من جديد إن كان الطلب ما زال بانتظار الدفع.
+            @else
+                تمت معالجة هذه العملية مسبقاً ({{ $payment->status->getLabel() }}).
+            @endif
+        </p>
         @if ($payment->payload['return_url'] ?? null)
             <a class="btn btn-app" href="{{ $payment->payload['return_url'] }}">العودة إلى لوحة التحكم</a>
         @else

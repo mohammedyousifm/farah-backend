@@ -110,8 +110,15 @@ class MemberResource extends Resource
         static::assertCanGrant($data['role'], $permissions ?? []);
 
         [$member, $user, $created] = DB::transaction(function () use ($provider, $data, $email, $phone, $permissions) {
-            $user = User::where('email', $email)->first() ?? ($phone ? User::where('phone', $phone)->first() : null);
+            // The account is found by its e-mail only. A mobile that belongs to somebody else (typically an app
+            // customer) must never pull that person's account into the team under another name (PRV2-16): the
+            // owner is told to leave the mobile out, and learns nothing about whose number it is.
+            $user = User::where('email', $email)->first();
             $created = false;
+
+            if ($phone && User::withTrashed()->where('phone', $phone)->when($user, fn ($q) => $q->whereKeyNot($user->id))->exists()) {
+                throw new BusinessException(__('store.team.phone_belongs_to_other'), 'phone_taken');
+            }
 
             if ($user && $user->type === UserType::Admin) {
                 throw new BusinessException(__('provider.team.admin_account'), 'admin_account');
@@ -126,6 +133,9 @@ class MemberResource extends Resource
                     'status' => UserStatus::Active,
                     'locale' => app()->getLocale(),
                 ]);
+                // The owner vouches for the address: a member who signs in with the temporary password is not
+                // stopped by the "verify your e-mail" screen (PRV2-07); with a reset link the inbox is proven anyway.
+                $user->forceFill(['email_verified_at' => now()])->save();
                 $created = true;
             }
 

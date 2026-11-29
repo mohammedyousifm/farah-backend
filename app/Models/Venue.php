@@ -131,6 +131,8 @@ class Venue extends Model
             'submitted_at' => 'datetime',
             'reviewed_at' => 'datetime',
             'published_at' => 'datetime',
+            'edited_at' => 'datetime',
+            'edited_fields' => 'array',
             'is_featured' => 'boolean',
             'min_price' => 'float',
             'rating_avg' => 'float',

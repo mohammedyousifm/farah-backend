@@ -116,6 +116,12 @@ class InvoiceService
                 'cr_number' => $provider?->cr_number,
                 'address' => collect([$provider?->address, $provider?->city?->tr('name')])->filter()->implode('، ') ?: null,
             ],
+            // The company that runs Farah and issues the invoice on the seller's behalf.
+            'platform' => [
+                'name' => config('farah.company.name_'.(app()->getLocale() === 'ar' ? 'ar' : 'en')),
+                'cr_number' => config('farah.company.cr_number'),
+                'address' => config('farah.company.address_'.(app()->getLocale() === 'ar' ? 'ar' : 'en')),
+            ],
             'buyer' => [
                 'name' => $order->customer_name ?: $order->user?->name,
                 'phone' => $order->customer_phone ?: $order->user?->phone,

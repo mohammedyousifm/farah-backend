@@ -114,7 +114,9 @@ class UserResource extends Resource
             ->defaultSort('created_at', 'desc')
             ->columns([
                 TextColumn::make('name')->label(__('admin.fields.name'))->searchable()->weight('bold'),
-                TextColumn::make('phone')->label(__('admin.fields.phone'))->searchable()->placeholder('-')->formatStateUsing(fn ($state) => Fmt::phone($state)),
+                TextColumn::make('phone')->label(__('admin.fields.phone'))->placeholder('-')
+                    // Found however it is typed: 05…, ٠٥…, +966… (stored as +9665…).
+                    ->searchable(query: fn (Builder $query, string $search) => \App\Support\PhoneSearch::where($query, 'phone', $search))->formatStateUsing(fn ($state) => Fmt::phone($state)),
                 TextColumn::make('email')->label(__('admin.fields.email'))->searchable()->placeholder('-')->toggleable(),
                 TextColumn::make('type')->label(__('admin.fields.type'))->badge(),
                 TextColumn::make('city.name_ar')->formatStateUsing(Fmt::localized('city.name'))->label(__('admin.fields.city'))->placeholder('-')->toggleable(),

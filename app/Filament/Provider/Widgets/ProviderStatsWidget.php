@@ -73,7 +73,9 @@ class ProviderStatsWidget extends StatsOverviewWidget
         if (ProviderAccess::allows('finance.view')) {
             $balances = app(LedgerService::class)->balances($provider);
             $stats[] = Stat::make(__('provider.dashboard.revenue_month'), Fmt::sar($paid()->where('confirmed_at', '>=', $monthStart)->sum('total')))
-                ->description(__('provider.dashboard.net').': '.Fmt::sar($paid()->where('confirmed_at', '>=', $monthStart)->sum('provider_net')))
+                ->description(__('provider.dashboard.net').': '.Fmt::sar($paid()->where('confirmed_at', '>=', $monthStart)->sum('provider_net')
+                    // minus what refunds took back from this month's orders
+                    - \App\Models\Refund::where('status', 'processed')->whereIn('order_id', $paid()->where('confirmed_at', '>=', $monthStart)->select('id'))->sum('provider_debit')))
                 ->icon('heroicon-o-banknotes')->color('success');
             $stats[] = Stat::make(__('provider.balances.available'), Fmt::sar($balances['available']))
                 ->description(__('provider.balances.available_hint'))->icon('heroicon-o-wallet')->color('success');

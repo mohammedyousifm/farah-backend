@@ -3,8 +3,11 @@
 namespace App\Http\Controllers;
 
 use App\Enums\PaymentStatus;
+use App\Enums\SubscriptionStatus;
 use App\Exceptions\BusinessException;
+use App\Models\Order;
 use App\Models\Payment;
+use App\Models\ProviderSubscription;
 use App\Services\Integrations\Drivers\FakePaymentGateway;
 use App\Services\OrderService;
 use App\Services\PaymentService;
@@ -34,6 +37,11 @@ class FakePaymentController extends Controller
             return $this->noStore(view('payments.result', ['payment' => $payment->fresh('orders'), 'error' => $error]));
         }
 
+        // A page that was already paid, refused or closed shows its outcome, never the pay form again.
+        if ($payment->status !== PaymentStatus::Initiated) {
+            return $this->noStore(view('payments.result', ['payment' => $payment->load('orders'), 'error' => null]));
+        }
+
         return $this->noStore(view('payments.fake', [
             'payment' => $payment->load('orders.venue', 'orders.bookings'),
             'action' => URL::temporarySignedRoute('payments.fake.complete', FakePaymentGateway::linkExpiry(), ['reference' => $payment->reference]),
@@ -49,6 +57,7 @@ class FakePaymentController extends Controller
         if ($payment->status === PaymentStatus::Initiated) {
             $paid = $request->input('action') === 'pay';
             $error = $paid ? $this->windowError($payment, $orders) : null;
+            $payment->refresh();
         }
 
         if ($payment->status === PaymentStatus::Initiated && $error === null) {
@@ -85,11 +94,30 @@ class FakePaymentController extends Controller
         return Payment::where('reference', $reference)->firstOrFail();
     }
 
-    /** Null while every order of the payment is still inside its payment window, else the reason. */
+    /**
+     * Null while the payment can still be taken, else the reason shown to the payer. A page whose order (or
+     * plan request) was paid through another page, or is no longer waiting, is closed on the spot: it must
+     * never take money a second time.
+     */
     private function windowError(Payment $payment, OrderService $orders): ?string
     {
+        $targets = Order::whereIn('id', collect($payment->payload['order_ids'] ?? [])->merge($payment->orders->pluck('id'))->unique())->get();
+
+        if ($targets->contains(fn (Order $order) => $order->isPaid())) {
+            app(PaymentService::class)->void([$payment], PaymentService::VOID_ALREADY_PAID);
+
+            return __('api.payments.paid_elsewhere');
+        }
+
+        if (isset($payment->payload['subscription_id'])
+            && ProviderSubscription::whereKey($payment->payload['subscription_id'])->value('status') !== SubscriptionStatus::Pending) {
+            app(PaymentService::class)->void([$payment], PaymentService::VOID_ALREADY_PAID);
+
+            return __('api.plans.paid_elsewhere');
+        }
+
         try {
-            foreach ($payment->orders as $order) {
+            foreach ($targets as $order) {
                 $orders->assertPayable($order);
             }
         } catch (BusinessException $e) {

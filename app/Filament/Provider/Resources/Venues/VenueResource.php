@@ -24,6 +24,7 @@ use App\Models\Venue;
 use App\Models\VenueHour;
 use App\Rules\ArabicText;
 use App\Rules\GoogleMapsLink;
+use App\Services\AvailabilityService;
 use App\Services\VenueService;
 use App\Support\Geo;
 use App\Support\MapsLink;
@@ -58,6 +59,7 @@ use Filament\Tables\Table;
 use Illuminate\Auth\Access\Response;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\HtmlString;
 
 /** The provider's own venues. Every state change goes through VenueService. */
 class VenueResource extends Resource
@@ -234,8 +236,11 @@ class VenueResource extends Resource
                         ->default($provider?->name_en),
                     Textarea::make('summary_ar')->label(__('provider.fields.summary_ar'))->rows(2)->maxLength(500),
                     Textarea::make('summary_en')->label(__('provider.fields.summary_en'))->rows(2)->maxLength(500),
-                    Textarea::make('description_ar')->label(__('provider.fields.description_ar'))->rows(6)->maxLength(20000),
-                    Textarea::make('description_en')->label(__('provider.fields.description_en'))->rows(6)->maxLength(20000),
+                    // A description saved as HTML (admin editor, older data) opens here as plain text, not as tags.
+                    Textarea::make('description_ar')->label(__('provider.fields.description_ar'))->rows(6)->maxLength(20000)
+                        ->formatStateUsing(fn (?string $state) => static::plainText($state)),
+                    Textarea::make('description_en')->label(__('provider.fields.description_en'))->rows(6)->maxLength(20000)
+                        ->formatStateUsing(fn (?string $state) => static::plainText($state)),
                     FileUpload::make('cover_image')->label(__('provider.fields.cover'))->acceptedFileTypes(Upload::IMAGES)->maxSize(8192)
                         ->disk('public')->directory(fn () => 'venues/'.$provider?->id)->columnSpanFull(),
                 ],
@@ -251,9 +256,10 @@ class VenueResource extends Resource
                             ? Geo::nearestCity($fromLink()['lat'], $fromLink()['lng'])?->id ?? $provider?->city_id
                             : $provider?->city_id)
                         ->options(fn () => City::where('is_active', true)->orderBy('sort_order')->pluck(Fmt::col('name'), 'id')),
-                    SaudiInput::mobile()->label(__('provider.fields.venue_phone'))
-                        ->default(SaudiInput::localMobile($provider?->phone))
-                        ->helperText(__('provider.venues.phone_hint')),
+                    // The number customers call: a mobile, a landline or a unified number (not only 05…).
+                    SaudiInput::phone()->label(__('store.venue.phone'))
+                        ->default(SaudiInput::localPhone($provider?->phone))
+                        ->helperText(__('store.venue.phone_hint')),
                     // The Google Maps link from sign-up fills the point, the address and the city; pasting
                     // another link (the store moved) fills them again. The link itself is not stored on the store.
                     TextInput::make('maps_link')->label(__('provider.fields.maps_url'))->columnSpanFull()->dehydrated(false)
@@ -264,8 +270,11 @@ class VenueResource extends Resource
                         ->afterStateUpdated(fn (?string $state, Set $set) => static::fillFromMapsLink($state, $set)),
                     TextInput::make('address')->label(__('provider.fields.address'))->maxLength(255)->columnSpanFull()
                         ->default(fn () => $fromLink()['address'] ?? null),
+                    // Needed before the store can be sent for review (VenueService::submit): said under the field,
+                    // not only in a toast that disappears.
                     TextInput::make('lat')->label(__('provider.fields.lat'))->numeric()->minValue(-90)->maxValue(90)
-                        ->default(fn () => $fromLink()['lat'] ?? null),
+                        ->default(fn () => $fromLink()['lat'] ?? null)
+                        ->helperText(__('store.venue.point_hint')),
                     TextInput::make('lng')->label(__('provider.fields.lng'))->numeric()->minValue(-180)->maxValue(180)
                         ->default(fn () => $fromLink()['lng'] ?? null),
                 ],
@@ -285,8 +294,8 @@ class VenueResource extends Resource
                 'schema' => [
                     Select::make('audience')->label(__('provider.fields.audience'))->options(static::options('audiences', self::AUDIENCES))
                         ->default('all')->required(),
-                    TextInput::make('min_age')->label(__('provider.fields.min_age'))->numeric()->minValue(0)->maxValue(99),
-                    TextInput::make('advance_booking_days')->label(__('provider.fields.advance_booking_days'))->integer()->minValue(1)->maxValue(365)
+                    SaudiInput::number(TextInput::make('min_age'))->label(__('provider.fields.min_age'))->minValue(0)->maxValue(99),
+                    SaudiInput::number(TextInput::make('advance_booking_days'))->label(__('provider.fields.advance_booking_days'))->minValue(1)->maxValue(365)
                         ->default(14)->required()->helperText(__('provider.venues.advance_hint')),
                 ],
             ],
@@ -321,10 +330,13 @@ class VenueResource extends Resource
 
         foreach (range(0, 6) as $day) {
             $rows[] = Fieldset::make(__("provider.days.{$day}"))->statePath("hours.{$day}")->columns(3)->schema([
+                // The error names the day ("opens at (Thursday) is required"), not just "opens at".
                 TimePicker::make('opens_at')->label(__('provider.fields.opens_at'))->seconds(false)->format('H:i')->default('10:00')
+                    ->validationAttribute(__('provider.fields.opens_at').' ('.__("provider.days.{$day}").')')
                     ->disabled(fn (Get $get) => (bool) $get('is_closed'))
                     ->required(fn (Get $get) => ! $get('is_closed')),
                 TimePicker::make('closes_at')->label(__('provider.fields.closes_at'))->seconds(false)->format('H:i')->default('00:00')
+                    ->validationAttribute(__('provider.fields.closes_at').' ('.__("provider.days.{$day}").')')
                     ->disabled(fn (Get $get) => (bool) $get('is_closed'))
                     ->required(fn (Get $get) => ! $get('is_closed')),
                 Toggle::make('is_closed')->label(__('provider.fields.is_closed'))->inline(false)->live()->default(false),
@@ -390,10 +402,45 @@ class VenueResource extends Resource
             ->modalDescription(__('provider.venues.steps.hours'))
             ->fillForm(fn (Venue $record) => ['hours' => static::hoursState($record)])
             ->schema(static::hoursComponents())
-            ->action(fn (Venue $record, array $data) => Act::run(
-                fn () => app(VenueService::class)->syncHours($record, static::hoursRows((array) ($data['hours'] ?? []))),
-                __('provider.venues.hours_saved'),
-            ));
+            ->action(function (Venue $record, array $data) {
+                Act::run(
+                    fn () => app(VenueService::class)->syncHours($record, static::hoursRows((array) ($data['hours'] ?? []))),
+                    __('provider.venues.hours_saved'),
+                );
+                static::warnOffGrid($record);
+            });
+    }
+
+    /**
+     * After the working hours changed: upcoming bookings that now fall outside them (or off the new slot grid)
+     * stay valid and keep their time. The owner is told which ones, so nobody is surprised at the counter.
+     */
+    public static function warnOffGrid(Venue $venue): void
+    {
+        $bookings = app(AvailabilityService::class)->offGrid($venue->load('hours'));
+        if ($bookings->isEmpty()) {
+            return;
+        }
+
+        $tz = AvailabilityService::timezone();
+        $lines = $bookings->take(5)->map(fn ($b) => $b->starts_at->timezone($tz)->format('Y-m-d H:i').' · '.$b->name.' · '.$b->code)->implode("\n");
+
+        Notification::make()->warning()->persistent()
+            ->title(__('store.venue.off_grid_title', ['count' => $bookings->count()]))
+            ->body(new HtmlString(nl2br(e(__('store.venue.off_grid_body')."\n".$lines))))
+            ->send();
+    }
+
+    /** A description stored as HTML, as plain text with line breaks (for a textarea). */
+    public static function plainText(?string $html): ?string
+    {
+        if ($html === null || ! str_contains($html, '<')) {
+            return $html;
+        }
+
+        $text = preg_replace('/<\s*(br\s*\/?|\/p|\/div|\/li|\/h[1-6])\s*>/i', "\n", $html) ?? $html;
+
+        return trim(preg_replace("/\n{3,}/", "\n\n", html_entity_decode(strip_tags($text), ENT_QUOTES | ENT_HTML5, 'UTF-8')) ?? '');
     }
 
     public static function submitAction(): Action
@@ -428,7 +475,7 @@ class VenueResource extends Resource
             Tabs::make()->columnSpanFull()->tabs([
                 Tab::make(__('provider.tabs.details'))->icon('heroicon-o-information-circle')->columns(3)->schema([
                     TextEntry::make('city.'.Fmt::col('name'))->label(__('provider.fields.city'))->placeholder('-'),
-                    TextEntry::make('phone')->label(__('provider.fields.venue_phone'))->formatStateUsing(fn ($state) => Fmt::phone($state))->placeholder('-'),
+                    TextEntry::make('phone')->label(__('store.venue.phone'))->formatStateUsing(fn ($state) => Fmt::phone($state))->placeholder('-'),
                     TextEntry::make('audience')->label(__('provider.fields.audience'))->formatStateUsing(fn ($state) => __("provider.venues.audiences.{$state}")),
                     TextEntry::make('min_age')->label(__('provider.fields.min_age'))->placeholder('-'),
                     TextEntry::make('advance_booking_days')->label(__('provider.fields.advance_booking_days')),
@@ -439,7 +486,9 @@ class VenueResource extends Resource
                     TextEntry::make('submitted_at')->label(__('provider.fields.submitted_at'))->dateTime('Y-m-d H:i')->placeholder('-'),
                     TextEntry::make('published_at')->label(__('provider.fields.published_at'))->dateTime('Y-m-d H:i')->placeholder('-'),
                     TextEntry::make('summary_ar')->label(__('provider.fields.summary_ar'))->placeholder('-')->columnSpanFull(),
-                    TextEntry::make('description_ar')->label(__('provider.fields.description_ar'))->placeholder('-')->columnSpanFull(),
+                    // Shown as text with its line breaks, whether it was saved as HTML or as plain text (never as raw tags).
+                    TextEntry::make('description_ar')->label(__('provider.fields.description_ar'))->placeholder('-')->columnSpanFull()
+                        ->formatStateUsing(fn (?string $state) => nl2br(e(static::plainText($state))))->html(),
                 ]),
                 Tab::make(__('provider.tabs.hours'))->icon('heroicon-o-clock')->schema([
                     TextEntry::make('working_hours')->label(__('provider.tabs.hours'))->hiddenLabel()->listWithLineBreaks()

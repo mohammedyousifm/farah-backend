@@ -13,7 +13,9 @@ use App\Models\Complaint;
 use App\Models\User;
 use App\Models\WalletTransaction;
 use App\Services\WalletService;
+use App\Models\Setting;
 use Filament\Actions\Action;
+use Filament\Forms\Components\Checkbox;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -22,6 +24,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\HtmlString;
 
 /**
  * Customer wallets: every movement, read-only. Money goes in through a refund, or through
@@ -60,12 +63,29 @@ class WalletTransactionResource extends Resource
             ->label(__($complaint ? 'admin.actions.compensate' : 'admin.actions.wallet_grant'))
             ->icon('heroicon-o-wallet')->color('warning')
             ->visible(fn () => Act::can('wallet.manage'))
-            ->modalDescription(__('admin.hints.wallet_grant', ['max' => number_format((float) config('farah.wallet.max_grant'), 2)]))
+            ->modalDescription(function () use ($complaint) {
+                $text = __('admin.hints.wallet_grant', [
+                    'max' => number_format((float) config('farah.wallet.max_grant'), 2),
+                    'customer' => number_format((float) Setting::get('wallet_daily_grant_per_customer'), 2),
+                    'staff' => number_format((float) Setting::get('wallet_daily_grant_per_staff'), 2),
+                ]);
+                // A complaint compensated before, or whose order went back in full: say so before anything is typed.
+                $warning = $complaint ? app(WalletService::class)->compensationWarning($complaint()) : null;
+
+                return $warning ? new HtmlString(e($text).'<br><strong style="color:#b45309">'.e($warning).'</strong>') : $text;
+            })
             ->schema(array_values(array_filter([
+                // Customer accounts only (store owners and staff have no wallet), found by name or by the
+                // mobile number however it is typed: 05…, 5…, +966…, with spaces or Arabic digits.
                 $user ? null : Select::make('user_id')->label(__('admin.fields.customer'))->required()->searchable()
-                    ->getSearchResultsUsing(fn (string $search) => User::where('type', '!=', UserType::Admin->value)
-                        ->where(fn (Builder $q) => $q->where('name', 'like', "%{$search}%")->orWhere('phone', 'like', "%{$search}%"))
-                        ->limit(20)->get()->mapWithKeys(fn (User $u) => [$u->id => "{$u->name} · {$u->phone}"])->all())
+                    ->getSearchResultsUsing(fn (string $search) => User::where('type', UserType::Customer->value)
+                        ->where(function (Builder $q) use ($search) {
+                            $q->where('name', 'like', '%'.addcslashes($search, '%_\\').'%');
+                            if (($digits = static::phoneDigits($search)) !== '') {
+                                $q->orWhere('phone', 'like', "%{$digits}%");
+                            }
+                        })
+                        ->limit(20)->get()->mapWithKeys(fn (User $u) => [$u->id => "{$u->name} · ".Fmt::phone($u->phone)])->all())
                     ->getOptionLabelUsing(fn ($value) => User::find($value)?->name),
                 $complaint ? null : Select::make('type')->label(__('admin.fields.type'))->required()
                     ->options(collect(WalletTransactionType::grantable())->mapWithKeys(fn ($t) => [$t->value => $t->getLabel()])->all())
@@ -73,6 +93,10 @@ class WalletTransactionResource extends Resource
                 TextInput::make('amount')->label(__('admin.fields.amount'))->numeric()->required()
                     ->minValue(1)->maxValue((float) config('farah.wallet.max_grant'))->suffix(__('admin.currency')),
                 Textarea::make('note')->label(__('admin.fields.wallet_note'))->required()->maxLength(500),
+                // Shown only when this complaint was compensated before or its order was fully refunded.
+                $complaint ? Checkbox::make('acknowledged')->label(__('admin.wallet.acknowledge'))->accepted()
+                    ->validationMessages(['accepted' => __('admin.wallet.acknowledge_required')])
+                    ->visible(fn () => app(WalletService::class)->compensationWarning($complaint()) !== null) : null,
             ])))
             ->action(function (array $data) use ($user, $complaint) {
                 /** @var Complaint|null $about */
@@ -85,8 +109,40 @@ class WalletTransactionResource extends Resource
                     $data['note'],
                     auth()->user(),
                     $about,
+                    (bool) ($data['acknowledged'] ?? false),
                 ));
             });
+    }
+
+    /** Digits of a mobile number as stored after +966: "055 506 0004", "+966555060004", "٠٥٥٥٠٦٠٠٠٤" → "555060004". */
+    public static function phoneDigits(string $search): string
+    {
+        $digits = preg_replace('/\D+/', '', strtr($search, [
+            '٠' => '0', '١' => '1', '٢' => '2', '٣' => '3', '٤' => '4', '٥' => '5', '٦' => '6', '٧' => '7', '٨' => '8', '٩' => '9',
+            '۰' => '0', '۱' => '1', '۲' => '2', '۳' => '3', '۴' => '4', '۵' => '5', '۶' => '6', '۷' => '7', '۸' => '8', '۹' => '9',
+        ])) ?? '';
+
+        if (str_starts_with($digits, '00966')) {
+            $digits = substr($digits, 5);
+        } elseif (str_starts_with($digits, '966')) {
+            $digits = substr($digits, 3);
+        }
+
+        return ltrim($digits, '0');
+    }
+
+    /** "Take back": undoes an addition made by mistake with one linked negative movement (never an edit). */
+    public static function reverseAction(): Action
+    {
+        return Action::make('reverse')->label(__('admin.wallet.reverse'))->icon('heroicon-o-arrow-uturn-left')->color('danger')
+            ->visible(fn (WalletTransaction $record) => Act::can('wallet.manage')
+                && in_array($record->type, WalletTransactionType::grantable(), true)
+                && $record->amount > 0
+                && ! WalletTransaction::where('reverses_id', $record->id)->exists())
+            ->requiresConfirmation()
+            ->modalDescription(fn (WalletTransaction $record) => __('admin.wallet.reverse_hint', ['amount' => number_format($record->amount, 2), 'customer' => $record->user?->name]))
+            ->schema([Textarea::make('reason')->label(__('admin.fields.reason'))->required()->minLength(5)->maxLength(500)])
+            ->action(fn (WalletTransaction $record, array $data) => Act::run(fn () => app(WalletService::class)->reverseGrant($record, auth()->user(), $data['reason'])));
     }
 
     public static function table(Table $table): Table
@@ -110,7 +166,8 @@ class WalletTransactionResource extends Resource
             ->filters([
                 SelectFilter::make('type')->label(__('admin.fields.type'))->options(WalletTransactionType::class)->multiple(),
                 SelectFilter::make('user_id')->label(__('admin.fields.customer'))->relationship('user', 'name')->searchable(),
-            ]);
+            ])
+            ->recordActions([static::reverseAction()]);
     }
 
     public static function getPages(): array

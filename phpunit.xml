@@ -23,6 +23,8 @@
         <env name="APP_ENV" value="testing"/>
         <env name="APP_MAINTENANCE_DRIVER" value="file"/>
         <env name="API_DEDUPE_SECONDS" value="0"/>
+        <!-- Older tests check in bookings days ahead; the real window (120 min) is tested in ProviderFixesTest. -->
+        <env name="CHECKIN_EARLY_MINUTES" value="525600"/>
         <env name="BCRYPT_ROUNDS" value="4"/>
         <env name="BROADCAST_CONNECTION" value="null"/>
         <env name="CACHE_STORE" value="array"/>

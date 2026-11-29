@@ -92,6 +92,7 @@ class PhoneScanner
                 'ok' => true,
                 'message' => __('provider.checkin.success'),
                 'code' => $booking->code,
+                'booking_id' => $booking->id, // lets the screen undo a check-in made by mistake
                 'activity' => $booking->activity ? Fmt::tr($booking->activity, 'name') : $booking->name,
                 'resource' => $booking->resource ? Fmt::tr($booking->resource, 'name') : null,
                 'venue' => $booking->venue ? VenueResource::title($booking->venue) : null,

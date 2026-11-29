@@ -54,8 +54,11 @@ class DocumentResource extends Resource
     public static function getNavigationBadge(): ?string
     {
         $provider = ProviderAccess::provider();
-        // Rejected or expired documents, plus what the platform asked for and has not received.
-        $count = $provider ? $provider->documents()->whereIn('status', [DocumentStatus::Rejected, DocumentStatus::Expired])->count()
+        // Rejected or expired documents, plus what the platform asked for and has not received. A refused or
+        // expired document that already has an approved one of the same type needs nothing more (PRV1-18).
+        $approvedTypes = $provider ? $provider->documents()->where('status', DocumentStatus::Approved)->pluck('type')->map(fn ($t) => $t instanceof \BackedEnum ? $t->value : $t)->unique()->all() : [];
+        $count = $provider ? $provider->documents()->whereIn('status', [DocumentStatus::Rejected, DocumentStatus::Expired])
+            ->when($approvedTypes !== [], fn ($q) => $q->whereNotIn('type', $approvedTypes))->count()
             + $provider->documentRequests()->open()->count() : 0;
 
         return $count ? (string) $count : null;
@@ -82,6 +85,7 @@ class DocumentResource extends Resource
             FileUpload::make('file_path')->label(__('provider.fields.file'))->required()->columnSpanFull()
                 ->disk(ProviderDocument::DISK)->visibility('private')->directory(fn () => 'providers/'.$provider?->id.'/documents')
                 ->acceptedFileTypes(['application/pdf', 'image/jpeg', 'image/png'])->maxSize(10240)
+                ->validationMessages(['mimetypes' => __('store.validation.file_type', ['types' => 'PDF, JPG, PNG'])])
                 ->helperText(__('provider.documents.file_hint')),
         ]);
     }
@@ -152,6 +156,20 @@ class DocumentResource extends Resource
                     ])
                     ->schema(fn (Schema $schema) => static::form($schema))
                     ->action(fn (ProviderDocument $record, array $data) => Act::run(fn () => static::store($data, $record), __('provider.documents.uploaded'))),
+                // A document uploaded by mistake, or a refused duplicate: removed by the owner. Approved ones stay.
+                Action::make('remove')->label(__('filament-actions::delete.single.label'))->icon('heroicon-o-trash')->color('danger')
+                    ->visible(fn (ProviderDocument $r) => static::canManage() && $r->status !== DocumentStatus::Approved)
+                    ->requiresConfirmation()
+                    ->modalDescription(__('store.documents.delete_hint'))
+                    ->action(fn (ProviderDocument $record) => Act::run(function () use ($record) {
+                        abort_unless($record->provider_id === ProviderAccess::provider()?->id && $record->status !== DocumentStatus::Approved, 403);
+                        // An open request this document answered is open again.
+                        \App\Models\ProviderDocumentRequest::where('document_id', $record->id)->update(['document_id' => null, 'fulfilled_at' => null]);
+                        if ($record->file_path && ! str_starts_with($record->file_path, 'demo/')) {
+                            Storage::disk(ProviderDocument::DISK)->delete($record->file_path);
+                        }
+                        $record->delete();
+                    }, __('store.documents.deleted'))),
             ]);
     }
 

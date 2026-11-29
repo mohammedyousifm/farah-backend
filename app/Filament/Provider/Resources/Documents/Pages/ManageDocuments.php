@@ -7,6 +7,7 @@ use App\Filament\Provider\Resources\Documents\DocumentResource;
 use App\Filament\Provider\Support\ProviderAccess;
 use Filament\Actions\CreateAction;
 use Filament\Notifications\Notification;
+use App\Filament\Provider\Widgets\OnboardingWidget;
 use Filament\Resources\Pages\ManageRecords;
 use Filament\Support\Exceptions\Halt;
 
@@ -17,11 +18,16 @@ class ManageDocuments extends ManageRecords
     /** What the platform asked for (and is still waiting on), or that nothing is needed right now. */
     public function getSubheading(): ?string
     {
-        $open = ProviderAccess::provider()?->documentRequests()->open()->get() ?? collect();
+        $provider = ProviderAccess::provider();
+        $open = $provider?->documentRequests()->open()->get() ?? collect();
+        // The documents every store must upload (commercial register, licences) that are not uploaded yet or
+        // were refused: the same list the home page shows, so the two pages never contradict each other.
+        $required = $provider ? collect(OnboardingWidget::requiredDocuments($provider))->whereIn('state', ['todo', 'problem'])->pluck('label') : collect();
+        $needed = $required->merge($open->map->label())->unique()->values();
 
-        return $open->isEmpty()
+        return $needed->isEmpty()
             ? __('provider.documents.optional_hint')
-            : __('provider.documents.requested_title').': '.$open->map->label()->implode('، ');
+            : __('store.documents.required_hint', ['types' => $needed->implode('، ')]);
     }
 
     protected function getHeaderActions(): array

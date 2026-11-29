@@ -36,19 +36,62 @@ class VenueService
         });
     }
 
+    /** Identity of a store: a change to one of these on a live store is shown to the admins afterwards. */
+    public const SENSITIVE_FIELDS = ['name_ar', 'name_en', 'city_id', 'address', 'lat', 'lng'];
+
+    /** What the last update() did: "saved", "flagged" (live store, identity changed) or "resubmitted" (rejected store). */
+    public string $outcome = 'saved';
+
+    /**
+     * Owner edits. A published store is NEVER taken down by an edit: it stays live and keeps taking bookings.
+     * Ordinary fields are simply saved; a change to its identity (SENSITIVE_FIELDS) is saved too, marked on the
+     * store (edited_at / edited_fields) and reported to the admins for a look after the fact.
+     * A rejected store that is edited goes back to review, as before (it is not live anyway).
+     */
     public function update(Venue $venue, array $data, ?array $hours = null): Venue
     {
-        // Editing a live venue sends it back to review so admins see the change.
-        $needsReview = in_array($venue->status, [VenueStatus::Published, VenueStatus::Rejected], true);
+        $this->outcome = 'saved';
+        $wasPublished = $venue->status === VenueStatus::Published;
+        $resubmit = $venue->status === VenueStatus::Rejected;
 
-        DB::transaction(function () use ($venue, $data, $hours, $needsReview) {
-            $venue->update($data + ($needsReview ? ['status' => VenueStatus::PendingReview, 'submitted_at' => now()] : []));
+        $changed = DB::transaction(function () use ($venue, $data, $hours, $resubmit, $wasPublished) {
+            $venue->fill($data);
+            $changed = array_values(array_intersect(self::SENSITIVE_FIELDS, array_keys($venue->getDirty())));
+
+            if ($resubmit) {
+                $venue->fill(['status' => VenueStatus::PendingReview, 'submitted_at' => now()]);
+            } elseif ($wasPublished && $changed !== []) {
+                $venue->fill([
+                    'edited_at' => now(),
+                    'edited_fields' => array_values(array_unique(array_merge((array) $venue->edited_fields, $changed))),
+                ]);
+            }
+            $venue->save();
+
             if ($hours !== null) {
                 $this->syncHours($venue, $hours);
             }
+
+            return $changed;
         });
 
+        if ($resubmit) {
+            $this->outcome = 'resubmitted';
+        } elseif ($wasPublished && $changed !== []) {
+            $this->outcome = 'flagged';
+            AdminNotifier::send(['operations'], 'admin_venue_edited', [
+                'venue' => $venue->name_ar,
+                'fields' => collect($changed)->map(fn (string $f) => __('store.venue.fields.'.$f, [], 'ar'))->unique()->implode('، '),
+            ], ['venue_id' => $venue->id]);
+        }
+
         return $venue->fresh();
+    }
+
+    /** Admin looked at the changes an owner made to a live store: clear the "edited since approval" marker. */
+    public function acknowledgeEdits(Venue $venue): void
+    {
+        $venue->update(['edited_at' => null, 'edited_fields' => null]);
     }
 
     /**
@@ -94,6 +137,10 @@ class VenueService
         if (! $venue->hours()->where('is_closed', false)->exists()) {
             throw new BusinessException(__('api.venues.no_hours'), 'no_hours');
         }
+        // Customers find a store by distance and open its map: a store without a point cannot be reviewed.
+        if ($venue->lat === null || $venue->lng === null) {
+            throw new BusinessException(__('store.venue.no_location'), 'no_location');
+        }
 
         $venue->update(['status' => VenueStatus::PendingReview, 'submitted_at' => now()]);
 
@@ -102,6 +149,12 @@ class VenueService
 
     public function approve(Venue $venue, User $by): void
     {
+        // Customers only see stores of approved providers: publishing this one now would tell the admin and the
+        // owner "it is live" while it stays hidden. (Approving the provider publishes its waiting store itself.)
+        if (! $venue->provider?->isApproved()) {
+            throw new BusinessException(__('admin.venues.provider_not_approved'), 'provider_not_approved');
+        }
+
         // A second click (or a second admin at the same moment) must not decide or notify twice.
         if (! Once::first($venue, 'status', VenueStatus::Published)) {
             return;
@@ -113,6 +166,9 @@ class VenueService
             'reviewed_at' => now(),
             'published_at' => $venue->published_at ?? now(),
             'rejection_reason' => null,
+            'suspended_with_provider' => false,
+            'edited_at' => null,
+            'edited_fields' => null,
         ]);
 
         SystemNotification::send($venue->provider->owner, 'venue_approved', ['venue' => $venue->name_ar], ['venue_id' => $venue->id]);

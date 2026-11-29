@@ -1,0 +1,17 @@
+{
+    "Verify your email address": "تأكيد بريدك الإلكتروني في فرة",
+    "Verify Email Address": "تأكيد البريد الإلكتروني",
+    "Please click the button below to verify your email address.": "اضغط الزر أدناه لتأكيد بريدك الإلكتروني وفتح لوحة التحكم.",
+    "If you did not create an account, no further action is required.": "إذا لم تنشئ حساباً في فرة فتجاهل هذه الرسالة.",
+    "Reset your password": "إعادة تعيين كلمة المرور في فرة",
+    "Reset Password Notification": "إعادة تعيين كلمة المرور",
+    "Reset Password": "تعيين كلمة مرور جديدة",
+    "You are receiving this email because we received a password reset request for your account.": "وصلتك هذه الرسالة لأننا استلمنا طلباً لإعادة تعيين كلمة المرور لحسابك.",
+    "This password reset link will expire in :count minutes.": "تنتهي صلاحية هذا الرابط بعد :count دقيقة.",
+    "If you did not request a password reset, no further action is required.": "إذا لم تطلب إعادة تعيين كلمة المرور فتجاهل هذه الرسالة.",
+    "Hello!": "مرحباً،",
+    "Whoops!": "عذراً،",
+    "Regards,": "مع تحيات،",
+    "If you're having trouble clicking the \":actionText\" button, copy and paste the URL below\ninto your web browser:": "إذا لم يعمل الزر «:actionText» فانسخ الرابط التالي والصقه في المتصفح:",
+    "All rights reserved.": "جميع الحقوق محفوظة."
+}

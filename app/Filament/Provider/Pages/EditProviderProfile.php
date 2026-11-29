@@ -75,7 +75,8 @@ class EditProviderProfile extends EditTenantProfile
             Section::make(__('provider.profile.legal'))->columns(3)->schema([
                 Text::make(fn () => __('provider.fields.status').': '.$provider->status?->getLabel()),
                 Text::make(fn () => __('provider.fields.cr_number').': '.($provider->cr_number ?? '-')),
-                TextInput::make('vat_number')->label(__('provider.fields.vat_number'))->rule('digits:15'),
+                // Arabic digits are read as 0-9 (PRV1-06); 15 digits starting with 3.
+                SaudiInput::digits('vat_number', 15)->label(__('provider.fields.vat_number'))->rule(new \App\Rules\VatNumber),
             ]),
             Section::make(__('provider.profile.contact'))->columns(2)->schema([
                 SaudiInput::mobile()->label(__('provider.fields.phone')),

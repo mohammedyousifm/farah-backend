@@ -21,24 +21,38 @@ class EditVenue extends EditRecord
         return [ViewAction::make(), VenueResource::hoursAction(), VenueResource::submitAction(), DeleteAction::make()];
     }
 
+    /** What the save did (VenueService::$outcome), for the success message. */
+    private string $outcome = 'saved';
+
     public function getSubheading(): ?string
     {
-        return in_array($this->getRecord()->status, [VenueStatus::Published, VenueStatus::Rejected], true)
-            ? __('provider.venues.edit_goes_to_review')
-            : null;
+        return match ($this->getRecord()->status) {
+            // A live store stays live while it is edited; only identity changes are shown to the admins afterwards.
+            VenueStatus::Published => __('store.venue.edit_published_hint'),
+            VenueStatus::Rejected => __('store.venue.edit_rejected_hint'),
+            default => null,
+        };
     }
 
     protected function handleRecordUpdate(Model $record, array $data): Model
     {
         $oldCover = $record->cover_image;
+        $service = app(VenueService::class);
 
-        $venue = VenueResource::runService(fn () => app(VenueService::class)->update($record, $data));
+        $venue = VenueResource::runService(fn () => $service->update($record, $data));
+        $this->outcome = $service->outcome;
 
         if ($oldCover && $oldCover !== $venue->cover_image && ! str_starts_with($oldCover, 'demo/')) {
             Storage::disk('public')->delete($oldCover);
         }
 
         return $venue;
+    }
+
+    /** The message says what happened: saved and live, saved and shown to the admins, or sent back to review. */
+    protected function getSavedNotificationTitle(): ?string
+    {
+        return __('store.venue.saved.'.$this->outcome);
     }
 
     protected function getRedirectUrl(): string

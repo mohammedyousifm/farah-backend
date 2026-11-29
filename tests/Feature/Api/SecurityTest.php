@@ -252,9 +252,9 @@ class SecurityTest extends ApiTestCase
 
     public function test_otp_throttle_is_keyed_on_the_normalised_identifier(): void
     {
-        // Same number in three spellings from ten different IPs shares one hourly budget of 10.
+        // Same number in three spellings from different IPs shares one budget of 15 guesses per 15 minutes.
         $spellings = ['0501414141', '+966501414141', '501414141'];
-        for ($i = 0; $i < 10; $i++) {
+        for ($i = 0; $i < 15; $i++) {
             $this->withServerVariables(['REMOTE_ADDR' => "10.0.0.{$i}"])
                 ->postJson('/api/v1/auth/otp/verify', ['identifier' => $spellings[$i % 3], 'code' => '0000'])
                 ->assertStatus(422);

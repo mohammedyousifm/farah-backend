@@ -2,7 +2,7 @@
     $start = $rtl ? 'right' : 'left';
     $end = $rtl ? 'left' : 'right';
     $money = fn ($amount) => number_format((float) $amount, 2).' '.__('invoice.sar');
-    $when = fn (?string $iso) => $iso ? \Illuminate\Support\Carbon::parse($iso)->timezone(config('app.timezone'))->format('Y-m-d H:i') : '';
+    $when = fn (?string $iso) => $iso ? \Illuminate\Support\Carbon::parse($iso)->timezone(config('farah.timezone'))->format('Y-m-d H:i') : ''; // Saudi time, as in the app
     $taxed = $invoice['is_tax_invoice'];
 @endphp
 <html dir="{{ $rtl ? 'rtl' : 'ltr' }}" lang="{{ app()->getLocale() }}">
@@ -85,7 +85,7 @@
             @foreach ($invoice['lines'] as $line)
                 <tr>
                     <td>{{ $line['description'] }}</td>
-                    <td><bdo dir="ltr">{{ $when($line['starts_at']) }} – {{ $line['ends_at'] ? \Illuminate\Support\Carbon::parse($line['ends_at'])->timezone(config('app.timezone'))->format('H:i') : '' }}</bdo></td>
+                    <td><bdo dir="ltr">{{ $when($line['starts_at']) }} – {{ $line['ends_at'] ? \Illuminate\Support\Carbon::parse($line['ends_at'])->timezone(config('farah.timezone'))->format('H:i') : '' }}</bdo></td>
                     <td class="num">{{ $line['quantity'] }}</td>
                     <td class="num">{{ $money($line['unit_price']) }}</td>
                     <td class="num">{{ $money($line['total']) }}</td>
@@ -123,5 +123,9 @@
     @unless ($taxed)
         <div class="note">{{ __('invoice.not_registered') }}</div>
     @endunless
+
+    <div class="muted" style="margin-top: 18px; padding-top: 8px; border-top: 1px solid #e5e7eb; text-align: center">
+        {{ $invoice['platform']['name'] }} · {{ __('invoice.cr_number') }}: {{ $invoice['platform']['cr_number'] }} · {{ $invoice['platform']['address'] }}
+    </div>
 </body>
 </html>

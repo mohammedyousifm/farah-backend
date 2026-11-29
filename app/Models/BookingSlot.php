@@ -13,6 +13,7 @@ use Illuminate\Support\Carbon;
  * @property int $id
  * @property int $resource_id
  * @property Carbon $starts_at
+ * @property Carbon|null $ends_at
  * @property int|null $booking_id
  * @property string|null $block_reason
  * @property int|null $created_by
@@ -41,7 +42,21 @@ class BookingSlot extends Model
 
     protected function casts(): array
     {
-        return ['starts_at' => 'datetime', 'created_at' => 'datetime'];
+        return ['starts_at' => 'datetime', 'ends_at' => 'datetime', 'created_at' => 'datetime'];
+    }
+
+    protected static function booted(): void
+    {
+        // Every held slot carries its end (the booking's own slot length, or the activity's for a provider
+        // block): AvailabilityService compares real time ranges, not only equal slot starts.
+        static::creating(function (BookingSlot $slot) {
+            if ($slot->ends_at === null && $slot->starts_at !== null) {
+                $minutes = $slot->booking_id
+                    ? Booking::whereKey($slot->booking_id)->value('slot_minutes')
+                    : Activity::whereKey(Resource::whereKey($slot->resource_id)->value('activity_id'))->value('slot_minutes');
+                $slot->ends_at = $slot->starts_at->copy()->addMinutes((int) ($minutes ?: 60));
+            }
+        });
     }
 
     public function resource(): BelongsTo

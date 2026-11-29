@@ -54,7 +54,7 @@ class ProviderPanelProvider extends PanelProvider
             // Same answer for every address, registered or not (AUTH-ADMIN-005); new passwords not echoed back.
             ->passwordReset(RequestPasswordReset::class, ResetPassword::class)
             // A new provider confirms the e-mail address before the dashboard opens (link sent through the queue).
-            ->emailVerification()
+            ->emailVerification(\App\Filament\Provider\Pages\Auth\EmailVerificationPrompt::class) // + correct a mistyped address, sign out (PRV1-23)
             // "My account" in the user menu: the signed-in person's own name, email and password.
             ->profile(EditProfile::class, isSimple: false)
             // Two-step login: each person switches on a code by SMS, by e-mail, or both, from "My account".

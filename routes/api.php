@@ -31,8 +31,8 @@ Route::post('v1/payments/webhook', PaymentWebhookController::class)->name('api.v
 Route::prefix('v1')->name('api.v1.')->middleware('throttle:api')->group(function () {
 
     // ---------------------------------------------------------------- Auth
-    Route::post('auth/otp/request', [AuthController::class, 'requestOtp'])->middleware('throttle:otp')->name('auth.otp.request');
-    Route::post('auth/otp/verify', [AuthController::class, 'verifyOtp'])->middleware('throttle:otp')->name('auth.otp.verify');
+    Route::post('auth/otp/request', [AuthController::class, 'requestOtp'])->middleware('throttle:otp-request')->name('auth.otp.request');
+    Route::post('auth/otp/verify', [AuthController::class, 'verifyOtp'])->middleware('throttle:otp-verify')->name('auth.otp.verify');
 
     // ------------------------------------------------ Catalog (optional auth)
     Route::get('app/config', [CatalogController::class, 'config'])->name('app.config');

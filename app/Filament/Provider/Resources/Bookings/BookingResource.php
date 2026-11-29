@@ -68,7 +68,8 @@ class BookingResource extends Resource
 
     public static function getGlobalSearchResultUrl(Model $record): ?string
     {
-        return static::getUrl('index', ['tableSearch' => $record->code]);
+        // "search" is the query-string key the bookings table reads: the list opens on this booking only.
+        return static::getUrl('index', ['search' => $record->code]);
     }
 
     public static function canCheckIn(): bool
@@ -88,7 +89,9 @@ class BookingResource extends Resource
     public static function checkInAction(): Action
     {
         return Action::make('check_in')->label(__('provider.bookings.check_in'))->icon('heroicon-o-check-badge')->color('success')
-            ->visible(fn (Booking $record) => static::canCheckIn() && $record->status === BookingStatus::Confirmed && $record->ends_at->isFuture())
+            // Only while the check-in window is open (shortly before the start until the end): a booking for
+            // another day has no button, and the service refuses it too.
+            ->visible(fn (Booking $record) => static::canCheckIn() && $record->status === BookingStatus::Confirmed && CheckInService::isOpen($record))
             ->requiresConfirmation()
             ->modalDescription(fn (Booking $record) => __('provider.bookings.check_in_hint', [
                 'customer' => $record->order?->customerDisplayName() ?? '-', 'time' => static::window($record),
@@ -96,6 +99,21 @@ class BookingResource extends Resource
             ->action(fn (Booking $record) => Act::run(
                 fn () => app(CheckInService::class)->checkIn(ProviderAccess::provider(), $record->code, null, auth()->user()),
                 __('provider.checkin.success'),
+            ));
+    }
+
+    /** A check-in made by mistake can be taken back for a short while (CheckInService::undoMinutes). */
+    public static function undoCheckInAction(): Action
+    {
+        return Action::make('undo_check_in')->label(__('store.checkin.undo'))->icon('heroicon-o-arrow-uturn-left')->color('gray')
+            ->visible(fn (Booking $record) => static::canCheckIn() && CheckInService::canUndo($record))
+            ->requiresConfirmation()
+            ->modalDescription(fn (Booking $record) => __('store.checkin.undo_hint', [
+                'customer' => $record->order?->customerDisplayName() ?? '-', 'time' => static::window($record),
+            ]))
+            ->action(fn (Booking $record) => Act::run(
+                fn () => app(CheckInService::class)->undo(ProviderAccess::provider(), $record, auth()->user()),
+                __('store.checkin.undone'),
             ));
     }
 
@@ -140,10 +158,10 @@ class BookingResource extends Resource
                     ->state(fn (Booking $r) => $r->order?->customerDisplayName())
                     ->description(fn (Booking $r) => Fmt::phone($r->order?->user?->phone ?? $r->order?->customer_phone))
                     ->searchable(query: fn (Builder $query, string $search) => $query->whereHas('order', fn ($o) => $o
-                        ->where('customer_name', 'like', Like::contains($search))
-                        ->orWhere('customer_phone', 'like', Like::contains($search))
-                        ->orWhere('number', 'like', Like::contains($search))
-                        ->orWhereHas('user', fn ($u) => $u->where('name', 'like', Like::contains($search))->orWhere('phone', 'like', Like::contains($search))))),
+                        ->where('customer_name', 'like', Like::contains(Like::typed($search)))
+                        ->orWhere('customer_phone', 'like', Like::contains(Like::typed($search)))
+                        ->orWhere('number', 'like', Like::contains(Like::typed($search)))
+                        ->orWhereHas('user', fn ($u) => $u->where('name', 'like', Like::contains(Like::typed($search)))->orWhere('phone', 'like', Like::contains(Like::typed($search)))))),
                 TextColumn::make('starts_at')->label(__('provider.fields.time'))->sortable()
                     ->formatStateUsing(fn (Booking $record) => static::window($record))
                     ->description(fn (Booking $r) => __('provider.bookings.slots_line', ['slots' => $r->slots, 'minutes' => $r->slot_minutes])),
@@ -172,7 +190,7 @@ class BookingResource extends Resource
                     ->options(fn () => ProviderAccess::provider()?->venues()->orderBy('name_ar')->pluck('name_ar', 'id') ?? []),
             ])
             ->filtersFormColumns(3)
-            ->recordActions([static::checkInAction(), ViewAction::make()]);
+            ->recordActions([static::checkInAction(), static::undoCheckInAction(), ViewAction::make()]);
     }
 
     public static function getPages(): array

@@ -122,7 +122,10 @@ class ComplaintResource extends Resource
                 TextColumn::make('number')->label(__('admin.fields.number'))->searchable()->weight('bold'),
                 TextColumn::make('subject')->label(__('admin.fields.subject'))->searchable()->limit(40)
                     ->description(fn (Complaint $r) => __("admin.complaint_types.{$r->type}")),
-                TextColumn::make('user.name')->label(__('admin.fields.customer'))->placeholder('-')->searchable(),
+                TextColumn::make('user.name')->label(__('admin.fields.customer'))->placeholder('-')
+                    // By the customer's name or mobile (05…, ٠٥…, +966…).
+                    ->searchable(query: fn ($query, string $search) => $query->whereHas('user', fn ($u) => $u
+                        ->where('name', 'like', \App\Support\Like::contains($search))->orWhere('phone', 'like', \App\Support\PhoneSearch::pattern($search)))),
                 TextColumn::make('provider.name_ar')->formatStateUsing(Fmt::localized('provider.name'))->label(__('admin.fields.provider'))->placeholder('-')->limit(25)->toggleable(),
                 TextColumn::make('priority')->label(__('admin.fields.priority'))->badge()
                     ->formatStateUsing(fn ($state) => __("admin.priorities.{$state}"))

@@ -15,16 +15,20 @@ use App\Services\KpiService;
 use App\Services\RefundService;
 use Filament\Actions\Action;
 use Filament\Actions\ViewAction;
+use Filament\Forms\Components\Radio;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Infolists\Components\TextEntry;
+use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\HtmlString;
 
 /** Work-queue: customer refund requests waiting for approval. */
 class RefundResource extends Resource
@@ -76,15 +80,53 @@ class RefundResource extends Resource
     {
         return Action::make('approve')->label(__('admin.actions.approve'))->icon('heroicon-o-check-circle')->color('success')
             ->visible(fn (Refund $record) => static::canManage() && $record->status === RefundStatus::Requested)
-            ->modalDescription(fn (Refund $record) => __('admin.refunds.approve_hint', ['max' => number_format($record->order->refundableAmount(), 2)]))
-            ->fillForm(fn (Refund $record) => ['amount' => $record->amount])
+            // A request handled meanwhile in another tab: say so and refresh instead of opening a dead form.
+            ->mountUsing(function (Action $action, Refund $record, $livewire, ?Schema $schema = null) {
+                if ($record->refresh()->status !== RefundStatus::Requested) {
+                    Notification::make()->warning()->title(__('admin.refunds.already_handled'))->send();
+                    $livewire->dispatch('$refresh');
+                    $action->cancel();
+                }
+                $schema?->fill(['amount' => $record->amount, 'keep_bookings' => 1]);
+            })
+            ->modalDescription(function (Refund $record) {
+                $text = __('admin.refunds.approve_details', [
+                    'asked' => number_format((float) ($record->requested_amount ?? $record->amount), 2),
+                    'scope' => __($record->items ? 'admin.refunds.scope_bookings' : 'admin.refunds.scope_order'),
+                    'max' => number_format(static::approvalCap($record), 2),
+                ]).' '.__('admin.refunds.adjust_note');
+                $checkedIn = $record->order->bookings
+                    ->when($record->items, fn ($b) => $b->whereIn('id', array_column($record->items, 'booking_id')))
+                    ->contains(fn ($b) => $b->checked_in_at !== null);
+
+                return $checkedIn ? new HtmlString(e($text).'<br><strong style="color:#b45309">'.e(__('admin.refunds.checked_in_note')).'</strong>') : $text;
+            })
             ->schema(fn (Refund $record) => [
-                TextInput::make('amount')->label(__('admin.fields.amount'))->numeric()->required()
-                    ->minValue(0.01)->maxValue($record->order->refundableAmount())->suffix(__('admin.currency')),
-                Textarea::make('notes')->label(__('admin.fields.admin_notes'))->maxLength(1000),
+                // The ceiling is what this request is about (its bookings), never the whole order.
+                TextInput::make('amount')->label(__('admin.fields.amount'))->numeric()->required()->live(onBlur: true)
+                    ->minValue(0.01)->maxValue(static::approvalCap($record))->suffix(__('admin.currency')),
+                // Less than the customer asked for: an explicit choice about the booking, and a written reason.
+                Radio::make('keep_bookings')->label(__('admin.refunds.bookings_fate'))
+                    ->options([1 => __('admin.refunds.keep_bookings'), 0 => __('admin.refunds.cancel_bookings')])
+                    ->default(1)->required()
+                    ->helperText(__('admin.refunds.reduce_warning'))
+                    ->visible(fn (Get $get) => static::isReduced($record, $get('amount'))),
+                Textarea::make('notes')->label(__('admin.fields.admin_notes'))->maxLength(1000)
+                    ->required(fn (Get $get) => static::isReduced($record, $get('amount')))
+                    ->validationMessages(['required' => __('api.refunds.reduction_needs_reason')]),
             ])
             ->action(fn (Refund $record, array $data) => Act::run(fn () => app(RefundService::class)
-                ->approve($record, auth()->user(), (float) $data['amount'], $data['notes'] ?? null)));
+                ->approve($record, auth()->user(), (float) $data['amount'], $data['notes'] ?? null, (bool) ($data['keep_bookings'] ?? true))));
+    }
+
+    private static function approvalCap(Refund $record): float
+    {
+        return app(RefundService::class)->approvalCap($record->order, $record);
+    }
+
+    private static function isReduced(Refund $record, mixed $amount): bool
+    {
+        return is_numeric($amount) && (float) $amount < (float) ($record->requested_amount ?? $record->amount) - 0.001;
     }
 
     public static function rejectAction(): Action
@@ -106,7 +148,10 @@ class RefundResource extends Resource
                 TextEntry::make('number')->label(__('admin.fields.number'))->weight('bold')->copyable(),
                 TextEntry::make('status')->label(__('admin.fields.status'))->badge(),
                 TextEntry::make('type')->label(__('admin.fields.type'))->formatStateUsing(fn ($state) => __("admin.refunds.types.{$state}")),
-                TextEntry::make('amount')->label(__('admin.fields.amount'))->formatStateUsing(fn ($state) => Fmt::sar($state))->weight('bold'),
+                TextEntry::make('amount')->label(__('admin.fields.amount'))->formatStateUsing(fn ($state) => Fmt::sar($state))->weight('bold')
+                    ->helperText(fn (Refund $r) => $r->keep_bookings ? __('admin.refunds.kept_bookings') : null),
+                TextEntry::make('requested_amount')->label(__('admin.refunds.requested_amount'))->formatStateUsing(fn ($state) => Fmt::sar($state))
+                    ->visible(fn (Refund $r) => $r->requested_amount !== null && abs($r->requested_amount - $r->amount) > 0.001),
                 TextEntry::make('order.number')->label(__('admin.fields.order'))
                     ->url(fn (Refund $r) => OrderResource::getUrl('view', ['record' => $r->order_id])),
                 TextEntry::make('order.total')->label(__('admin.fields.order_total'))->formatStateUsing(fn ($state) => Fmt::sar($state)),

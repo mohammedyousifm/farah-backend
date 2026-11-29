@@ -202,6 +202,24 @@ class Order extends Model
         return $this->hasMany(Refund::class);
     }
 
+    /** Refund requests still under review (or approved and being paid out). */
+    public function pendingRefunds(): HasMany
+    {
+        return $this->hasMany(Refund::class)->whereIn('status', ['requested', 'approved']);
+    }
+
+    /** Commission the platform keeps after the refunds made so far. */
+    public function commissionAfterRefunds(): float
+    {
+        return round($this->commission_amount - (float) $this->refunds->where('status.value', 'processed')->sum('commission_reversed'), 2);
+    }
+
+    /** What the provider keeps after the refunds made so far (an online order's refunds come out of its share). */
+    public function providerNetAfterRefunds(): float
+    {
+        return round($this->provider_net - (float) $this->refunds->where('status.value', 'processed')->sum('provider_debit'), 2);
+    }
+
     public function disputes(): HasMany
     {
         return $this->hasMany(Dispute::class);

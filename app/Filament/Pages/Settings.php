@@ -3,6 +3,7 @@
 namespace App\Filament\Pages;
 
 use App\Filament\NavGroup;
+use App\Models\AuditLog;
 use App\Models\Setting;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Select;
@@ -38,6 +39,11 @@ class Settings extends Page
         'settlement_hold_days' => ['finance', 'int'],
         'settlement_cycle' => ['finance', 'string'],
         'settlement_min_amount' => ['finance', 'float'],
+        'settlement_two_person' => ['finance', 'bool'],
+        'wallet_daily_grant_per_customer' => ['finance', 'float'],
+        'wallet_daily_grant_per_staff' => ['finance', 'float'],
+        'ledger_adjustment_max' => ['finance', 'float'],
+        'max_pending_orders_per_customer' => ['orders', 'int'],
         'order_payment_timeout_minutes' => ['orders', 'int'],
         'max_bookings_per_order' => ['orders', 'int'],
         'document_expiry_warning_days' => ['providers', 'int'],
@@ -97,10 +103,20 @@ class Settings extends Page
                         ->options(collect(['weekly', 'biweekly', 'monthly'])->mapWithKeys(fn ($c) => [$c => __("admin.settings.cycles.{$c}")])),
                     TextInput::make('settlement_min_amount')->label($label('settlement_min_amount'))->numeric()->minValue(0)
                         ->suffix(__('admin.currency'))->required(),
+                    TextInput::make('wallet_daily_grant_per_customer')->label($label('wallet_daily_grant_per_customer'))->numeric()->minValue(0)->maxValue(100000)
+                        ->suffix(__('admin.currency'))->required(),
+                    TextInput::make('wallet_daily_grant_per_staff')->label($label('wallet_daily_grant_per_staff'))->numeric()->minValue(0)->maxValue(1000000)
+                        ->suffix(__('admin.currency'))->required(),
+                    TextInput::make('ledger_adjustment_max')->label($label('ledger_adjustment_max'))->numeric()->minValue(1)->maxValue(1000000)
+                        ->suffix(__('admin.currency'))->required(),
+                    Toggle::make('settlement_two_person')->label($label('settlement_two_person'))->inline(false)
+                        ->helperText(__('admin.settings.hints.settlement_two_person')),
                 ]),
                 Section::make(__('admin.settings.groups.orders'))->icon('heroicon-o-shopping-bag')->columns(2)->schema([
                     TextInput::make('order_payment_timeout_minutes')->label($label('order_payment_timeout_minutes'))->integer()->minValue(1)->maxValue(1440)->required(),
                     TextInput::make('max_bookings_per_order')->label($label('max_bookings_per_order'))->integer()->minValue(1)->maxValue(100)->required(),
+                    TextInput::make('max_pending_orders_per_customer')->label($label('max_pending_orders_per_customer'))->integer()->minValue(0)->maxValue(50)->required()
+                        ->helperText(__('admin.settings.hints.max_pending_orders_per_customer')),
                 ]),
                 Section::make(__('admin.settings.groups.providers'))->icon('heroicon-o-building-storefront')->columns(2)->schema([
                     TextInput::make('document_expiry_warning_days')->label($label('document_expiry_warning_days'))->integer()->minValue(1)->maxValue(365)->required(),                ]),
@@ -137,6 +153,7 @@ class Settings extends Page
         abort_unless(static::canManage(), 403);
 
         $state = $this->form->getState();
+        $old = $new = [];
 
         foreach (self::FIELDS as $key => [$group, $cast]) {
             $value = $state[$key] ?? null;
@@ -146,7 +163,17 @@ class Settings extends Page
                 'bool' => (bool) $value,
                 default => $value === null ? null : (string) $value,
             };
+            $before = Setting::get($key);
+            if ($before != $value) {
+                $old[$key] = $before;
+                $new[$key] = $value;
+            }
             Setting::put($key, $value, $group);
+        }
+
+        // Who changed which setting (maintenance mode, VAT, payment timeout...), with the value before and after.
+        if ($new !== []) {
+            AuditLog::record('settings.updated', null, $old, $new);
         }
 
         Notification::make()->success()->title(__('admin.settings.saved'))->send();

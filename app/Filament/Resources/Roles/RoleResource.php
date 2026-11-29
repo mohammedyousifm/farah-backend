@@ -66,6 +66,16 @@ class RoleResource extends Resource
         return parent::getEloquentQuery()->where('guard_name', 'web');
     }
 
+    /** A role that allows nothing only locks its holder out: one permission at least (checked on the server). */
+    public static function assertHasPermissions(array $permissions, \Filament\Resources\Pages\Page $page): void
+    {
+        if ($permissions === []) {
+            \Filament\Notifications\Notification::make()->danger()->title(__('admin.roles_form.no_permissions'))->send();
+
+            throw new \Filament\Support\Exceptions\Halt;
+        }
+    }
+
     public static function permissionField(string $module): string
     {
         return 'perm_'.$module;

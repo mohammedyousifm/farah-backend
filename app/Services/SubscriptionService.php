@@ -13,6 +13,7 @@ use App\Models\Plan;
 use App\Models\PlanItem;
 use App\Models\Provider;
 use App\Models\ProviderSubscription;
+use App\Models\Setting;
 use App\Models\SubscriptionFeature;
 use App\Models\User;
 use App\Notifications\SystemNotification;
@@ -20,6 +21,7 @@ use App\Services\Integrations\Contracts\PaymentGateway;
 use App\Services\Integrations\IntegrationLogger;
 use App\Support\AdminNotifier;
 use App\Support\Once;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -45,6 +47,13 @@ class SubscriptionService
         }
         if ($provider->subscriptions()->where('status', SubscriptionStatus::Pending)->exists()) {
             throw new BusinessException(__('api.plans.already_pending'), 'subscription_pending');
+        }
+        // One plan may wait behind the running one, not a pile of them.
+        if ($queued = $this->queued($provider)->first()) {
+            throw new BusinessException(__('api.plans.already_queued', [
+                'plan' => $queued->plan->name_ar,
+                'date' => $queued->starts_at->timezone(config('farah.timezone'))->format('Y-m-d'),
+            ]), 'subscription_queued');
         }
 
         $subscription = $provider->subscriptions()->create([
@@ -80,38 +89,68 @@ class SubscriptionService
      * the request (set by the server from the plan, never sent by the browser). Activation happens only when
      * the gateway's signed webhook says "paid" (PaymentService::markPaid → activateFromPayment); a failed,
      * cancelled or abandoned checkout changes nothing.
+     *
+     * One payable checkout per request at a time: pressing "pay" again gives back the page that is still open,
+     * and a page that can no longer be used is closed before a new one is made (a plan is never paid twice).
      */
     public function checkout(ProviderSubscription $subscription, User $by, ?string $returnUrl = null): Payment
     {
         if (! $subscription->provider->isApproved()) {
             throw new BusinessException(__('api.plans.pay_after_approval'), 'provider_not_approved');
         }
-        if ($subscription->status !== SubscriptionStatus::Pending || $subscription->price <= 0) {
-            throw new BusinessException(__('api.plans.not_payable'), 'subscription_not_payable');
-        }
 
-        $payment = Payment::create([
-            'reference' => (string) Str::uuid(),
-            'user_id' => $by->id,
-            'amount' => round((float) $subscription->price, 2),
-            'currency' => config('farah.currency'),
-            'gateway' => config('farah.integrations.payment.driver'),
-            'status' => PaymentStatus::Initiated,
-            'payload' => ['subscription_id' => $subscription->id, 'return_url' => $returnUrl],
-        ]);
+        return DB::transaction(function () use ($subscription, $by, $returnUrl) {
+            $subscription = ProviderSubscription::whereKey($subscription->id)->lockForUpdate()->firstOrFail();
 
-        $checkout = IntegrationLogger::call('payment', 'create_checkout', ['reference' => $payment->reference, 'amount' => $payment->amount],
-            fn () => app(PaymentGateway::class)->createCheckout($payment, ['subscription' => $subscription->id, 'return_url' => $returnUrl]));
+            if ($subscription->status !== SubscriptionStatus::Pending || $subscription->price <= 0) {
+                throw new BusinessException(__('api.plans.not_payable'), 'subscription_not_payable');
+            }
 
-        $payment->update(['gateway_payment_id' => $checkout['id'], 'checkout_url' => $checkout['checkout_url']]);
+            $amount = round((float) $subscription->price, 2);
+            $open = $this->openCheckouts($subscription);
+            $reusable = $open->first(fn (Payment $p) => $p->checkout_url
+                && abs($p->amount - $amount) < 0.001
+                && $p->created_at->gt(now()->subMinutes((int) Setting::get('order_payment_timeout_minutes'))));
 
-        return $payment;
+            app(PaymentService::class)->void($open->reject(fn (Payment $p) => $reusable && $p->is($reusable)), PaymentService::VOID_SUPERSEDED);
+
+            if ($reusable) {
+                return $reusable;
+            }
+
+            $payment = Payment::create([
+                'reference' => (string) Str::uuid(),
+                'user_id' => $by->id,
+                'amount' => $amount,
+                'currency' => config('farah.currency'),
+                'gateway' => config('farah.integrations.payment.driver'),
+                'status' => PaymentStatus::Initiated,
+                'payload' => ['subscription_id' => $subscription->id, 'return_url' => $returnUrl],
+            ]);
+
+            $checkout = IntegrationLogger::call('payment', 'create_checkout', ['reference' => $payment->reference, 'amount' => $payment->amount],
+                fn () => app(PaymentGateway::class)->createCheckout($payment, ['subscription' => $subscription->id, 'return_url' => $returnUrl]));
+
+            $payment->update(['gateway_payment_id' => $checkout['id'], 'checkout_url' => $checkout['checkout_url']]);
+
+            return $payment;
+        });
+    }
+
+    /** Checkout pages still waiting for this plan request. */
+    private function openCheckouts(ProviderSubscription $subscription)
+    {
+        return Payment::where('status', PaymentStatus::Initiated)
+            ->where('payload->subscription_id', $subscription->id)
+            ->lockForUpdate()
+            ->get();
     }
 
     /**
      * The gateway confirmed a plan payment. Starts the plan with the payment reference on it. If the request is
-     * no longer waiting (withdrawn, rejected, the store suspended meanwhile) the money is not kept silently:
-     * the finance team is told to refund it.
+     * no longer waiting (already paid through another page, withdrawn, rejected, the store suspended meanwhile)
+     * the money is never kept: it goes straight back through the gateway and both the provider and the finance
+     * team are told. Only when the gateway refuses the return is finance asked to refund it by hand.
      */
     public function activateFromPayment(Payment $payment): void
     {
@@ -123,17 +162,58 @@ class SubscriptionService
             }
             $this->activate($subscription, null, $payment->reference);
         } catch (BusinessException $e) {
-            AdminNotifier::send(['finance'], 'subscription_payment_unmatched', [
+            $returned = $this->returnPayment($payment);
+
+            AdminNotifier::send(['finance'], $returned ? 'subscription_payment_returned' : 'subscription_payment_unmatched', [
                 'reference' => $payment->reference,
-                'amount' => $payment->amount,
+                'amount' => number_format((float) $payment->amount, 2),
             ], ['payment_reference' => $payment->reference, 'subscription_id' => $subscription?->id]);
+
+            if ($returned && $payment->user) {
+                SystemNotification::send($payment->user, 'plan_payment_returned', ['amount' => number_format((float) $payment->amount, 2)], ['subscription_id' => $subscription?->id]);
+            }
         }
     }
 
+    /** Gives a captured plan payment back in full, once. False when the gateway did not accept the return. */
+    private function returnPayment(Payment $payment): bool
+    {
+        return DB::transaction(function () use ($payment) {
+            $locked = Payment::whereKey($payment->id)->lockForUpdate()->firstOrFail();
+
+            if ($locked->status === PaymentStatus::Refunded) {
+                return true;
+            }
+            if ($locked->status !== PaymentStatus::Paid) {
+                return false;
+            }
+
+            try {
+                $result = IntegrationLogger::call('payment', 'refund', ['reference' => $locked->reference, 'amount' => $locked->amount],
+                    fn () => app(PaymentGateway::class)->refund($locked, $locked->amount, 'plan request no longer waiting for payment'));
+            } catch (\Throwable) {
+                $result = null;
+            }
+
+            if (($result['status'] ?? null) !== 'succeeded') {
+                return false;
+            }
+
+            $locked->update([
+                'status' => PaymentStatus::Refunded,
+                'refunded_amount' => $locked->amount,
+                'payload' => ($locked->payload ?? []) + ['returned' => ['gateway_refund_id' => $result['id'] ?? null, 'at' => now()->toIso8601String()]],
+            ]);
+
+            return true;
+        });
+    }
+
     /**
-     * Starts the subscription. Moving to another plan (an upgrade) closes the running one and starts now;
-     * renewing the plan that is running starts the day it ends, so no paid day is lost. $by is null when
-     * the gateway's confirmation started it.
+     * Starts the subscription. A paid day is never lost: while another paid plan is running (the same plan or
+     * a different one) the new subscription is queued and starts the moment the last one ends; otherwise it
+     * starts now. An admin who wants the new plan at once stops the running one first. $by is null when the
+     * gateway's confirmation started it.
      */
     public function activate(ProviderSubscription $subscription, ?User $by, ?string $paymentReference = null): void
     {
@@ -146,19 +226,16 @@ class SubscriptionService
         }
 
         DB::transaction(function () use ($subscription, $by, $paymentReference) {
-            $running = ProviderSubscription::where('provider_id', $subscription->provider_id)
+            // The provider row is locked so two activations at the same moment queue one after the other.
+            Provider::withTrashed()->whereKey($subscription->provider_id)->lockForUpdate()->first();
+
+            $lastEnd = ProviderSubscription::where('provider_id', $subscription->provider_id)
                 ->where('status', SubscriptionStatus::Active)
                 ->where('ends_at', '>', now())
                 ->whereKeyNot($subscription->id)
-                ->get();
-            $renewing = $running->firstWhere('plan_id', $subscription->plan_id);
+                ->max('ends_at');
 
-            if ($renewing) {
-                $starts = $renewing->ends_at->copy();
-            } else {
-                $running->each(fn (ProviderSubscription $old) => $this->close($old));
-                $starts = now();
-            }
+            $starts = $lastEnd ? Carbon::parse($lastEnd) : now();
             $ends = $starts->copy()->addDays($subscription->duration_days);
 
             $subscription->update([
@@ -181,7 +258,23 @@ class SubscriptionService
                     'ends_at' => $featureEnds->min($ends),
                 ]);
             }
+
+            // Any checkout page still open for this request can no longer take money.
+            app(PaymentService::class)->void($this->openCheckouts($subscription), PaymentService::VOID_ALREADY_PAID);
         });
+
+        $subscription->refresh();
+        $tz = config('farah.timezone');
+
+        if ($subscription->starts_at->isFuture()) {
+            SystemNotification::send($subscription->provider->owner, 'subscription_queued', [
+                'plan' => $subscription->plan->name_ar,
+                'from' => $subscription->starts_at->timezone($tz)->format('Y-m-d'),
+                'date' => $subscription->ends_at->timezone($tz)->format('Y-m-d'),
+            ], ['subscription_id' => $subscription->id]);
+
+            return;
+        }
 
         SystemNotification::send($subscription->provider->owner, 'subscription_activated', [
             'plan' => $subscription->plan->name_ar,
@@ -196,11 +289,16 @@ class SubscriptionService
         }
 
         $subscription->update(['status' => SubscriptionStatus::Rejected, 'note' => $reason, 'decided_by' => $by->id, 'decided_at' => now()]);
+        DB::transaction(fn () => app(PaymentService::class)->void($this->openCheckouts($subscription), PaymentService::VOID_SUPERSEDED));
         SystemNotification::send($subscription->provider->owner, 'subscription_rejected', ['plan' => $subscription->plan->name_ar, 'reason' => $reason], ['subscription_id' => $subscription->id]);
     }
 
-    /** The provider withdraws its own request, or an admin stops a request or a running subscription. */
-    public function cancel(ProviderSubscription $subscription, ?User $by = null, ?string $reason = null): void
+    /**
+     * The provider withdraws its own request, or an admin stops a request, a running subscription or one that
+     * is queued to start later. With $withQueued the subscriptions waiting behind it are stopped too, so a
+     * stopped plan does not come back by itself next month.
+     */
+    public function cancel(ProviderSubscription $subscription, ?User $by = null, ?string $reason = null, bool $withQueued = false): void
     {
         if (! in_array($subscription->status, [SubscriptionStatus::Pending, SubscriptionStatus::Active], true)
             || ! Once::first($subscription, 'status', SubscriptionStatus::Cancelled)) {
@@ -208,7 +306,15 @@ class SubscriptionService
         }
 
         $wasActive = $subscription->status === SubscriptionStatus::Active;
-        DB::transaction(fn () => $this->close($subscription, $reason, $by));
+        DB::transaction(function () use ($subscription, $reason, $by, $withQueued, $wasActive) {
+            if ($wasActive && $withQueued) {
+                $this->queued($subscription->provider)->whereKeyNot($subscription->id)->get()
+                    ->each(fn (ProviderSubscription $later) => $this->close($later, $reason, $by));
+            }
+            $this->close($subscription, $reason, $by);
+            // A request that is withdrawn must not stay payable through a checkout page opened earlier.
+            app(PaymentService::class)->void($this->openCheckouts($subscription), PaymentService::VOID_SUPERSEDED);
+        });
 
         if ($wasActive && $by?->type === UserType::Admin) {
             SystemNotification::send($subscription->provider->owner, 'subscription_cancelled', ['plan' => $subscription->plan->name_ar, 'reason' => $reason ?? '-'], ['subscription_id' => $subscription->id]);
@@ -250,6 +356,54 @@ class SubscriptionService
             });
 
         return $count;
+    }
+
+    /**
+     * Daily: tells each owner, once, that the paid plan has ended and the store is back on the free plan.
+     * Skipped when another paid plan took over (a renewal that was queued). Only plans that ended in the
+     * last week are announced, so nothing old is dug up.
+     */
+    public function notifyEnded(): int
+    {
+        $count = 0;
+
+        ProviderSubscription::query()
+            ->where('status', SubscriptionStatus::Active)
+            ->whereNull('ended_notified_at')
+            ->whereBetween('ends_at', [now()->subDays(7), now()])
+            ->with(['plan', 'provider.owner'])
+            ->get()
+            ->each(function (ProviderSubscription $subscription) use (&$count) {
+                if (ProviderSubscription::whereKey($subscription->id)->whereNull('ended_notified_at')->update(['ended_notified_at' => now()]) === 0) {
+                    return;
+                }
+                if (! $subscription->provider || $this->current($subscription->provider) || ! ($owner = $subscription->provider->owner)) {
+                    return;
+                }
+
+                SystemNotification::send($owner, 'subscription_ended', ['plan' => $subscription->plan->name_ar], ['subscription_id' => $subscription->id]);
+                $count++;
+            });
+
+        return $count;
+    }
+
+    /** Paid subscriptions already activated that start later (they wait for the running one to end). */
+    public function queued(Provider $provider)
+    {
+        return $provider->subscriptions()
+            ->where('status', SubscriptionStatus::Active)
+            ->where('starts_at', '>', now())
+            ->with('plan')
+            ->orderBy('starts_at');
+    }
+
+    /** When a plan activated now would start: the end of the last paid period still ahead, or null for "now". */
+    public function nextStart(Provider $provider): ?Carbon
+    {
+        $end = $provider->subscriptions()->where('status', SubscriptionStatus::Active)->where('ends_at', '>', now())->max('ends_at');
+
+        return $end ? Carbon::parse($end) : null;
     }
 
     /** The running subscription (active and inside its dates), if any. */
@@ -316,9 +470,12 @@ class SubscriptionService
     /** Cancelled: its features stop now (they keep their history for reports). */
     private function close(ProviderSubscription $subscription, ?string $reason = null, ?User $by = null): void
     {
+        // A subscription stopped before it began keeps start = end = now, so it never reads as a period used.
+        $subscription->features()->where('starts_at', '>', now())->update(['starts_at' => now()]);
         $subscription->features()->where('ends_at', '>', now())->update(['ends_at' => now()]);
         $subscription->update(array_filter([
             'status' => SubscriptionStatus::Cancelled,
+            'starts_at' => $subscription->starts_at?->gt(now()) ? now() : $subscription->starts_at,
             'ends_at' => $subscription->ends_at?->gt(now()) ? now() : $subscription->ends_at,
             'note' => $reason,
             'decided_by' => $by?->id,

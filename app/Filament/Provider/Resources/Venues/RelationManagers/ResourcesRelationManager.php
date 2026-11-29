@@ -2,6 +2,7 @@
 
 namespace App\Filament\Provider\Resources\Venues\RelationManagers;
 
+use App\Enums\BookingStatus;
 use App\Filament\Provider\Concerns\ProviderRelationManager;
 use App\Filament\Provider\Resources\Venues\VenueResource;
 use App\Filament\Support\Fmt;
@@ -16,6 +17,8 @@ use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Resources\RelationManagers\RelationManager;
+use Filament\Schemas\Components\Text;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Filament\Support\Exceptions\Halt;
 use Filament\Tables\Columns\IconColumn;
@@ -50,6 +53,23 @@ class ResourcesRelationManager extends RelationManager
         return ! in_array($this->getOwnerRecord()->status, VenueResource::LOCKED, true);
     }
 
+    protected static function getModelLabel(): ?string
+    {
+        return __('store.labels.resource');
+    }
+
+    protected static function getPluralModelLabel(): ?string
+    {
+        return __('store.labels.resources');
+    }
+
+    /** Paid or held bookings on the resource that have not ended yet. */
+    private static function upcomingBookings(?Resource $resource): int
+    {
+        return $resource ? $resource->bookings()->whereIn('status', [BookingStatus::Pending, BookingStatus::Confirmed])
+            ->where('ends_at', '>', now())->count() : 0;
+    }
+
     /** @return array<int, string> the venue's activities */
     private function activityOptions(): array
     {
@@ -69,7 +89,11 @@ class ResourcesRelationManager extends RelationManager
             TextInput::make('name_ar')->label(__('provider.fields.name_ar'))->required()->maxLength(120)->placeholder(__('provider.venues.resource_placeholder')),
             TextInput::make('name_en')->label(__('provider.fields.name_en'))->maxLength(120),
             TextInput::make('sort_order')->label(__('provider.fields.sort_order'))->integer()->minValue(0)->default(0),
-            Toggle::make('is_active')->label(__('provider.fields.is_active'))->default(true)->inline(false),
+            Toggle::make('is_active')->label(__('provider.fields.is_active'))->default(true)->inline(false)->live(),
+            // Switching off a table customers already booked: said before saving, not discovered at the counter.
+            Text::make(fn (?Resource $record) => __('store.resource.off_warning', ['count' => self::upcomingBookings($record)]))
+                ->columnSpanFull()->color('warning')
+                ->visible(fn (?Resource $record, Get $get) => $record && $record->is_active && ! $get('is_active') && self::upcomingBookings($record) > 0),
         ]);
     }
 
@@ -139,7 +163,15 @@ class ResourcesRelationManager extends RelationManager
             ])
             ->recordActions([
                 EditAction::make()->using(function (Resource $record, array $data) {
+                    $wasActive = $record->is_active;
                     $record->update(['activity_id' => $this->activity($data['activity_id'])->id] + $data);
+
+                    // Its bookings stay valid and stay on the schedule (the column is kept, marked "switched off").
+                    if ($wasActive && ! $record->is_active && ($count = self::upcomingBookings($record)) > 0) {
+                        Notification::make()->warning()->persistent()
+                            ->title(__('store.resource.off_title'))
+                            ->body(__('store.resource.off_body', ['count' => $count]))->send();
+                    }
 
                     return $record;
                 }),

@@ -24,7 +24,7 @@ class OrderController extends Controller
             ->with(self::RELATIONS)
             ->select('orders.*')
             ->selectSub(Review::selectRaw('COUNT(*) > 0')->whereColumn('reviews.order_id', 'orders.id'), 'reviews_exists')
-            ->when($request->status, fn ($q, $s) => $q->whereIn('status', explode(',', $s)))
+            ->when(is_string($request->status) && $request->status !== '', fn ($q) => $q->whereIn('status', explode(',', $request->status)))
             ->when($request->scope === 'upcoming', fn ($q) => $q->whereHas('bookings', fn ($b) => $b->where('ends_at', '>=', now())))
             ->when($request->scope === 'past', fn ($q) => $q->whereDoesntHave('bookings', fn ($b) => $b->where('ends_at', '>=', now())))
             ->latest()
@@ -41,20 +41,34 @@ class OrderController extends Controller
         return new OrderResource($model);
     }
 
+    /**
+     * What a refund would give right now. For the whole order by default; for chosen bookings with
+     * ?booking_id=5 (one) or ?booking_ids[]=5&booking_ids[]=6. `eligible` is true only when asking would
+     * succeed (the policy gives more than zero and no request is under review); otherwise `reason` says why.
+     */
     public function refundQuote(Request $request, int $order, RefundService $refunds): JsonResponse
     {
-        $model = $this->find($request, $order)->load('venue', 'bookings');
+        $request->validate([
+            'booking_id' => ['nullable', 'integer'],
+            'booking_ids' => ['nullable', 'array', 'min:1'],
+            'booking_ids.*' => ['integer', 'distinct'],
+        ]);
 
-        return response()->json(['data' => array_merge($refunds->policyQuote($model), [
-            'refundable_amount' => $model->refundableAmount(),
-            'eligible' => $model->isPaid() && $model->refundableAmount() > 0,
-        ])]);
+        $model = $this->find($request, $order)->load('venue', 'bookings');
+        $ids = collect($request->input('booking_ids', []))->when($request->filled('booking_id'), fn ($c) => $c->push($request->integer('booking_id')))->unique();
+        $items = $ids->isEmpty() ? null : $ids->map(fn ($id) => ['booking_id' => (int) $id])->values()->all();
+
+        return response()->json(['data' => $refunds->quote($model, $items)]);
     }
 
     public function refund(RefundRequest $request, int $order, RefundService $refunds): JsonResponse
     {
         $model = $this->find($request, $order)->load('venue', 'bookings');
-        $refund = $refunds->request($model, $request->user(), $request->input('items'), $request->input('reason'));
+        // Only the booking ids are taken from the request: nothing else the caller adds to an item is stored.
+        $items = is_array($request->input('items'))
+            ? array_map(fn ($item) => ['booking_id' => (int) $item['booking_id']], $request->input('items'))
+            : null;
+        $refund = $refunds->request($model, $request->user(), $items, $request->input('reason'));
 
         return response()->json(['message' => __('api.refunds.requested'), 'data' => new RefundResource($refund)], 201);
     }

@@ -50,7 +50,7 @@ class Sectors extends Page implements HasTable
         return [
             Action::make('request_sector')->label(__('provider.sectors.request'))->icon('heroicon-o-plus')
                 ->url(fn () => SectorRequestResource::getUrl())
-                ->visible(fn () => SectorRequestResource::canViewAny()),
+                ->visible(fn () => SectorRequestResource::canManage()), // only who can actually create a request (PRV2-20)
         ];
     }
 

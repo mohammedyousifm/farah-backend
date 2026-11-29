@@ -86,8 +86,8 @@ class LedgerEntryResource extends Resource
                         DatePicker::make('to')->label(__('provider.fields.until')),
                     ])
                     ->query(fn (Builder $q, array $data) => $q
-                        ->when($data['from'] ?? null, fn ($q, $d) => $q->whereDate('created_at', '>=', $d))
-                        ->when($data['to'] ?? null, fn ($q, $d) => $q->whereDate('created_at', '<=', $d))),
+                        ->when($data['from'] ?? null, fn ($q, $d) => $q->where('created_at', '>=', \App\Support\LocalTime::startOfDay($d)))
+                        ->when($data['to'] ?? null, fn ($q, $d) => $q->where('created_at', '<=', \App\Support\LocalTime::endOfDay($d)))),
             ])
             ->filtersFormColumns(2);
     }

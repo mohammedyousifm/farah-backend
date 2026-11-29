@@ -64,6 +64,8 @@
 .store > svg { width: 1.7rem; height: 1.7rem; flex-shrink: 0; opacity: .85; }
 .store small { display: block; font-size: .7rem; color: var(--muted); line-height: 1.1; }
 .store b { display: block; font-size: 1.05rem; line-height: 1.2; }
+.customer-cta { margin: 1.1rem 0 0; font-size: .92rem; color: var(--muted); }
+.customer-cta a { color: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: .2em; }
 .store .soon { position: absolute; top: -.7rem; inset-inline-end: -.4rem; font-size: .72rem; font-weight: 700; padding: .1rem .55rem; border-radius: 999px; background: var(--accent); color: #fff; }
 .phone { position: relative; height: min(calc(100svh - 9rem), 40rem); aspect-ratio: 9 / 20; border-radius: 2.6rem; border: 7px solid #2a2833; background: #000; box-shadow: 0 30px 60px -20px rgba(0,0,0,.7); overflow: hidden; }
 .phone img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .5s ease; }
@@ -180,6 +182,10 @@ section.block:nth-of-type(odd) { background: var(--bg-2); }
                             <span><small>{{ __('landing.app.get_it_on') }}</small><b class="ltr">{{ __('landing.app.google_play') }}</b></span>
                         </div>
                     </div>
+                    {{-- A visitor who came to book, not to list a venue: the Android app file, while the stores are "soon". --}}
+                    @if (is_file(public_path('farah.apk')))
+                        <p class="customer-cta">{{ __('landing.app.customer_lead') }} <a href="{{ asset('farah.apk') }}" download>{{ __('landing.app.customer_cta') }}</a></p>
+                    @endif
             </div>
             <div class="phone" id="app-tour" role="img" aria-label="{{ __('landing.app.screenshot_alt') }}">
                 {{-- Only the first screen loads with the page; the others are fetched after it (see the script below). --}}

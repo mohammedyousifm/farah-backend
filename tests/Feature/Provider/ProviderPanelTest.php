@@ -279,6 +279,7 @@ class ProviderPanelTest extends ProviderPanelTestCase
                 'maps_url' => 'https://maps.app.goo.gl/AbCdEf123456',
                 'city_id' => City::first()->id,
                 'sector_ids' => [Sector::first()->id],
+                'terms' => true,
             ])
             ->call('register')
             ->assertHasNoFormErrors();
@@ -307,7 +308,7 @@ class ProviderPanelTest extends ProviderPanelTestCase
             'name' => 'New Owner', 'email' => 'strict.owner@example.com', 'phone' => '05512345',
             'password' => 'password1', 'passwordConfirmation' => 'password1',
             'name_ar' => 'منشأة', 'cr_number' => '1010101010', 'maps_url' => 'https://maps.app.goo.gl/AbCdEf123456',
-            'city_id' => City::first()->id, 'sector_ids' => [Sector::first()->id],
+            'city_id' => City::first()->id, 'sector_ids' => [Sector::first()->id], 'terms' => true,
         ];
         $page = Livewire::test(RegisterProvider::class);
 

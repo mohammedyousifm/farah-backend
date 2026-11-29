@@ -8,6 +8,7 @@ use App\Filament\Resources\StaticPages\Pages\CreateStaticPage;
 use App\Filament\Resources\StaticPages\Pages\EditStaticPage;
 use App\Filament\Resources\StaticPages\Pages\ListStaticPages;
 use App\Filament\Support\Fmt;
+use App\Http\Controllers\Web\SiteController;
 use App\Models\Page;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
@@ -22,6 +23,8 @@ use Filament\Schemas\Schema;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Columns\ToggleColumn;
 use Filament\Tables\Table;
+use Illuminate\Auth\Access\Response;
+use Illuminate\Database\Eloquent\Model;
 
 /** Static content pages served to the app (terms, privacy, about, ...). */
 class StaticPageResource extends Resource
@@ -44,12 +47,26 @@ class StaticPageResource extends Resource
 
     protected static ?string $recordTitleAttribute = 'title_ar';
 
+    /** Terms, privacy, refund policy, about: the app and the website open them by this identifier. */
+    public static function isSystem(?Model $page): bool
+    {
+        return $page !== null && in_array($page->getOriginal('slug') ?? $page->slug, SiteController::PAGE_SLUGS, true);
+    }
+
+    /** System pages are edited or unpublished, never deleted (checked on the server, whoever asks). */
+    public static function getDeleteAuthorizationResponse(Model $record): Response
+    {
+        return static::isSystem($record) ? Response::deny(__('admin.pages.system_no_delete')) : parent::getDeleteAuthorizationResponse($record);
+    }
+
     public static function form(Schema $schema): Schema
     {
         return $schema->components([
             Section::make()->columns(3)->columnSpanFull()->schema([
                 TextInput::make('slug')->label(__('admin.fields.slug'))->required()->maxLength(255)
-                    ->unique(ignoreRecord: true)->alphaDash()->helperText(__('admin.hints.page_slug')),
+                    ->unique(ignoreRecord: true)->alphaDash()
+                    ->disabled(fn (?Page $record) => static::isSystem($record))
+                    ->helperText(fn (?Page $record) => static::isSystem($record) ? __('admin.pages.system_slug') : __('admin.hints.page_slug')),
                 TextInput::make('title_ar')->label(__('admin.fields.title_ar'))->required()->maxLength(255),
                 TextInput::make('title_en')->label(__('admin.fields.title_en'))->required()->maxLength(255),
                 Toggle::make('is_published')->label(__('admin.fields.is_published'))->default(true),

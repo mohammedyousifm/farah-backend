@@ -24,6 +24,7 @@ class LatestOrdersWidget extends TableWidget
     {
         return $table
             ->heading(__('provider.dashboard.latest_orders'))
+            ->pluralModelLabel(__('store.labels.orders')) // the empty table says "no orders" in Arabic, not "orders"
             ->query(Order::query()->where('provider_id', ProviderAccess::provider()?->id)->with(['venue', 'user'])->latest('id'))
             ->paginated([8])
             ->defaultPaginationPageOption(8)

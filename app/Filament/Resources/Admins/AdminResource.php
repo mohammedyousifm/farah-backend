@@ -15,6 +15,7 @@ use App\Models\User;
 use App\Services\OtpService;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
+use Filament\Actions\RestoreAction;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Resources\Resource;
@@ -22,6 +23,7 @@ use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
+use Filament\Tables\Filters\TrashedFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -75,7 +77,10 @@ class AdminResource extends Resource
             Section::make()->columns(2)->columnSpanFull()->schema([
                 TextInput::make('name')->label(__('admin.fields.name'))->required()->maxLength(255),
                 TextInput::make('email')->label(__('admin.fields.email'))->email()->required()->maxLength(255)
-                    ->unique('users', 'email', ignoreRecord: true),
+                    ->unique('users', 'email', ignoreRecord: true)
+                    // A deleted admin still holds the address: say so, and where to bring the account back.
+                    ->validationMessages(['unique' => fn ($state) => User::onlyTrashed()->where('email', strtolower(trim((string) $state)))->exists()
+                        ? __('admin.admins.email_of_deleted') : __('validation.unique', ['attribute' => __('admin.fields.email')])]),
                 // Compared in its stored form (+9665...), whatever way it was typed.
                 SaudiInput::mobile()->label(__('admin.fields.phone'))
                     ->rule(fn (?Model $record) => function (string $attribute, mixed $value, \Closure $fail) use ($record): void {
@@ -95,6 +100,8 @@ class AdminResource extends Resource
                 Select::make('roles')->label(__('admin.fields.roles'))->multiple()->preload()
                     ->relationship('roles', 'name', fn (Builder $query) => $query->where('guard_name', 'web'))
                     ->getOptionLabelFromRecordUsing(fn (Model $record) => static::roleLabel($record->name))
+                    // An admin without a role can open nothing: one role at least.
+                    ->required(fn (?Model $record) => ! $isSelf($record))->minItems(1)
                     ->disabled($isSelf)->saveRelationshipsWhenDisabled(false)
                     ->helperText(fn (?Model $record) => $isSelf($record) ? __('admin.hints.cannot_edit_own_roles') : null),
             ]),
@@ -120,8 +127,13 @@ class AdminResource extends Resource
                 SelectFilter::make('roles')->label(__('admin.fields.roles'))->relationship('roles', 'name')
                     ->getOptionLabelFromRecordUsing(fn ($record) => static::roleLabel((string) $record->name)),
                 SelectFilter::make('status')->label(__('admin.fields.status'))->options(UserStatus::class),
+                TrashedFilter::make(), // deleted admins: they can be restored (their e-mail stays reserved)
             ])
-            ->recordActions([EditAction::make(), DeleteAction::make()->hidden(fn (Model $record) => $record->getKey() === auth()->id())]);
+            ->recordActions([
+                EditAction::make()->hidden(fn (Model $record) => $record->trashed()),
+                DeleteAction::make()->hidden(fn (Model $record) => $record->getKey() === auth()->id()),
+                RestoreAction::make(),
+            ]);
     }
 
     public static function getPages(): array

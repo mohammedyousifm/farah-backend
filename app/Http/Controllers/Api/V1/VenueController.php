@@ -16,6 +16,7 @@ use App\Models\Venue;
 use App\Services\AvailabilityService;
 use App\Services\RecommendationService;
 use App\Services\SubscriptionService;
+use App\Support\ArabicSearch;
 use App\Support\Geo;
 use App\Support\Like;
 use App\Support\Promoted;
@@ -32,14 +33,28 @@ class VenueController extends Controller
     {
         $query = $this->withFavorite(Venue::visible()->with(VenueCardResource::RELATIONS), $request);
 
-        if ($q = trim((string) $request->q)) {
-            $query->where(fn ($w) => $w->where('name_ar', 'like', Like::contains($q))
-                ->orWhere('name_en', 'like', Like::contains($q))
-                ->orWhere('summary_ar', 'like', Like::contains($q))
-                ->orWhere('address', 'like', Like::contains($q))
-                ->orWhereHas('city', fn ($c) => $c->where('name_ar', 'like', Like::contains($q))->orWhere('name_en', 'like', Like::contains($q)))
-                ->orWhereHas('activities', fn ($a) => $a->where('is_active', true)
-                    ->where(fn ($n) => $n->where('name_ar', 'like', Like::contains($q))->orWhere('name_en', 'like', Like::contains($q)))));
+        // Every word typed must be found somewhere: the venue's name, summary or address, its city, one of its
+        // activities, or the type / category of an activity («قيمنق», «ألعاب»). Spelling variants are folded.
+        foreach (ArabicSearch::words((string) $request->q) as $spellings) {
+            $in = function (Builder $where, array $columns) use ($spellings): void {
+                $where->where(function (Builder $any) use ($columns, $spellings) {
+                    foreach ($columns as $column) {
+                        foreach ($spellings as $spelling) {
+                            $any->orWhereRaw(ArabicSearch::column($column).' like ?', [Like::contains($spelling)]);
+                        }
+                    }
+                });
+            };
+
+            $query->where(function (Builder $w) use ($in) {
+                $in($w, ['venues.name_ar', 'venues.name_en', 'venues.summary_ar', 'venues.address']);
+                $w->orWhereHas('city', fn (Builder $c) => $in($c, ['cities.name_ar', 'cities.name_en']))
+                    ->orWhereHas('activities', fn (Builder $a) => $a->where('is_active', true)->where(function (Builder $n) use ($in) {
+                        $in($n, ['activities.name_ar', 'activities.name_en']);
+                        $n->orWhereHas('sector', fn (Builder $s) => $in($s, ['sectors.name_ar', 'sectors.name_en']))
+                            ->orWhereHas('category', fn (Builder $c) => $in($c, ['categories.name_ar', 'categories.name_en']));
+                    }));
+            });
         }
 
         // A venue has no sector of its own: it matches through the activities it offers.
@@ -133,7 +148,28 @@ class VenueController extends Controller
             ->findOrFail($activity);
 
         $timezone = AvailabilityService::timezone();
-        $day = $availability->forDate($model, $request->input('date') ?: CarbonImmutable::now($timezone)->format('Y-m-d'));
+        $now = CarbonImmutable::now($timezone);
+        $day = $availability->forDate($model, $request->input('date') ?: $now->format('Y-m-d'));
+
+        // After midnight in a venue that closes late (14:00 → 03:00): the hours still open tonight belong to
+        // yesterday's working day. Asked for "today", they are listed first, so the customer at 00:30 can book
+        // 01:00 and 02:00 without knowing about working days.
+        $tonight = [];
+        if ($day['date'] === $now->format('Y-m-d')) {
+            $yesterday = $now->subDay()->format('Y-m-d');
+            $window = $availability->window($model->venue, $yesterday);
+
+            if ($window && $window[1]->greaterThan($now) && $window[1]->format('Y-m-d') === $day['date']) {
+                foreach ($availability->forDate($model, $yesterday)['resources'] as $row) {
+                    $tonight[$row['resource']->id] = array_values(array_filter($row['slots'], fn (array $slot) => $slot['status'] !== 'past'
+                        && $slot['starts_at']->setTimezone($timezone)->format('Y-m-d') === $day['date']));
+                }
+                if (array_filter($tonight) !== [] && ! $day['is_open']) {
+                    // Closed today as a working day, yet still open now from last night.
+                    $day = ['is_open' => true, 'opens_at' => '00:00', 'closes_at' => $window[1]->format('H:i')] + $day;
+                }
+            }
+        }
 
         return response()->json(['data' => [
             'activity_id' => $model->id,
@@ -157,7 +193,9 @@ class VenueController extends Controller
                     'time' => $slot['starts_at']->setTimezone($timezone)->format('H:i'),
                     'end_time' => $slot['ends_at']->setTimezone($timezone)->format('H:i'),
                     'status' => $slot['status'],
-                ], $row['slots']),
+                    // true = left over from last night's opening hours (listed before today's own slots)
+                    'tonight' => $slot['tonight'] ?? false,
+                ], [...array_map(fn (array $slot) => $slot + ['tonight' => true], $tonight[$row['resource']->id] ?? []), ...$row['slots']]),
             ])->values(),
         ]]);
     }
