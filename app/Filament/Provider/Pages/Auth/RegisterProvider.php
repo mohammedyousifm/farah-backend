@@ -98,8 +98,7 @@ class RegisterProvider extends Register
     {
         $plan = $this->chosenPlan ? Plan::active()->find($this->chosenPlan) : null;
 
-        // Two steps, each checked before the next one opens: the person, then the business and what happens after
-        // sending. No plan is asked for here: everyone starts on the free plan and upgrades from the dashboard
+        // Two steps, each checked before the next one opens: the person, then the business. No plan is asked for here: everyone starts on the free plan and upgrades from the dashboard
         // ("My plan"). Bank details are not asked here either (they are needed for the first payout and are
         // filled in "Business profile"); documents and the store follow inside the dashboard.
         return $schema->components([
@@ -111,16 +110,10 @@ class RegisterProvider extends Register
                 Step::make('business')->label(__('provider.register.business'))->icon('heroicon-o-building-storefront')
                     ->schema([
                         $this->businessSection(),
-                        Section::make(__('provider.register.next_title'))->icon('heroicon-o-list-bullet')->schema([
-                            Text::make(__('provider.register.next_1')),
-                            Text::make(__('provider.register.next_2')),
-                            Text::make(__('provider.register.next_3')),
-                            Text::make(__('provider.register.next_4')),
-                            // Came from "Start with this plan" on the website: said here, asked for after sign-up.
-                            ...($plan && ! $plan->is_free
-                                ? [Text::make(__('provider.register.plan_from_site', ['plan' => $plan->tr('name')]))]
-                                : []),
-                        ]),
+                        // Came from "Start with this plan" on the website: said here, asked for after sign-up.
+                        ...($plan && ! $plan->is_free
+                            ? [Text::make(__('provider.register.plan_from_site', ['plan' => $plan->tr('name')]))]
+                            : []),
                         // The account is created only by someone who accepted the terms and the privacy policy.
                         Checkbox::make('terms')->accepted()->dehydrated(false)
                             ->label(new HtmlString(__('store.register.terms', [
@@ -151,14 +144,12 @@ class RegisterProvider extends Register
                 ->minLength(3)->rule('regex:/\p{L}{2,}/u')
                 ->validationMessages(['regex' => __('store.validation.person_name'), 'min' => __('store.validation.person_name')])),
             $this->confirmable('email', $this->checkOnBlur($this->getEmailFormComponent())),
-            $this->codeField('email'),
             $this->confirmable('phone', $this->checkOnBlur(SaudiInput::mobile()->label(__('provider.fields.mobile'))->required()
                 ->rule(fn () => function (string $attribute, $value, \Closure $fail) {
                     if ($value && User::withTrashed()->where('phone', OtpService::normalize($value))->exists()) {
                         $fail(__('provider.register.phone_taken'));
                     }
                 }))),
-            $this->codeField('phone'),
             $this->getPasswordFormComponent(),
             $this->getPasswordConfirmationFormComponent(),
         ]);
@@ -193,34 +184,23 @@ class RegisterProvider extends Register
         ]);
     }
 
-    /** Under the e-mail / mobile field: a small "confirm" button, and "confirmed" once its code was entered. */
+    /**
+     * Under the e-mail / mobile field itself: a small "confirm" link, then a short box for the code, then
+     * "confirmed". It keeps one height in all three states, so no other field moves (confirm-contact view).
+     */
     private function confirmable(string $kind, Field $field): Field
     {
-        return $field->belowContent([
-            Action::make("send_{$kind}_code")->label(__("provider.register.verify_{$kind}"))
-                ->link()->size('sm')->icon('heroicon-m-paper-airplane')
-                ->visible(fn () => ! $this->isConfirmed($kind) && ! $this->codeOpen($kind))
-                ->action(fn () => $this->sendCode($kind)),
-            Text::make(__('provider.register.verified'))->color('success')
-                ->visible(fn () => $this->isConfirmed($kind)),
-        ]);
+        return $field->belowContent(View::make('filament.provider.confirm-contact')->viewData(['kind' => $kind]));
     }
 
-    /** The code field, open only after a code was sent to what is typed in the field above it. */
-    private function codeField(string $kind): TextInput
+    /** idle (nothing sent) | code (waiting for the code) | confirmed, for the confirm-contact view. */
+    public function contactState(string $kind): string
     {
-        return TextInput::make("{$kind}_code")->label(__("provider.register.{$kind}_code"))
-            ->visible(fn () => $this->codeOpen($kind))
-            ->dehydrated(false)->maxLength(8)
-            ->extraInputAttributes(['dir' => 'ltr', 'inputmode' => 'numeric', 'autocomplete' => 'one-time-code'])
-            ->belowContent([
-                Action::make("confirm_{$kind}_code")->label(__('provider.register.confirm_code'))
-                    ->button()->size('sm')
-                    ->action(fn () => $this->confirmCode($kind)),
-                Action::make("resend_{$kind}_code")->label(__('provider.register.resend_code'))
-                    ->link()->size('sm')
-                    ->action(fn () => $this->sendCode($kind)),
-            ]);
+        return match (true) {
+            $this->isConfirmed($kind) => 'confirmed',
+            $this->codeOpen($kind) => 'code',
+            default => 'idle',
+        };
     }
 
     /** What is typed in the e-mail / mobile field right now, in the form the codes are kept under. */
