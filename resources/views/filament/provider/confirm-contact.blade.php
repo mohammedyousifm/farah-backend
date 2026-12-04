@@ -9,10 +9,10 @@
             class="farah-confirm-code" wire:model="data.{{ $kind }}_code"
             wire:keydown.enter.prevent="confirmCode('{{ $kind }}')"
             placeholder="{{ __('provider.register.code_placeholder') }}" aria-label="{{ __("provider.register.{$kind}_code") }}">
-        <button type="button" class="farah-confirm-button" wire:click="confirmCode('{{ $kind }}')" wire:loading.attr="disabled">{{ __('provider.register.confirm_code') }}</button>
-        <button type="button" class="farah-confirm-link" wire:click="sendCode('{{ $kind }}')" wire:loading.attr="disabled">{{ __('provider.register.resend_code') }}</button>
+        <button type="button" class="farah-confirm-button" wire:click="confirmCode('{{ $kind }}')" wire:loading.class="is-busy" wire:target="confirmCode('{{ $kind }}')">{{ __('provider.register.confirm_code') }}</button>
+        <button type="button" class="farah-confirm-link" wire:click="sendCode('{{ $kind }}')" wire:loading.class="is-busy" wire:target="sendCode('{{ $kind }}')">{{ __('provider.register.resend_code') }}</button>
         @error("data.{$kind}_code") <span class="farah-confirm-error">{{ $message }}</span> @enderror
     @else
-        <button type="button" class="farah-confirm-link" wire:click="sendCode('{{ $kind }}')" wire:loading.attr="disabled">{{ __("provider.register.verify_{$kind}") }}</button>
+        <button type="button" class="farah-confirm-link" wire:click="sendCode('{{ $kind }}')" wire:loading.class="is-busy" wire:target="sendCode('{{ $kind }}')">{{ __("provider.register.verify_{$kind}") }}</button>
     @endif
 </div>
