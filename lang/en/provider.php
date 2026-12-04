@@ -49,7 +49,6 @@ return [
         'next_4' => '4. Once approved: the free plan works at once; a paid plan is paid online from "My plan" and starts when the payment is confirmed. Bank details are asked for the first payout.',
         'account' => 'Account',
         'business' => 'Business details',
-        'bank' => 'Bank account (optional for now)',
         'sectors_hint' => 'You can pick more than one. Type in the box to search quickly; our team reviews them.',
         'sectors_placeholder' => 'Pick one or more (billiards, bowling, gaming...)',
         'phone_taken' => 'This mobile number is already registered.',

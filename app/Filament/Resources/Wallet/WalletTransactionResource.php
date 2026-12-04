@@ -12,6 +12,7 @@ use App\Filament\Support\Fmt;
 use App\Models\Complaint;
 use App\Models\User;
 use App\Models\WalletTransaction;
+use App\Services\OtpService;
 use App\Services\WalletService;
 use App\Models\Setting;
 use Filament\Actions\Action;
@@ -117,10 +118,7 @@ class WalletTransactionResource extends Resource
     /** Digits of a mobile number as stored after +966: "055 506 0004", "+966555060004", "٠٥٥٥٠٦٠٠٠٤" → "555060004". */
     public static function phoneDigits(string $search): string
     {
-        $digits = preg_replace('/\D+/', '', strtr($search, [
-            '٠' => '0', '١' => '1', '٢' => '2', '٣' => '3', '٤' => '4', '٥' => '5', '٦' => '6', '٧' => '7', '٨' => '8', '٩' => '9',
-            '۰' => '0', '۱' => '1', '۲' => '2', '۳' => '3', '۴' => '4', '۵' => '5', '۶' => '6', '۷' => '7', '۸' => '8', '۹' => '9',
-        ])) ?? '';
+        $digits = preg_replace('/\D+/', '', OtpService::latinDigits($search)) ?? '';
 
         if (str_starts_with($digits, '00966')) {
             $digits = substr($digits, 5);

@@ -10,6 +10,7 @@ use App\Models\BookingSlot;
 use App\Models\Resource;
 use App\Models\User;
 use App\Models\Venue;
+use App\Support\LocalTime;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
@@ -28,7 +29,7 @@ class AvailabilityService
 {
     public static function timezone(): string
     {
-        return config('farah.timezone', 'Asia/Riyadh');
+        return LocalTime::timezone();
     }
 
     /**
@@ -62,12 +63,26 @@ class AvailabilityService
      */
     public function forDate(Activity $activity, CarbonInterface|string $date, bool $staff = false): array
     {
-        // $staff (provider schedule): a switched-off resource that still has held time on this day keeps
-        // its column, so a paid booking never disappears from the counter's view.
         // Unpaid holds past their payment window are released first, so they never show as booked
         // (resolved lazily: OrderService depends on this class).
         app(OrderService::class)->expireStale();
 
+        return $this->day($activity, $date, $staff);
+    }
+
+    /**
+     * forDate() without the release of expired holds: for a request that builds several days or several
+     * activities and has released them once itself (OrderService::expireStale()).
+     *
+     * @param  iterable<BookingSlot>|null  $held  held slots the caller already loaded for these resources, covering at
+     *                                            least the whole working day; read from the database when null
+     * @return array{date: string, timezone: string, is_open: bool, opens_at: ?string, closes_at: ?string,
+     *               slot_minutes: int, slot_price: float, resources: array<int, array{resource: resource, slots: array<int, array{starts_at: CarbonImmutable, ends_at: CarbonImmutable, status: string}>}>}
+     */
+    public function day(Activity $activity, CarbonInterface|string $date, bool $staff = false, ?iterable $held = null): array
+    {
+        // $staff (provider schedule): a switched-off resource that still has held time on this day keeps
+        // its column, so a paid booking never disappears from the counter's view.
         $venue = $activity->venue;
         $window = $this->window($venue, $date);
         $day = CarbonImmutable::parse(is_string($date) ? $date : $date->format('Y-m-d'), self::timezone())->startOfDay();
@@ -92,12 +107,22 @@ class AvailabilityService
         // not only when it starts at the same minute: the grid may have changed since the booking was made.
         $taken = [];
         if ($starts !== [] && $resources->isNotEmpty()) {
-            $this->overlapping($resources->pluck('id')->all(), $starts[0], end($starts)->addMinutes($activity->slot_minutes))
-                ->get(['resource_id', 'starts_at', 'ends_at'])
-                ->each(function (BookingSlot $slot) use (&$taken, $activity) {
-                    $from = $slot->starts_at->getTimestamp();
-                    $taken[$slot->resource_id][] = [$from, $slot->ends_at?->getTimestamp() ?? $from + 60 * $activity->slot_minutes];
-                });
+            $gridFrom = $starts[0];
+            $gridTo = end($starts)->addMinutes($activity->slot_minutes);
+            $ids = $resources->pluck('id')->all();
+
+            // Loaded by the caller: keep exactly the rows the query below would return.
+            $rows = $held === null
+                ? $this->overlapping($ids, $gridFrom, $gridTo)->get(['resource_id', 'starts_at', 'ends_at'])
+                : collect($held)->filter(fn (BookingSlot $slot) => in_array((int) $slot->resource_id, $ids, true)
+                    && $slot->ends_at !== null
+                    && $slot->starts_at->getTimestamp() < $gridTo->getTimestamp()
+                    && $slot->ends_at->getTimestamp() > $gridFrom->getTimestamp());
+
+            $rows->each(function (BookingSlot $slot) use (&$taken, $activity) {
+                $from = $slot->starts_at->getTimestamp();
+                $taken[$slot->resource_id][] = [$from, $slot->ends_at?->getTimestamp() ?? $from + 60 * $activity->slot_minutes];
+            });
         }
 
         $resources = $resources->filter(fn (Resource $r) => $r->is_active || ($staff && isset($taken[$r->id])))->values();

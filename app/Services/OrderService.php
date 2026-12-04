@@ -266,7 +266,7 @@ class OrderService
     {
         $due = Order::whereNull('review_prompted_at')
             ->whereNotNull('user_id')
-            ->whereIn('status', [OrderStatus::Confirmed, OrderStatus::Completed, OrderStatus::PartiallyRefunded])
+            ->whereIn('status', Order::STANDING_STATUSES)
             ->whereHas('bookings', fn ($q) => $q->whereIn('status', [BookingStatus::CheckedIn, BookingStatus::Completed])
                 ->whereBetween('ends_at', [now()->subDay(), now()]))
             // Still something to play: wait until the last booked hour is over.

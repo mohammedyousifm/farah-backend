@@ -41,7 +41,7 @@ class OrderResource extends JsonResource
             'bookings' => BookingResource::collection($this->whenLoaded('bookings', fn () => $this->bookings->each(fn ($booking) => $this->nest($booking)))),
             'payment' => new PaymentResource($this->whenLoaded('payment')),
             'refunds' => RefundResource::collection($this->whenLoaded('refunds')),
-            'refund_pending' => $this->whenLoaded('refunds', fn () => $this->refunds->contains(fn ($refund) => in_array($refund->status?->value, ['requested', 'approved'], true))),
+            'refund_pending' => $this->whenLoaded('refunds', fn () => $this->refunds->contains(fn ($refund) => $refund->isPending())),
             'has_review' => $this->when(isset($this->reviews_exists), fn () => (bool) $this->reviews_exists),
             'customer' => $this->when($isProvider, fn () => [
                 'name' => $this->customer_name,
@@ -60,7 +60,7 @@ class OrderResource extends JsonResource
     {
         $order = $this->resource->withoutRelations();
         if ($this->relationLoaded('refunds')) {
-            $order->setRelation('pendingRefunds', $this->refunds->filter(fn ($refund) => in_array($refund->status?->value, ['requested', 'approved'], true))->values());
+            $order->setRelation('pendingRefunds', $this->refunds->filter(fn ($refund) => $refund->isPending())->values());
         }
         $booking->setRelation('order', $order);
         if ($this->relationLoaded('venue')) {

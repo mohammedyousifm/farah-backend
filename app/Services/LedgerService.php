@@ -102,19 +102,30 @@ class LedgerService
     public function balances(Provider $provider): array
     {
         $q = fn () => LedgerEntry::where('account', 'provider')->where('provider_id', $provider->id);
+        $now = now();
+
+        // Five of the six figures are plain sums over the provider's entries: one pass instead of five queries.
+        $sums = $q()
+            ->selectRaw('SUM(CASE WHEN settlement_id IS NULL AND available_at > ? THEN amount ELSE 0 END) AS pending', [$now])
+            ->selectRaw('SUM(CASE WHEN settlement_id IS NULL AND available_at <= ? THEN amount ELSE 0 END) AS available', [$now])
+            ->selectRaw('SUM(CASE WHEN type = ? THEN amount ELSE 0 END) AS payout', [LedgerType::Payout->value])
+            ->selectRaw('SUM(CASE WHEN type = ? THEN amount ELSE 0 END) AS sales', [LedgerType::Sale->value])
+            ->selectRaw('SUM(CASE WHEN type IN (?, ?) THEN amount ELSE 0 END) AS commission', [LedgerType::Commission->value, LedgerType::CommissionReversal->value])
+            ->toBase()
+            ->first();
 
         return [
             // earned but still inside the hold period
-            'pending' => round((float) $q()->whereNull('settlement_id')->where('available_at', '>', now())->sum('amount'), 2),
+            'pending' => round((float) ($sums->pending ?? 0), 2),
             // free to be included in the next settlement
-            'available' => round((float) $q()->whereNull('settlement_id')->where('available_at', '<=', now())->sum('amount'), 2),
+            'available' => round((float) ($sums->available ?? 0), 2),
             // attached to a settlement that is not paid yet
             'in_settlement' => round((float) $q()->whereNotNull('settlement_id')->where('type', '!=', LedgerType::Payout)
                 ->whereHas('settlement', fn ($s) => $s->whereIn('status', ['draft', 'pending_approval', 'approved']))->sum('amount'), 2),
             // "+ 0.0" normalises -0.0 to 0.0 for display
-            'paid_out' => round(-(float) $q()->where('type', LedgerType::Payout)->sum('amount'), 2) + 0.0,
-            'lifetime_sales' => round((float) $q()->where('type', LedgerType::Sale)->sum('amount'), 2),
-            'lifetime_commission' => round(-(float) $q()->whereIn('type', [LedgerType::Commission, LedgerType::CommissionReversal])->sum('amount'), 2) + 0.0,
+            'paid_out' => round(-(float) ($sums->payout ?? 0), 2) + 0.0,
+            'lifetime_sales' => round((float) ($sums->sales ?? 0), 2),
+            'lifetime_commission' => round(-(float) ($sums->commission ?? 0), 2) + 0.0,
         ];
     }
 

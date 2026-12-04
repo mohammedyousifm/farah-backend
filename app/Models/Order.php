@@ -136,6 +136,17 @@ class Order extends Model
     /** Statuses in which money has been collected for the order. */
     public const PAID_STATUSES = ['confirmed', 'completed', 'partially_refunded', 'refunded'];
 
+    /**
+     * Paid orders that still stand (not refunded in full): the ones that can be refunded or reviewed, and the ones
+     * a provider's sales figures count.
+     */
+    public const STANDING_STATUSES = ['confirmed', 'completed', 'partially_refunded'];
+
+    public function isStanding(): bool
+    {
+        return in_array($this->status->value, self::STANDING_STATUSES, true);
+    }
+
     public function isPaid(): bool
     {
         return in_array($this->status->value, self::PAID_STATUSES, true);
@@ -205,7 +216,7 @@ class Order extends Model
     /** Refund requests still under review (or approved and being paid out). */
     public function pendingRefunds(): HasMany
     {
-        return $this->hasMany(Refund::class)->whereIn('status', ['requested', 'approved']);
+        return $this->hasMany(Refund::class)->whereIn('status', Refund::PENDING_STATUSES);
     }
 
     /** Commission the platform keeps after the refunds made so far. */

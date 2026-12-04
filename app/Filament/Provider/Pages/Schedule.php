@@ -54,6 +54,14 @@ class Schedule extends Page
     #[Url]
     public ?string $date = null;
 
+    /**
+     * The selected store, its activities and the selected activity, read once per request: the page asks for them
+     * several times (checking the selection, the two lists, the grid). Never the grid itself, which must be fresh.
+     *
+     * @var array<string, mixed>
+     */
+    private array $loaded = [];
+
     public static function canAccess(): bool
     {
         return ProviderAccess::canView('schedule')
@@ -141,27 +149,44 @@ class Schedule extends Page
     /** @return array<int, string> */
     public function getVenueOptions(): array
     {
-        return ProviderAccess::provider()->venues()->orderBy('name_ar')->get()
+        return $this->loaded['venues'] ??= ProviderAccess::provider()->venues()->orderBy('name_ar')->get()
             ->mapWithKeys(fn (Venue $v) => [$v->id => VenueResource::title($v)])->all();
     }
 
     /** @return array<int, string> */
     public function getActivityOptions(): array
     {
-        return $this->venue()?->activities()->get()
+        return $this->loaded['activities:'.$this->venueId] ??= $this->venue()?->activities()->get()
             ->mapWithKeys(fn (Activity $a) => [$a->id => Fmt::tr($a, 'name').($a->is_active ? '' : ' ('.__('provider.schedule.inactive').')')])->all() ?? [];
     }
 
     public function venue(): ?Venue
     {
-        return $this->venueId ? ProviderAccess::provider()->venues()->with('hours')->find((int) $this->venueId) : null;
+        if (! $this->venueId) {
+            return null;
+        }
+
+        $key = 'venue:'.$this->venueId;
+        if (! array_key_exists($key, $this->loaded)) {
+            $this->loaded[$key] = ProviderAccess::provider()->venues()->with('hours')->find((int) $this->venueId);
+        }
+
+        return $this->loaded[$key];
     }
 
     public function activity(): ?Activity
     {
         $venue = $this->venue();
+        if (! $venue || ! $this->activityId) {
+            return null;
+        }
 
-        return $venue && $this->activityId ? $venue->activities()->with('resources')->find((int) $this->activityId)?->setRelation('venue', $venue) : null;
+        $key = 'activity:'.$this->venueId.':'.$this->activityId;
+        if (! array_key_exists($key, $this->loaded)) {
+            $this->loaded[$key] = $venue->activities()->with('resources')->find((int) $this->activityId)?->setRelation('venue', $venue);
+        }
+
+        return $this->loaded[$key];
     }
 
     /**
@@ -212,8 +237,7 @@ class Schedule extends Page
                 $from = $start->getTimestamp();
                 $taken = null;
                 foreach ($held[$column['resource']->id] ?? [] as $candidate) {
-                    $heldFrom = $candidate->starts_at->getTimestamp();
-                    if ($heldFrom < $from + $length && ($candidate->ends_at?->getTimestamp() ?? $heldFrom + $length) > $from) {
+                    if ($candidate->overlaps($from, $from + $length)) {
                         $taken = $candidate;
                         break;
                     }

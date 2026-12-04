@@ -59,6 +59,17 @@ class BookingSlot extends Model
         });
     }
 
+    /**
+     * Whether this held time overlaps the grid slot [$from, $to) (Unix seconds). By real time overlap, not by equal
+     * start: a booking made on an older grid still marks every slot it covers. A row without an end is one slot long.
+     */
+    public function overlaps(int $from, int $to): bool
+    {
+        $start = $this->starts_at->getTimestamp();
+
+        return $start < $to && ($this->ends_at?->getTimestamp() ?? $start + ($to - $from)) > $from;
+    }
+
     public function resource(): BelongsTo
     {
         return $this->belongsTo(Resource::class);

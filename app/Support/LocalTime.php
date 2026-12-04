@@ -4,7 +4,6 @@ namespace App\Support;
 
 use Carbon\CarbonImmutable;
 use DateTimeInterface;
-use Illuminate\Database\Eloquent\Builder;
 
 /**
  * The business clock (config farah.timezone, Asia/Riyadh). Moments are stored in UTC; whatever a person reads
@@ -46,13 +45,5 @@ class LocalTime
     public static function endOfDay(DateTimeInterface|string $date): CarbonImmutable
     {
         return CarbonImmutable::parse(is_string($date) ? substr($date, 0, 10) : $date->format('Y-m-d'), self::timezone())->endOfDay()->utc();
-    }
-
-    /** "From day / to day" filter on a UTC timestamp column, both days inclusive and read on the business clock. */
-    public static function whereDays(Builder $query, string $column, mixed $from, mixed $to): Builder
-    {
-        return $query
-            ->when(filled($from), fn (Builder $q) => $q->where($column, '>=', self::startOfDay($from)))
-            ->when(filled($to), fn (Builder $q) => $q->where($column, '<=', self::endOfDay($to)));
     }
 }

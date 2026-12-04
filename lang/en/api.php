@@ -2,7 +2,6 @@
 
 return [
     'duplicate_request' => 'Your request is already being processed, one moment please.',
-    'too_many_attempts' => 'Too many attempts. Wait :seconds seconds and try again.',
     'too_many_attempts_wait' => 'Too many attempts. Try again in :wait.',
     'wait' => [
         'seconds' => '{1} 1 second|[2,*] :count seconds',

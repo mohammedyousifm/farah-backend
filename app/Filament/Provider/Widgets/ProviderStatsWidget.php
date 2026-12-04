@@ -7,6 +7,7 @@ use App\Enums\VenueStatus;
 use App\Filament\Provider\Support\ProviderAccess;
 use App\Filament\Support\Fmt;
 use App\Models\Booking;
+use App\Models\Order;
 use App\Services\AvailabilityService;
 use App\Services\LedgerService;
 use Carbon\CarbonImmutable;
@@ -22,8 +23,6 @@ class ProviderStatsWidget extends StatsOverviewWidget
     protected static ?int $sort = 1;
 
     protected int|string|array $columnSpan = 'full';
-
-    private const PAID = ['confirmed', 'completed', 'partially_refunded'];
 
     protected function getColumns(): int
     {
@@ -55,7 +54,12 @@ class ProviderStatsWidget extends StatsOverviewWidget
         ];
 
         $monthStart = now()->startOfMonth();
-        $paid = fn () => $provider->orders()->whereIn('status', self::PAID);
+        $paid = fn () => $provider->orders()->whereIn('status', Order::STANDING_STATUSES);
+        // This month's paid orders, counted and summed in one pass.
+        $month = ProviderAccess::allows('orders.view') || ProviderAccess::allows('finance.view')
+            ? $paid()->where('confirmed_at', '>=', $monthStart)->toBase()
+                ->selectRaw('COUNT(*) AS orders, SUM(total) AS total, SUM(provider_net) AS net')->first()
+            : null;
 
         if (ProviderAccess::allows('orders.view')) {
             // "Today" is the business day (config farah.timezone), not the UTC date.
@@ -66,14 +70,14 @@ class ProviderStatsWidget extends StatsOverviewWidget
             $stats[] = Stat::make(__('provider.dashboard.bookings_today'), number_format($bookings()->whereBetween('starts_at', [$today->utc(), $today->endOfDay()->utc()])->count()))
                 ->description(__('provider.dashboard.bookings_upcoming', ['count' => $bookings()->where('starts_at', '>', now())->count()]))
                 ->icon('heroicon-o-clipboard-document-check')->color('info');
-            $stats[] = Stat::make(__('provider.dashboard.orders_month'), number_format($paid()->where('confirmed_at', '>=', $monthStart)->count()))
+            $stats[] = Stat::make(__('provider.dashboard.orders_month'), number_format((int) ($month->orders ?? 0)))
                 ->icon('heroicon-o-calendar-days');
         }
 
         if (ProviderAccess::allows('finance.view')) {
             $balances = app(LedgerService::class)->balances($provider);
-            $stats[] = Stat::make(__('provider.dashboard.revenue_month'), Fmt::sar($paid()->where('confirmed_at', '>=', $monthStart)->sum('total')))
-                ->description(__('provider.dashboard.net').': '.Fmt::sar($paid()->where('confirmed_at', '>=', $monthStart)->sum('provider_net')
+            $stats[] = Stat::make(__('provider.dashboard.revenue_month'), Fmt::sar($month->total ?? 0))
+                ->description(__('provider.dashboard.net').': '.Fmt::sar(($month->net ?? 0)
                     // minus what refunds took back from this month's orders
                     - \App\Models\Refund::where('status', 'processed')->whereIn('order_id', $paid()->where('confirmed_at', '>=', $monthStart)->select('id'))->sum('provider_debit')))
                 ->icon('heroicon-o-banknotes')->color('success');

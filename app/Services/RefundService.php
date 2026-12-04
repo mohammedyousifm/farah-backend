@@ -2,7 +2,6 @@
 
 namespace App\Services;
 
-use App\Enums\BookingStatus;
 use App\Enums\OrderStatus;
 use App\Enums\PaymentStatus;
 use App\Enums\RefundStatus;
@@ -17,7 +16,6 @@ use App\Services\Integrations\Contracts\PaymentGateway;
 use App\Services\Integrations\IntegrationLogger;
 use App\Support\AdminNotifier;
 use App\Support\DocNumber;
-use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -39,105 +37,19 @@ class RefundService
         private PaymentGateway $gateway,
         private LedgerService $ledger,
         private WalletService $wallet,
+        private RefundPolicy $policy,
     ) {}
 
-    /**
-     * Amount the customer is entitled to under the venue's refund policy right now.
-     *
-     * Each booking is judged on its own start time (a table tonight and a table next week in the same order
-     * do not share one percentage), and a booking the customer has already checked in to earns nothing.
-     * `percent` is the single percentage when every booking gets the same one, otherwise the effective
-     * percentage of the amount asked about; `bookings` carries the figure of each booking.
-     */
+    /** See RefundPolicy::policyQuote(). */
     public function policyQuote(Order $order, ?array $items = null): array
     {
-        $venue = $order->venue;
-        $bookings = $this->selectedBookings($order, $items);
-        $tiers = config("farah.refund_policies.{$venue->refund_policy}", [0 => 0]);
-
-        $lines = $bookings->map(function ($booking) use ($tiers) {
-            $hoursLeft = now()->diffInHours($booking->starts_at, false);
-            $percent = 0;
-
-            if ($booking->status !== BookingStatus::CheckedIn && $booking->status !== BookingStatus::Completed) {
-                foreach ($tiers as $minHours => $pct) {
-                    if ($hoursLeft >= $minHours) {
-                        $percent = $pct;
-                        break;
-                    }
-                }
-            }
-
-            return [
-                'booking_id' => $booking->id,
-                'hours_before_start' => max(0, (int) $hoursLeft),
-                'percent' => $percent,
-                'amount' => round($booking->total * $percent / 100, 2),
-                'checked_in' => in_array($booking->status, [BookingStatus::CheckedIn, BookingStatus::Completed], true) && $booking->checked_in_at !== null,
-            ];
-        })->values();
-
-        $base = round((float) $bookings->sum('total'), 2);
-        $amount = round((float) $lines->sum('amount'), 2);
-        $refundable = $order->refundableAmount();
-
-        // Part of the order's money already went back without giving up a booking: the rest shrinks with it.
-        if (! $items && $base > 0 && $refundable < $base) {
-            $amount = round($amount * $refundable / $base, 2);
-        }
-        $amount = round(max(0, min($amount, $refundable)), 2);
-
-        $percents = $lines->pluck('percent')->unique();
-
-        return [
-            'policy' => $venue->refund_policy,
-            // The clock of the earliest booking being given up.
-            'hours_before_start' => (int) ($lines->min('hours_before_start') ?? 0),
-            'percent' => $percents->count() === 1 ? $percents->first() : ($base > 0 ? (int) round($amount / $base * 100) : 0),
-            'amount' => $amount,
-            'base_amount' => $items ? $base : min($base, $refundable),
-            'bookings' => $lines->all(),
-        ];
+        return $this->policy->policyQuote($order, $items);
     }
 
-    /**
-     * What the app shows before the customer asks: the policy figures plus whether asking is possible right
-     * now and, when it is not, why (`reason`): not_refundable | refund_pending | nothing_left | checked_in | policy.
-     */
+    /** See RefundPolicy::quote(). */
     public function quote(Order $order, ?array $items = null): array
     {
-        $order->loadMissing('venue', 'bookings');
-        $reason = null;
-
-        if (! in_array($order->status, [OrderStatus::Confirmed, OrderStatus::PartiallyRefunded, OrderStatus::Completed], true)) {
-            $reason = 'not_refundable';
-        } elseif ($order->refundableAmount() <= 0 || $this->activeBookings($order)->isEmpty()) {
-            $reason = 'nothing_left';
-        } elseif ($this->pendingBlocks($order, $items)) {
-            $reason = 'refund_pending';
-        }
-
-        $quote = $reason === 'not_refundable' || $reason === 'nothing_left'
-            ? ['policy' => $order->venue->refund_policy, 'hours_before_start' => 0, 'percent' => 0, 'amount' => 0.0, 'base_amount' => 0.0, 'bookings' => []]
-            : $this->policyQuote($order, $items);
-
-        if ($reason === null && $quote['amount'] <= 0) {
-            $reason = collect($quote['bookings'])->every(fn ($line) => $line['checked_in']) && $quote['bookings'] !== [] ? 'checked_in' : 'policy';
-        }
-
-        return $quote + [
-            'refundable_amount' => $order->refundableAmount(),
-            'eligible' => $reason === null,
-            'reason' => $reason,
-            'message' => match ($reason) {
-                null => null,
-                'refund_pending' => __('api.refunds.already_requested'),
-                'nothing_left' => __('api.refunds.nothing_left'),
-                'checked_in' => __('api.refunds.checked_in'),
-                'policy' => __('api.refunds.not_eligible'),
-                default => __('api.refunds.order_not_refundable'),
-            },
-        ];
+        return $this->policy->quote($order, $items);
     }
 
     /** Customer asks for a refund; admin reviews it. */
@@ -149,12 +61,12 @@ class RefundService
 
             // Another booking of the same order may be asked about while a request is under review;
             // the same booking (or the whole order) may not be asked about twice.
-            if ($this->pendingBlocks($order, $items)) {
+            if ($this->policy->pendingBlocks($order, $items)) {
                 throw new BusinessException(__('api.refunds.already_requested'), 'refund_pending');
             }
 
             // Every booking already given up (e.g. an earlier partial-percentage refund): nothing left to claim.
-            if ($this->activeBookings($order)->isEmpty()) {
+            if ($this->policy->activeBookings($order)->isEmpty()) {
                 throw new BusinessException(__('api.refunds.nothing_left'), 'nothing_left');
             }
 
@@ -171,7 +83,7 @@ class RefundService
                 'order_id' => $order->id,
                 'payment_id' => $order->payment_id,
                 'user_id' => $order->user_id,
-                'type' => $this->isFull($order, $items) ? 'full' : 'partial',
+                'type' => $this->policy->isFull($order, $items) ? 'full' : 'partial',
                 'amount' => $quote['amount'],
                 'requested_amount' => $quote['amount'],
                 'items' => $items,
@@ -279,7 +191,7 @@ class RefundService
         }
 
         $order->loadMissing('bookings');
-        $ids = array_map(fn ($line) => (int) ($line['booking_id'] ?? 0), $refund->items);
+        $ids = Refund::bookingIds($refund->items);
 
         return round(min($available, (float) $order->bookings->whereIn('id', $ids)->sum('total')), 2);
     }
@@ -527,55 +439,9 @@ class RefundService
             return;
         }
 
-        $bookings = $isFull ? $this->activeBookings($order) : $this->selectedBookings($order, $items);
+        $bookings = $isFull ? $this->policy->activeBookings($order) : $this->policy->selectedBookings($order, $items);
 
         app(OrderService::class)->releaseBookings($bookings);
-    }
-
-    /** Bookings still held by the order (not cancelled or expired). */
-    private function activeBookings(Order $order): Collection
-    {
-        return $order->bookings->filter(fn ($b) => $b->isActive())->values();
-    }
-
-    /** The active bookings a partial refund is about; all of them when no items are given. */
-    private function selectedBookings(Order $order, ?array $items): Collection
-    {
-        $active = $this->activeBookings($order);
-
-        if (! $items) {
-            return $active;
-        }
-
-        $ids = array_unique(array_map(fn ($line) => (int) ($line['booking_id'] ?? 0), $items));
-        $selected = $active->whereIn('id', $ids)->values();
-
-        if ($selected->count() !== count($ids)) {
-            throw new BusinessException(__('api.refunds.invalid_items'), 'invalid_items');
-        }
-
-        return $selected;
-    }
-
-    /**
-     * Is a request for these bookings blocked by one still under review? Yes when either of them is about the
-     * whole order, or when they share a booking.
-     */
-    private function pendingBlocks(Order $order, ?array $items): bool
-    {
-        $pending = $order->refunds()->whereIn('status', [RefundStatus::Requested, RefundStatus::Approved])->get();
-
-        if ($pending->isEmpty()) {
-            return false;
-        }
-        if (! $items || $pending->contains(fn (Refund $r) => empty($r->items))) {
-            return true;
-        }
-
-        $taken = $pending->flatMap(fn (Refund $r) => array_map(fn ($line) => (int) ($line['booking_id'] ?? 0), $r->items))->all();
-        $asked = array_map(fn ($line) => (int) ($line['booking_id'] ?? 0), $items);
-
-        return array_intersect($asked, $taken) !== [];
     }
 
     private function lockOrder(Order $order): Order
@@ -596,16 +462,11 @@ class RefundService
 
     private function assertRefundable(Order $order): void
     {
-        if (! in_array($order->status, [OrderStatus::Confirmed, OrderStatus::PartiallyRefunded, OrderStatus::Completed], true)) {
+        if (! $order->isStanding()) {
             throw new BusinessException(__('api.refunds.order_not_refundable'), 'order_not_refundable');
         }
         if ($order->refundableAmount() <= 0) {
             throw new BusinessException(__('api.refunds.nothing_left'), 'nothing_left');
         }
-    }
-
-    private function isFull(Order $order, ?array $items): bool
-    {
-        return ! $items || $this->selectedBookings($order, $items)->count() >= $this->activeBookings($order)->count();
     }
 }

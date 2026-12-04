@@ -178,7 +178,7 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
 
         return match ($panel->getId()) {
             'admin' => $this->type === UserType::Admin,
-            'provider' => $this->type !== UserType::Admin && $this->activeProviders()->exists(),
+            'provider' => $this->type !== UserType::Admin && $this->activeProviderList()->isNotEmpty(),
             default => false,
         };
     }
@@ -189,19 +189,41 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
         return $this->providers()->wherePivot('is_active', true);
     }
 
+    /**
+     * activeProviders() as a list, oldest first, read once per request: on every page the provider panel asks
+     * "may this person enter?", "is this their provider?", "which one opens by default?" and "is there more than one?".
+     *
+     * @return \Illuminate\Database\Eloquent\Collection<int, Provider>
+     */
+    public function activeProviderList(): Collection
+    {
+        if (! app()->bound('request')) {
+            return $this->activeProviders()->orderBy('providers.id')->get();
+        }
+
+        $key = 'active_providers.'.$this->getKey();
+        $attributes = request()->attributes;
+
+        if (! $attributes->has($key)) {
+            $attributes->set($key, $this->activeProviders()->orderBy('providers.id')->get());
+        }
+
+        return $attributes->get($key);
+    }
+
     public function getTenants(Panel $panel): array|Collection
     {
-        return $this->activeProviders()->orderBy('providers.id')->get();
+        return $this->activeProviderList();
     }
 
     public function canAccessTenant(Model $tenant): bool
     {
-        return $tenant instanceof Provider && $this->activeProviders()->whereKey($tenant->getKey())->exists();
+        return $tenant instanceof Provider && $this->activeProviderList()->contains('id', $tenant->getKey());
     }
 
     public function getDefaultTenant(Panel $panel): ?Model
     {
-        return $this->activeProviders()->orderBy('providers.id')->first();
+        return $this->activeProviderList()->first();
     }
 
     public function isActive(): bool

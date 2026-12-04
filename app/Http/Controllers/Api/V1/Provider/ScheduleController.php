@@ -7,6 +7,7 @@ use App\Http\Requests\Api\Provider\SlotBlockRequest;
 use App\Models\BookingSlot;
 use App\Models\Venue;
 use App\Services\AvailabilityService;
+use App\Services\OrderService;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -23,7 +24,7 @@ class ScheduleController extends ProviderController
      * Slot status: available | booked | blocked | past. A slot that already started
      * can still be sold at the counter until it ends, so it stays "available".
      */
-    public function show(AvailabilityRequest $request, int $venue, AvailabilityService $availability): JsonResponse
+    public function show(AvailabilityRequest $request, int $venue, AvailabilityService $availability, OrderService $orders): JsonResponse
     {
         $model = $this->venue($request, $venue)->load(['hours', 'activities.resources']);
         $member = $this->member($request);
@@ -38,7 +39,11 @@ class ScheduleController extends ProviderController
             ->when($request->integer('activity_id'), fn ($c, $id) => $c->where('id', $id))
             ->values();
 
+        // Expired holds are released once for the whole page, then the day's held slots are read once and shared
+        // by every activity (instead of one release and one query per activity).
+        $orders->expireStale();
         $held = $window ? $this->heldSlots($model, $window) : collect();
+        $allHeld = $held->flatten(1);
 
         return response()->json(['data' => [
             'venue_id' => $model->id,
@@ -47,9 +52,9 @@ class ScheduleController extends ProviderController
             'is_open' => $window !== null,
             'opens_at' => $window ? $window[0]->format('H:i') : null,
             'closes_at' => $window ? $window[1]->format('H:i') : null,
-            'activities' => $activities->map(function ($activity) use ($model, $availability, $date, $held, $now, $timezone, $withCustomer) {
+            'activities' => $activities->map(function ($activity) use ($model, $availability, $date, $held, $allHeld, $now, $timezone, $withCustomer) {
                 $activity->setRelation('venue', $model);
-                $day = $availability->forDate($activity, $date);
+                $day = $availability->day($activity, $date, held: $allHeld);
 
                 return [
                     'id' => $activity->id,
@@ -67,8 +72,7 @@ class ScheduleController extends ProviderController
                             $from = $slot['starts_at']->getTimestamp();
                             $to = $slot['ends_at']->getTimestamp();
                             $taken = ($held->get($row['resource']->id) ?? collect())->first(
-                                fn (BookingSlot $h) => $h->starts_at->getTimestamp() < $to
-                                    && ($h->ends_at?->getTimestamp() ?? $h->starts_at->getTimestamp() + ($to - $from)) > $from
+                                fn (BookingSlot $h) => $h->overlaps($from, $to)
                             );
 
                             return [

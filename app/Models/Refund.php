@@ -82,6 +82,25 @@ class Refund extends Model
         ];
     }
 
+    /** A request that is still open: waiting for a decision, or approved and not paid back yet. */
+    public const PENDING_STATUSES = ['requested', 'approved'];
+
+    public function isPending(): bool
+    {
+        return in_array($this->status?->value, self::PENDING_STATUSES, true);
+    }
+
+    /**
+     * The booking ids named by a refund's item lines (0 for a line without one).
+     *
+     * @param  array<int, array<string, mixed>>  $items
+     * @return array<int, int>
+     */
+    public static function bookingIds(array $items): array
+    {
+        return array_map(fn ($line) => (int) ($line['booking_id'] ?? 0), $items);
+    }
+
     public function order(): BelongsTo
     {
         return $this->belongsTo(Order::class);

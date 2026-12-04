@@ -63,11 +63,6 @@ class PayloadTree
         return new HtmlString($html);
     }
 
-    public function wasCut(): bool
-    {
-        return $this->cut;
-    }
-
     public static function raw(string $json): HtmlString
     {
         if (strlen($json) > self::MAX_RAW_BYTES) {

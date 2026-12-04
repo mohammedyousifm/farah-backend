@@ -18,7 +18,6 @@ return [
         'outside_hint' => 'These bookings are confirmed and keep their original time, but the grid cannot show them because the working hours changed after they were made.',
         'resource_off' => 'Switched off',
         'unblock_all' => 'Reopen all consecutive closed slots with it',
-        'block_hint' => 'Number of consecutive slots to close from this time. A slot is :minutes minutes.',
     ],
 
     'venue' => [
@@ -86,7 +85,6 @@ return [
 
     'team' => [
         'phone_belongs_to_other' => 'This mobile number belongs to another Farah account. Leave the mobile empty and add the member by e-mail only.',
-        'email_is_customer' => 'This e-mail belongs to a customer account in the Farah app and cannot be added to the team directly. Use another e-mail for the staff member.',
     ],
 
     'documents' => [

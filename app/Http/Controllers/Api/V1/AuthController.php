@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Enums\BookingStatus;
-use App\Enums\RefundStatus;
 use App\Enums\UserStatus;
 use App\Enums\UserType;
 use App\Exceptions\BusinessException;
@@ -194,7 +193,7 @@ class AuthController extends Controller
             ->where('ends_at', '>=', now())
             ->count();
         $refunds = Refund::whereIn('order_id', $user->orders()->select('id'))
-            ->whereIn('status', [RefundStatus::Requested, RefundStatus::Approved])
+            ->whereIn('status', Refund::PENDING_STATUSES)
             ->count();
         $wallet = round((float) User::whereKey($user->id)->value('wallet_balance'), 2);
 

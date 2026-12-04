@@ -15,7 +15,7 @@ class NotificationController extends Controller
     {
         $notifications = $request->user()->notifications()
             ->when($request->boolean('unread'), fn ($q) => $q->whereNull('read_at'))
-            ->paginate(min(max($request->integer('per_page', 20), 1), (int) config('farah.api.max_per_page', 50)));
+            ->paginate($this->perPage($request));
 
         return NotificationResource::collection($notifications)
             ->additional(['meta' => ['unread_count' => $request->user()->unreadNotifications()->count()]]);

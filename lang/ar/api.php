@@ -2,7 +2,6 @@
 
 return [
     'duplicate_request' => 'طلبك قيد التنفيذ، انتظر لحظة من فضلك.',
-    'too_many_attempts' => 'محاولات كثيرة. انتظر :seconds ثانية ثم حاول مرة أخرى.',
     'too_many_attempts_wait' => 'محاولات كثيرة. حاول مرة أخرى بعد :wait.',
     'wait' => [
         'seconds' => '{1} ثانية واحدة|{2} ثانيتين|[3,10] :count ثوانٍ|[11,*] :count ثانية',

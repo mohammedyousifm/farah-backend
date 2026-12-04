@@ -28,7 +28,7 @@ class OrderController extends Controller
             ->when($request->scope === 'upcoming', fn ($q) => $q->whereHas('bookings', fn ($b) => $b->where('ends_at', '>=', now())))
             ->when($request->scope === 'past', fn ($q) => $q->whereDoesntHave('bookings', fn ($b) => $b->where('ends_at', '>=', now())))
             ->latest()
-            ->paginate(min(max($request->integer('per_page', 20), 1), (int) config('farah.api.max_per_page', 50)));
+            ->paginate($this->perPage($request));
 
         return OrderResource::collection($orders);
     }

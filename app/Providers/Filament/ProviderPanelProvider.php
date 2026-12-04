@@ -65,7 +65,7 @@ class ProviderPanelProvider extends PanelProvider
             ->tenantSwitcher()
             // The business box at the top of the sidebar is only useful for people who work for
             // several providers; hide it for everyone else (the profile has its own menu item).
-            ->tenantMenu(fn () => (auth('provider')->user()?->providers()->wherePivot('is_active', true)->count() ?? 0) > 1)
+            ->tenantMenu(fn () => (auth('provider')->user()?->activeProviderList()->count() ?? 0) > 1)
             // The bell: everything this person was notified about, refreshed every half minute.
             ->databaseNotifications(isLazy: false) // the bell renders with the page: one Livewire request less per page
             ->databaseNotificationsPolling('30s')

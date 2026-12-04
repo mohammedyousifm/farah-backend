@@ -44,7 +44,7 @@ class BookingController extends Controller
             ->when($scope === 'upcoming', fn ($q) => $q->whereNotIn('status', $finished)->where('ends_at', '>=', now())->orderBy('starts_at'))
             ->when($scope === 'past', fn ($q) => $q->where(fn ($w) => $w->whereIn('status', $finished)->orWhere('ends_at', '<', now()))->orderByDesc('starts_at'))
             ->when(! in_array($scope, ['upcoming', 'past'], true), fn ($q) => $q->orderByDesc('starts_at'))
-            ->paginate(min(max($request->integer('per_page', 20), 1), (int) config('farah.api.max_per_page', 50)));
+            ->paginate($this->perPage($request));
 
         // One query for the whole page: which of these orders were already rated ("rate" chip in the app).
         $rated = Review::whereIn('order_id', $bookings->pluck('order_id')->filter()->unique())->pluck('order_id')->flip();

@@ -3,6 +3,7 @@
 namespace App\Http\Resources;
 
 use App\Models\Booking;
+use App\Models\Refund;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -30,7 +31,7 @@ class BookingResource extends JsonResource
             'checked_in_at' => $this->checked_in_at?->toIso8601String(),
             // A refund request covering this booking is under review: the app hides "ask for a refund".
             'refund_pending' => $this->when($this->relationLoaded('order') && $this->order?->relationLoaded('pendingRefunds'), fn () => $this->order->pendingRefunds
-                ->contains(fn ($refund) => empty($refund->items) || in_array($this->id, array_map(fn ($line) => (int) ($line['booking_id'] ?? 0), $refund->items), true))),
+                ->contains(fn ($refund) => empty($refund->items) || in_array($this->id, Refund::bookingIds($refund->items), true))),
             'activity' => $this->whenLoaded('activity', fn () => ['id' => $this->activity_id, 'name' => $this->activity?->tr('name')]),
             'resource' => $this->whenLoaded('resource', fn () => ['id' => $this->resource_id, 'name' => $this->getRelation('resource')?->tr('name')]),
             'venue' => new VenueBriefResource($this->whenLoaded('venue')),

@@ -70,13 +70,17 @@ class KpiService
     public function summary(CarbonInterface $from, CarbonInterface $to): array
     {
         [$from, $to] = self::utc($from, $to);
-        $paid = Order::whereIn('status', Order::PAID_STATUSES)->whereBetween('confirmed_at', [$from, $to]);
+        // One pass over the paid orders of the range. "refunded" is the money given back on the orders counted
+        // here: the same figure as the sales report. A payment taken twice or for a slot already gone was never a
+        // sale, so returning it is not a "refund rate".
+        $paid = Order::whereIn('status', Order::PAID_STATUSES)->whereBetween('confirmed_at', [$from, $to])
+            ->selectRaw('COUNT(*) AS orders, SUM(total) AS gmv, SUM(refunded_amount) AS refunded')
+            ->toBase()
+            ->first();
 
-        $gmv = (float) (clone $paid)->sum('total');
-        $count = (clone $paid)->count();
-        // Money given back on the orders counted above: the same figure as the sales report. A payment taken
-        // twice or for a slot already gone was never a sale, so returning it is not a "refund rate".
-        $refunded = (float) (clone $paid)->sum('refunded_amount');
+        $gmv = (float) ($paid->gmv ?? 0);
+        $count = (int) ($paid->orders ?? 0);
+        $refunded = (float) ($paid->refunded ?? 0);
 
         $commission = (float) LedgerEntry::where('account', 'platform')
             ->whereBetween('created_at', [$from, $to])
@@ -115,17 +119,24 @@ class KpiService
             return request()->attributes->get($key);
         }
 
-        $counts = [
-            'providers' => Provider::where('status', ProviderStatus::Pending)->count(),
-            'documents' => ProviderDocument::where('status', DocumentStatus::Pending)->count(),
-            'venues' => Venue::where('status', VenueStatus::PendingReview)->count(),
-            'activities' => Activity::where('review_status', Activity::PENDING)->count(),
-            'sector_requests' => SectorRequest::where('status', RequestStatus::Pending)->count(),
-            'refunds' => Refund::where('status', RefundStatus::Requested)->count(),
-            'disputes' => Dispute::whereIn('status', ['open', 'under_review'])->count(),
-            'complaints' => Complaint::whereIn('status', [ComplaintStatus::Open, ComplaintStatus::InProgress])->count(),
-            'settlements' => Settlement::where('status', SettlementStatus::PendingApproval)->count(),
+        // Nine counts in one round trip (one sub-select per queue) instead of nine queries on every admin page.
+        $queues = [
+            'providers' => Provider::where('status', ProviderStatus::Pending),
+            'documents' => ProviderDocument::where('status', DocumentStatus::Pending),
+            'venues' => Venue::where('status', VenueStatus::PendingReview),
+            'activities' => Activity::where('review_status', Activity::PENDING),
+            'sector_requests' => SectorRequest::where('status', RequestStatus::Pending),
+            'refunds' => Refund::where('status', RefundStatus::Requested),
+            'disputes' => Dispute::whereIn('status', ['open', 'under_review']),
+            'complaints' => Complaint::whereIn('status', [ComplaintStatus::Open, ComplaintStatus::InProgress]),
+            'settlements' => Settlement::where('status', SettlementStatus::PendingApproval),
         ];
+
+        $query = DB::query();
+        foreach ($queues as $name => $queue) {
+            $query->selectSub($queue->selectRaw('COUNT(*)'), $name);
+        }
+        $counts = array_map('intval', (array) $query->get()->first());
 
         if (app()->bound('request')) {
             request()->attributes->set($key, $counts);

@@ -21,16 +21,22 @@ class ResolveProvider
 {
     public function handle(Request $request, Closure $next, ?string $permission = null): Response
     {
-        $query = ProviderMember::with('provider')
-            ->where('user_id', $request->user()->id)
-            ->where('is_active', true)
-            ->whereHas('provider');
+        // A route under the plain "provider" group that also asks for a permission ("provider:orders.view") runs
+        // this twice in one request: the second run reuses the membership the first one found.
+        $member = $request->attributes->get('provider_member');
 
-        if ($id = $request->header('X-Provider-Id')) {
-            $query->where('provider_id', (int) $id);
+        if (! $member instanceof ProviderMember) {
+            $query = ProviderMember::with('provider')
+                ->where('user_id', $request->user()->id)
+                ->where('is_active', true)
+                ->whereHas('provider');
+
+            if ($id = $request->header('X-Provider-Id')) {
+                $query->where('provider_id', (int) $id);
+            }
+
+            $member = $query->orderBy('id')->first();
         }
-
-        $member = $query->orderBy('id')->first();
 
         if (! $member) {
             return response()->json(['message' => __('api.providers.not_member'), 'code' => 'not_provider_member'], 403);

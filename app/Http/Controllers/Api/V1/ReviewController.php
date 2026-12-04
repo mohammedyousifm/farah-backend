@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Api\V1;
 
-use App\Enums\OrderStatus;
 use App\Exceptions\BusinessException;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\Customer\ReviewRequest;
@@ -18,8 +17,7 @@ class ReviewController extends Controller
         $user = $request->user();
         $order = $user->orders()->find($request->order_id);
 
-        $reviewable = [OrderStatus::Confirmed, OrderStatus::Completed, OrderStatus::PartiallyRefunded];
-        if (! $order || ! in_array($order->status, $reviewable, true)) {
+        if (! $order || ! $order->isStanding()) {
             throw new BusinessException(__('api.reviews.not_allowed'), 'review_not_allowed', 403);
         }
         // A visit is rated once it has begun (or the customer was checked in), not from the sofa beforehand.

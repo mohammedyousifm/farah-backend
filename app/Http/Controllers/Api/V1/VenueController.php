@@ -160,7 +160,7 @@ class VenueController extends Controller
             $window = $availability->window($model->venue, $yesterday);
 
             if ($window && $window[1]->greaterThan($now) && $window[1]->format('Y-m-d') === $day['date']) {
-                foreach ($availability->forDate($model, $yesterday)['resources'] as $row) {
+                foreach ($availability->day($model, $yesterday)['resources'] as $row) { // holds were released by forDate() above
                     $tonight[$row['resource']->id] = array_values(array_filter($row['slots'], fn (array $slot) => $slot['status'] !== 'past'
                         && $slot['starts_at']->setTimezone($timezone)->format('Y-m-d') === $day['date']));
                 }

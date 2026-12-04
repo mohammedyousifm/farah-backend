@@ -20,7 +20,7 @@ class InvoiceController extends Controller
             ->whereIn('status', Order::PAID_STATUSES)
             ->with(['provider', 'venue'])
             ->orderByDesc('confirmed_at')->orderByDesc('id')
-            ->paginate(min(max($request->integer('per_page', 20), 1), (int) config('farah.api.max_per_page', 50)));
+            ->paginate($this->perPage($request));
 
         return response()->json([
             'data' => $page->getCollection()->map(fn (Order $order) => $this->invoices->summary($this->invoices->issue($order)))->all(),
