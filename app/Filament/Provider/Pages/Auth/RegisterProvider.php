@@ -45,6 +45,7 @@ use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\HtmlString;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rules\Password;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Locked;
@@ -320,7 +321,13 @@ class RegisterProvider extends Register
         return $this->checkOnBlur(TextInput::make('password')
             ->label(__('filament-panels::auth/pages/register.form.password.label'))
             ->password()->revealable(filament()->arePasswordsRevealable())->required()
-            ->rule(Password::default())->showAllValidationMessages()
+            // One line for a weak password (the rules themselves), not one line per missing rule: four lines
+            // pushed everything below them down.
+            ->rule(fn () => function (string $attribute, #[SensitiveParameter] $value, \Closure $fail) {
+                if (Validator::make(['password' => $value], ['password' => Password::default()])->fails()) {
+                    $fail(__('provider.register.password_hint'));
+                }
+            })
             ->validationAttribute(__('filament-panels::auth/pages/register.form.password.validation_attribute'))
             // The rules are shown only while the empty field has the cursor: not before it is clicked, and gone
             // at the first character (register-wizard-style). What is still missing shows as errors on leaving.
