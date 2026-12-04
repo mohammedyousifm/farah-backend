@@ -150,8 +150,8 @@ class RegisterProvider extends Register
                         $fail(__('provider.register.phone_taken'));
                     }
                 }))),
+            // Typed once: the eye button shows what was typed, so no second "confirm password" box.
             $this->getPasswordFormComponent(),
-            $this->getPasswordConfirmationFormComponent(),
         ]);
     }
 
@@ -305,7 +305,7 @@ class RegisterProvider extends Register
 
     protected function draftExcept(): array
     {
-        return ['password', 'passwordConfirmation', 'email_code', 'phone_code'];
+        return ['password', 'email_code', 'phone_code'];
     }
 
     /** Errors show as soon as the person leaves a field, not only after pressing "create account". */
@@ -317,8 +317,6 @@ class RegisterProvider extends Register
 
     protected function getPasswordFormComponent(): Component
     {
-        // The match with the confirmation is checked on the confirmation field, so leaving this one first
-        // does not already say "does not match".
         return $this->checkOnBlur(TextInput::make('password')
             ->label(__('filament-panels::auth/pages/register.form.password.label'))
             ->password()->revealable(filament()->arePasswordsRevealable())->required()
@@ -330,16 +328,6 @@ class RegisterProvider extends Register
             ->extraFieldWrapperAttributes(['class' => 'farah-password-field'])
             ->extraInputAttributes(['dir' => 'ltr', 'autocomplete' => 'new-password', 'placeholder' => ' '])
             ->dehydrateStateUsing(fn (#[SensitiveParameter] $state) => Hash::make($state)));
-    }
-
-    protected function getPasswordConfirmationFormComponent(): Component
-    {
-        return $this->checkOnBlur(TextInput::make('passwordConfirmation')
-            ->label(__('filament-panels::auth/pages/register.form.password_confirmation.label'))
-            ->password()->revealable(filament()->arePasswordsRevealable())->required()
-            ->same('password')
-            ->extraInputAttributes(['dir' => 'ltr', 'autocomplete' => 'new-password'])
-            ->dehydrated(false));
     }
 
     /**
@@ -384,7 +372,6 @@ class RegisterProvider extends Register
 
         // AUTH-ADMIN-001: the reply to the final step must not carry the new password back to the browser.
         $this->data['password'] = null;
-        $this->data['passwordConfirmation'] = null;
 
         return app(RegistrationResponse::class);
     }

@@ -273,7 +273,6 @@ class ProviderPanelTest extends ProviderPanelTestCase
                 'email' => 'new.owner@example.com',
                 'phone' => '0551234567',
                 'password' => 'Secret-pass-123',
-                'passwordConfirmation' => 'Secret-pass-123',
                 'name_ar' => 'منشأة جديدة',
                 'name_en' => 'New Co',
                 'cr_number' => '1010101010',
@@ -308,7 +307,7 @@ class ProviderPanelTest extends ProviderPanelTestCase
 
         $form = [
             'name' => 'New Owner', 'email' => 'strict.owner@example.com', 'phone' => '05512345',
-            'password' => 'password1', 'passwordConfirmation' => 'password1',
+            'password' => 'password1',
             'name_ar' => 'منشأة', 'cr_number' => '1010101010', 'maps_url' => 'https://maps.app.goo.gl/AbCdEf123456',
             'city_id' => City::first()->id, 'sector_ids' => [Sector::first()->id], 'terms' => true,
         ];
@@ -321,11 +320,11 @@ class ProviderPanelTest extends ProviderPanelTestCase
         $this->assertSame(0, User::where('email', 'strict.owner@example.com')->count());
 
         // A Latin text in the Arabic name is refused (FARAH-DATA-001).
-        $page->fillForm([...$form, 'phone' => '0551234560', 'password' => 'Secret#2026', 'passwordConfirmation' => 'Secret#2026', 'name_ar' => 'Xena Cochran'])
+        $page->fillForm([...$form, 'phone' => '0551234560', 'password' => 'Secret#2026', 'name_ar' => 'Xena Cochran'])
             ->call('register')->assertHasFormErrors(['name_ar']);
 
         // A strong password and a valid mobile go through; no bank details are asked at sign-up.
-        $page->fillForm([...$form, 'phone' => '0551234560', 'password' => 'Secret#2026', 'passwordConfirmation' => 'Secret#2026'])
+        $page->fillForm([...$form, 'phone' => '0551234560', 'password' => 'Secret#2026'])
             ->call('sendCode', 'email')->set('data.email_code', '1234')->call('confirmCode', 'email')->call('sendCode', 'phone')->set('data.phone_code', '1234')->call('confirmCode', 'phone')
             ->call('register')->assertHasNoFormErrors();
 
