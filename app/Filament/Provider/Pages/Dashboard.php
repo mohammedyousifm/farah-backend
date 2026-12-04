@@ -7,6 +7,7 @@ use App\Filament\Provider\Widgets\LatestOrdersWidget;
 use App\Filament\Provider\Widgets\OnboardingWidget;
 use App\Filament\Provider\Widgets\ProviderStatsWidget;
 use App\Filament\Provider\Widgets\UpcomingBookingsWidget;
+use App\Filament\Provider\Widgets\UpgradePlanWidget;
 use Filament\Actions\Action;
 use Filament\Pages\Dashboard as BaseDashboard;
 
@@ -36,13 +37,14 @@ class Dashboard extends BaseDashboard
     public function getWidgets(): array
     {
         if (ProviderAccess::onboarding()) {
-            return [OnboardingWidget::class];
+            return [OnboardingWidget::class, UpgradePlanWidget::class];
         }
 
         return [
             ...(OnboardingWidget::needsVenueSetup($provider = ProviderAccess::provider()) || OnboardingWidget::hasOpenRequests($provider)
                 ? [OnboardingWidget::class] : []),
             ProviderStatsWidget::class, UpcomingBookingsWidget::class, LatestOrdersWidget::class,
+            UpgradePlanWidget::class,
         ];
     }
 

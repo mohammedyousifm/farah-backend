@@ -282,6 +282,7 @@ class ProviderPanelTest extends ProviderPanelTestCase
                 'sector_ids' => [Sector::first()->id],
                 'terms' => true,
             ])
+            ->call('sendCode', 'email')->set('data.email_code', '1234')->call('confirmCode', 'email')->call('sendCode', 'phone')->set('data.phone_code', '1234')->call('confirmCode', 'phone')
             ->call('register')
             ->assertHasNoFormErrors();
 
@@ -295,9 +296,9 @@ class ProviderPanelTest extends ProviderPanelTestCase
         $this->assertSame('https://maps.app.goo.gl/AbCdEf123456', $provider->maps_url);
         $this->assertTrue($provider->members()->where('user_id', $user->id)->where('role', 'owner')->exists());
         $this->assertAuthenticatedAs($user, 'provider');
-        $this->assertFalse($user->hasVerifiedEmail());
-        $this->get(Dashboard::getUrl(tenant: $provider))->assertRedirect();
-        $user->markEmailAsVerified();
+        // The e-mail and the mobile were confirmed with a code on the sign-up page: the dashboard opens at once.
+        $this->assertTrue($user->hasVerifiedEmail());
+        $this->assertNotNull($user->phone_verified_at);
         $this->actingAs($user->fresh(), 'provider')->get(Dashboard::getUrl(tenant: $provider))->assertOk();
     }
 
@@ -325,6 +326,7 @@ class ProviderPanelTest extends ProviderPanelTestCase
 
         // A strong password and a valid mobile go through; no bank details are asked at sign-up.
         $page->fillForm([...$form, 'phone' => '0551234560', 'password' => 'Secret#2026', 'passwordConfirmation' => 'Secret#2026'])
+            ->call('sendCode', 'email')->set('data.email_code', '1234')->call('confirmCode', 'email')->call('sendCode', 'phone')->set('data.phone_code', '1234')->call('confirmCode', 'phone')
             ->call('register')->assertHasNoFormErrors();
 
         $user = User::where('email', 'strict.owner@example.com')->firstOrFail();

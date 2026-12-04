@@ -9,6 +9,7 @@ use App\Exceptions\BusinessException;
 use App\Filament\Provider\Pages\Auth\RegisterProvider;
 use App\Filament\Provider\Pages\Dashboard;
 use App\Filament\Provider\Pages\MyPlan;
+use App\Filament\Provider\Widgets\UpgradePlanWidget;
 use App\Models\HomeSection;
 use App\Models\Plan;
 use App\Models\User;
@@ -284,23 +285,27 @@ class PlanTest extends ProviderPanelTestCase
             ->assertSee('/provider/register?plan='.$paid->id, false);
     }
 
-    public function test_a_plan_chosen_at_sign_up_is_preselected_and_becomes_a_request(): void
+    public function test_sign_up_asks_for_no_plan_and_one_picked_on_the_website_becomes_a_request(): void
     {
         $this->plan([], price: 0, free: true);
         $paid = $this->plan([[PlanFeature::SearchBoost, null, null]]);
         Filament::setCurrentPanel(Filament::getPanel('provider'));
 
-        $this->get('/provider/register?plan='.$paid->id)->assertOk()->assertSee(__('provider.register.plan'));
+        // Sign-up has no plan step: the plan picked on the website is only mentioned.
+        $this->get('/provider/register')->assertOk()->assertDontSee($paid->tr('name'));
+        $this->get('/provider/register?plan='.$paid->id)->assertOk()
+            ->assertSee(__('provider.register.plan_from_site', ['plan' => $paid->tr('name')]));
 
         Livewire::withQueryParams(['plan' => $paid->id])
             ->test(RegisterProvider::class)
-            ->assertFormSet(['plan_id' => $paid->id])
+            ->assertSet('chosenPlan', $paid->id)
             ->fillForm([
                 'name' => 'New Owner', 'email' => 'new.owner@example.com', 'phone' => '0551234567',
                 'password' => 'Secret-pass-123', 'passwordConfirmation' => 'Secret-pass-123',
                 'name_ar' => 'منشأة جديدة', 'cr_number' => '1010101010', 'maps_url' => 'https://maps.app.goo.gl/AbCdEf123456',
                 'city_id' => $this->city->id, 'sector_ids' => [$this->sector->id], 'terms' => true,
             ])
+            ->call('sendCode', 'email')->set('data.email_code', '1234')->call('confirmCode', 'email')->call('sendCode', 'phone')->set('data.phone_code', '1234')->call('confirmCode', 'phone')
             ->call('register')
             ->assertHasNoFormErrors();
 
@@ -308,6 +313,37 @@ class PlanTest extends ProviderPanelTestCase
         $request = $provider->subscriptions()->firstOrFail();
         $this->assertSame([$paid->id, SubscriptionStatus::Pending], [$request->plan_id, $request->status]);
         $this->assertFalse(app(SubscriptionService::class)->has($provider, PlanFeature::SearchBoost), 'it waits for approval and payment');
+    }
+
+    public function test_the_dashboard_offers_the_upgrade_to_a_provider_on_the_free_plan_only(): void
+    {
+        $this->plan([], price: 0, free: true);
+        $paid = $this->plan([[PlanFeature::SearchBoost, null, null]]);
+        Filament::setCurrentPanel(Filament::getPanel('provider'));
+
+        Livewire::test(RegisterProvider::class)
+            ->fillForm([
+                'name' => 'Free Owner', 'email' => 'free.owner@example.com', 'phone' => '0551234568',
+                'password' => 'Secret-pass-123', 'passwordConfirmation' => 'Secret-pass-123',
+                'name_ar' => 'منشأة مجانية', 'cr_number' => '1010101011', 'maps_url' => 'https://maps.app.goo.gl/AbCdEf123456',
+                'city_id' => $this->city->id, 'sector_ids' => [$this->sector->id], 'terms' => true,
+            ])
+            // Not confirmed yet: neither "Next" nor "Create account" goes through.
+            ->call('register')->assertHasErrors(['data.email', 'data.phone'])
+            ->call('sendCode', 'email')->set('data.email_code', '1234')->call('confirmCode', 'email')->call('sendCode', 'phone')->set('data.phone_code', '1234')->call('confirmCode', 'phone')
+            ->call('register')
+            ->assertHasNoFormErrors();
+
+        $user = User::where('email', 'free.owner@example.com')->firstOrFail();
+        $provider = $user->ownedProvider;
+        $this->assertSame(0, $provider->subscriptions()->count(), 'no plan is asked for at sign-up');
+        $this->actingAs($user, 'provider');
+        Filament::setTenant($provider);
+        $this->assertTrue(UpgradePlanWidget::canView());
+
+        // A request that is waiting: the offer steps aside.
+        app(SubscriptionService::class)->request($provider, $paid, $user);
+        $this->assertFalse(UpgradePlanWidget::canView());
     }
 
     public function test_my_plan_page_renders_with_a_running_plan(): void

@@ -3,4 +3,7 @@
      show "Back" at the start and "Next" / "Create account" at the end. --}}
 <style>
     .farah-signup-wizard .fi-sc-wizard-footer > div:nth-child(2) { display: none !important; }
+
+    /* The password rules: hidden until the empty field is clicked, hidden again at the first character. */
+    .farah-password-field:not(:has(input:focus:placeholder-shown)) .fi-sc:has(.farah-password-hint) { display: none; }
 </style>
