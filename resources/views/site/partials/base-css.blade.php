@@ -46,9 +46,12 @@ header.top { position: sticky; top: 0; z-index: 20; backdrop-filter: blur(14px);
 .brand-ar { font-weight: 700; font-size: 1.3rem; }
 .brand-en { font-size: .58rem; letter-spacing: .45em; color: var(--muted); font-weight: 600; margin-top: .25rem; }
 nav.links { display: flex; gap: 1.4rem; font-size: .93rem; color: var(--muted); }
-nav.links a { padding: .25rem 0; }
+nav.links a { padding: .25rem 0; border-bottom: 2px solid transparent; transition: color .15s, border-color .15s; }
 nav.links a:hover, nav.links a[aria-current="page"] { color: var(--text); }
-.top-actions { display: flex; align-items: center; gap: .5rem; }
+nav.links a[aria-current="page"] { border-bottom-color: var(--accent); }
+nav.links a:focus-visible, .top-actions a:focus-visible, .menu-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: .4rem; }
+/* The account actions stand apart from the page links: a thin divider, sign-in quiet, registration the one filled button. */
+.top-actions { display: flex; align-items: center; gap: .5rem; padding-inline-start: 1rem; border-inline-start: 1px solid var(--line); }
 .lang { font-size: .88rem; color: var(--muted); padding: .45rem .7rem; border-radius: .6rem; white-space: nowrap; }
 .lang:hover { color: var(--text); background: rgba(255,255,255,.07); }
 .menu-btn { display: none; width: 2.6rem; height: 2.6rem; border-radius: .8rem; border: 1px solid var(--line); background: rgba(255,255,255,.04); color: var(--text); cursor: pointer; align-items: center; justify-content: center; padding: 0; }
@@ -61,6 +64,7 @@ nav.links a:hover, nav.links a[aria-current="page"] { color: var(--text); }
 .mnav li a { display: block; padding: .8rem .25rem; border-bottom: 1px solid var(--line); font-weight: 600; }
 .mnav li a:hover { color: var(--orange); }
 .mnav .mnav-actions { display: grid; gap: .6rem; padding: .75rem 0 1.25rem; }
+.mnav .lang { display: none; text-align: center; }
 
 /* Page heads (inner pages + errors) */
 .page-hero { position: relative; overflow: hidden; padding: 4rem 0 3rem; text-align: center; }
@@ -89,7 +93,10 @@ footer.site p { margin: .9rem 0 0; max-width: 22rem; }
     .foot-grid { grid-template-columns: 1fr 1fr; }
 }
 @media (max-width: 600px) {
-    .top-actions .btn { display: none; }
+    /* The registration button stays in reach on a phone; sign-in and the language move into the menu. */
+    .top-actions .btn-ghost, .top-actions .lang { display: none; }
+    .top-actions { padding-inline-start: 0; border-inline-start: 0; }
+    .mnav .lang { display: block; }
     .brand-en { display: none; }
     .foot-grid { grid-template-columns: 1fr; }
     .wrap { width: calc(100% - 2rem); }

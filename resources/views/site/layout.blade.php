@@ -17,9 +17,9 @@
     $navItems = [
         ['href' => $anchor('how'), 'label' => __('landing.nav.how')],
         ['href' => $anchor('features'), 'label' => __('landing.nav.features')],
-        ['href' => $anchor('sectors'), 'label' => __('landing.nav.sectors')],
+        ['href' => $anchor('sectors'), 'label' => __('landing.nav.sectors'), 'menu_only' => true],
         ['href' => $anchor('plans'), 'label' => __('landing.nav.plans')],
-        ['href' => $anchor('app'), 'label' => __('landing.nav.app')],
+        ['href' => $anchor('app'), 'label' => __('landing.nav.app'), 'menu_only' => true],
         ['href' => $anchor('faq'), 'label' => __('landing.nav.faq')],
         ['href' => route('site.contact'), 'label' => __('site.nav.contact'), 'current' => request()->routeIs('site.contact')],
     ];
@@ -90,7 +90,9 @@
                 <span class="brand-text" aria-hidden="true"><span class="brand-ar">فرة</span><span class="brand-en">FARAH</span></span>
             </a>
             <nav class="links" aria-label="{{ __('site.a11y.main_nav') }}">
+                {{-- The bar keeps the five links of the main journey; the menu on small screens lists them all. --}}
                 @foreach ($navItems as $item)
+                    @continue(! empty($item['menu_only']))
                     <a href="{{ $item['href'] }}" @if (! empty($item['current'])) aria-current="page" @endif>{{ $item['label'] }}</a>
                 @endforeach
             </nav>
@@ -115,6 +117,7 @@
                 <div class="mnav-actions">
                     <a class="btn btn-primary" href="{{ $registerUrl }}">{{ __('landing.join') }}</a>
                     <a class="btn btn-ghost" href="{{ $loginUrl }}">{{ __('landing.sign_in') }}</a>
+                    <a class="lang" href="{{ $switchUrl }}" hreflang="{{ $otherLang }}" lang="{{ $otherLang }}">{{ __('landing.switch_lang') }}</a>
                 </div>
             </nav>
         </div>
