@@ -59,7 +59,7 @@ return [
     ],
 
     'sectors' => [
-        'title' => 'Activities that fit your venue',
+        'title' => 'Activities that fit every kind of venue',
         'subtitle' => 'Pick your activity type, or request a new one after you register.',
         'categories' => '{0} No sub-categories|{1} 1 category|[2,*] :count categories',
         'empty' => 'Activities will be announced soon.',

@@ -103,13 +103,19 @@ section.block:nth-of-type(odd) { background: var(--bg-2); }
 .feature h3 { margin: 0 0 .35rem; font-size: 1.1rem; }
 .feature p { margin: 0; color: var(--muted); font-size: .95rem; line-height: 1.7; }
 
-.sectors { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); gap: 1rem; }
-.sector { padding: 1.5rem; border-radius: var(--radius); border: 1px solid var(--line); background: var(--card); }
-.sector-icon { margin-bottom: .8rem; color: var(--accent); }
-.sector h3 { margin: 0 0 .25rem; font-size: 1.08rem; }
-.sector .count { color: var(--muted); font-size: .85rem; }
-.chips { display: flex; flex-wrap: wrap; gap: .35rem; margin: .8rem 0 0; padding: 0; list-style: none; }
-.chip { font-size: .78rem; padding: .15rem .6rem; border-radius: 999px; background: rgba(255,255,255,.07); color: var(--muted); }
+.sectors { display: grid; grid-template-columns: repeat(5, 1fr); gap: 1rem; }
+/* One shape for every activity: 4:3, the name at the bottom. With a photo the name sits on a dark fade over it. */
+.sector { position: relative; aspect-ratio: 4 / 3; overflow: hidden; border-radius: var(--radius); border: 1px solid rgba(255,255,255,.13); background: rgba(255,255,255,.055); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .7rem; text-align: center; padding: 1rem; transition: border-color .2s, transform .2s; }
+.sector:hover { border-color: rgba(168,85,247,.55); transform: translateY(-2px); }
+.sector-icon { flex-shrink: 0; width: 3.4rem; height: 3.4rem; border-radius: 50%; display: grid; place-items: center; color: var(--accent); background: rgba(168,85,247,.14); }
+.sector-icon .ico { width: 1.8rem; height: 1.8rem; }
+.sector h3 { margin: 0; font-size: 1.08rem; }
+.sector .count { color: var(--muted); font-size: .82rem; margin-top: .1rem; }
+.sector.has-photo { padding: 0; justify-content: flex-end; align-items: stretch; }
+.sector.has-photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.sector.has-photo .sector-label { position: relative; padding: 2.2rem 1rem .85rem; text-align: start; background: linear-gradient(to top, rgba(8,6,14,.92), rgba(8,6,14,.55) 55%, transparent); }
+.sector.has-photo h3 { color: #fff; }
+.sector.has-photo .count { color: rgba(255,255,255,.82); }
 
 .plans { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 1rem; align-items: stretch; }
 .plan { display: flex; flex-direction: column; padding: 1.6rem; border-radius: var(--radius); background: var(--card); border: 1px solid var(--line); transition: border-color .2s, transform .2s; }
@@ -145,6 +151,7 @@ section.block:nth-of-type(odd) { background: var(--bg-2); }
 
 @media (max-width: 1024px) {
     .steps { grid-template-columns: repeat(2, 1fr); row-gap: 2.2rem; }
+    .sectors { grid-template-columns: repeat(3, 1fr); }
     .step:not(:last-child)::after { display: none; }
     .features { grid-template-columns: repeat(2, 1fr); }
 }
@@ -155,6 +162,11 @@ section.block:nth-of-type(odd) { background: var(--bg-2); }
 }
 @media (max-width: 600px) {
     .steps, .features { grid-template-columns: 1fr; }
+    .sectors { grid-template-columns: repeat(2, 1fr); gap: .75rem; }
+    .sector h3 { font-size: 1rem; }
+    .sector { gap: .45rem; padding: .7rem; }
+    .sector-icon { width: 2.7rem; height: 2.7rem; }
+    .sector-icon .ico { width: 1.45rem; height: 1.45rem; }
     .cta-row .btn { width: 100%; }
     .store { min-width: 0; flex: 1 1 10rem; }
     .final { padding: 3rem 1.1rem; }
@@ -269,17 +281,20 @@ section.block:nth-of-type(odd) { background: var(--bg-2); }
             @else
                 <div class="sectors">
                     @foreach ($sectors as $sector)
-                        <div class="sector">
-                            <div class="sector-icon">{!! $sectorIcon($sector->icon) !!}</div>
-                            <h3>{{ $sector->tr('name') }}</h3>
-                            <div class="count">{{ trans_choice('landing.sectors.categories', $sector->categories->count(), ['count' => $sector->categories->count()]) }}</div>
-                            @if ($sector->categories->isNotEmpty())
-                                <ul class="chips">
-                                    @foreach ($sector->categories->take(4) as $category)
-                                        <li class="chip">{{ $category->tr('name') }}</li>
-                                    @endforeach
-                                </ul>
+                        {{-- A photo of the activity when the admin uploaded one (Sectors → image); the drawn icon until then. --}}
+                        @php $photo = \App\Support\Thumb::url($sector->image); @endphp
+                        <div @class(['sector', 'has-photo' => $photo])>
+                            @if ($photo)
+                                <img src="{{ $photo }}" alt="{{ $sector->tr('name') }}" width="720" height="540" loading="lazy" decoding="async">
+                            @else
+                                <div class="sector-icon" aria-hidden="true">{!! $sectorIcon($sector->icon) !!}</div>
                             @endif
+                            <div class="sector-label">
+                                <h3>{{ $sector->tr('name') }}</h3>
+                                @if ($sector->categories->isNotEmpty())
+                                    <div class="count">{{ trans_choice('landing.sectors.categories', $sector->categories->count(), ['count' => $sector->categories->count()]) }}</div>
+                                @endif
+                            </div>
                         </div>
                     @endforeach
                 </div>
