@@ -109,7 +109,7 @@ class PublicSiteTest extends TestCase
     {
         foreach (['ar', 'en'] as $locale) {
             $html = $this->get('/?lang='.$locale)->assertOk()
-                ->assertSee(__('landing.app.title', [], $locale))
+                ->assertSeeText(__('landing.app.title', [], $locale))
                 ->assertSee(__('landing.faq.items.2.q', [], $locale))
                 ->getContent();
 

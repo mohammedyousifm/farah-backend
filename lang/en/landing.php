@@ -30,9 +30,9 @@ return [
     ],
 
     'hero' => [
-        'badge' => 'For billiards halls, bowling centres, gaming lounges, karting tracks and courts',
+        'badge' => 'A complete platform for managing bookings',
         'cta_join' => 'List your venue for free',
-        'cta_how' => 'See how Farah works',
+        'cta_how' => 'Explore the features',
     ],
 
     'how' => [
@@ -67,8 +67,9 @@ return [
     ],
 
     'app' => [
-        'title' => 'Bring your venue closer to your customers with Farah',
-        'subtitle' => 'Manage bookings, organise your schedule and welcome your customers from one place.',
+        'title' => 'Run your venue with ease, and serve your customers smarter.',
+        'title_accent' => 'smarter.',
+        'subtitle' => 'Take your customers’ bookings, organise your schedule and follow your business with ease, all from one platform.',
         'stores_label' => 'The Farah app for your customers',
         'soon' => 'Coming soon',
         'app_store' => 'App Store',

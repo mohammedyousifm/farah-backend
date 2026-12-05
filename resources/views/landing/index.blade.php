@@ -54,6 +54,15 @@
 .hero::before { content: ""; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(44rem 30rem at 22% 50%, rgba(123,47,247,.22), transparent 65%); }
 .hero-grid { position: relative; display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr); gap: 2.5rem; align-items: center; }
 .hero-grid > .phone { justify-self: center; }
+/* A soft violet disc behind the phone. */
+.hero-grid::after { content: ""; position: absolute; z-index: 0; inset-inline-end: 4%; top: 50%; width: 30rem; height: 30rem; max-width: 45%; transform: translateY(-40%); border-radius: 50%; pointer-events: none; background: radial-gradient(circle at 50% 35%, rgba(168,85,247,.38), rgba(123,47,247,.12) 55%, transparent 70%); }
+.hero-grid > * { position: relative; z-index: 1; }
+.hero-badge { padding: .5rem 1.1rem; font-size: .95rem; color: var(--text); border-color: rgba(168,85,247,.55); background: rgba(168,85,247,.12); }
+.hero-badge .ico { width: 1.2rem; height: 1.2rem; color: var(--accent); }
+.hero-accent { position: relative; display: inline-block; color: var(--accent); }
+.hero-accent::after { content: ""; position: absolute; inset-inline: -.15em; bottom: -.12em; height: .16em; border-radius: 999px; background: linear-gradient(90deg, var(--magenta), var(--purple)); transform: rotate(-2deg); }
+.cta-row .btn { padding: .95rem 1.7rem; font-size: 1.05rem; }
+.cta-row .btn .ico { width: 1.25rem; height: 1.25rem; }
 .hero h1 { text-wrap: balance; font-size: clamp(2rem, 5vw, 3.5rem); line-height: 1.2; margin: 1.1rem 0 1rem; font-weight: 700; letter-spacing: -.01em; }
 .hero p.lead { font-size: 1.12rem; color: var(--muted); max-width: 36rem; margin: 0 0 2rem; }
 .cta-row { display: flex; flex-wrap: wrap; gap: .75rem; }
@@ -163,6 +172,7 @@ section.block:nth-of-type(odd) { background: var(--bg-2); }
 }
 @media (max-width: 820px) {
     .hero-grid { grid-template-columns: minmax(0, 1fr); gap: 2.5rem; }
+    .hero-grid::after { display: none; }
     .phone { height: auto; width: min(17rem, 100%); justify-self: center; }
     section.block { padding: 4rem 0; }
 }
@@ -183,12 +193,13 @@ section.block:nth-of-type(odd) { background: var(--bg-2); }
     <section class="hero" id="app" aria-labelledby="hero-title">
         <div class="wrap hero-grid">
             <div>
-                <span class="badge"><span class="badge-dot" aria-hidden="true"></span>{{ __('landing.hero.badge') }}</span>
-                <h1 id="hero-title">{{ __('landing.app.title') }}</h1>
+                <span class="badge hero-badge">{!! $icon('calendar-days') !!}{{ __('landing.hero.badge') }}</span>
+                {{-- The last word of the headline carries the brand colour and a drawn underline. --}}
+                <h1 id="hero-title">{!! str_replace(e(__('landing.app.title_accent')), '<span class="hero-accent">'.e(__('landing.app.title_accent')).'</span>', e(__('landing.app.title'))) !!}</h1>
                 <p class="lead">{{ __('landing.app.subtitle') }}</p>
                 <div class="cta-row">
-                    <a class="btn btn-primary" href="{{ $registerUrl }}">{{ __('landing.hero.cta_join') }}</a>
-                    <a class="btn btn-ghost" href="#how">{{ __('landing.hero.cta_how') }}</a>
+                    <a class="btn btn-primary" href="{{ $registerUrl }}">{!! $icon('plus') !!}{{ __('landing.hero.cta_join') }}</a>
+                    <a class="btn btn-ghost" href="#features">{!! $icon('play') !!}{{ __('landing.hero.cta_how') }}</a>
                 </div>
                     {{-- Placeholders until the app is published: not links, clearly marked "coming soon". --}}
                     <p class="stores-label">{{ __('landing.app.stores_label') }}</p>
