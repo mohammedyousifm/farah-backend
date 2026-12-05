@@ -77,21 +77,31 @@ nav.links a:focus-visible, .top-actions a:focus-visible, .menu-btn:focus-visible
 .badge-dot { width: .5rem; height: .5rem; border-radius: 999px; background: var(--grad); }
 
 /* Footer */
-footer.site { border-top: 1px solid var(--line); padding: 3rem 0 2rem; margin-top: 5rem; color: var(--muted); font-size: .95rem; line-height: 1.8; }
-.foot-grid { display: grid; grid-template-columns: 1.5fr 1fr 1fr 1fr; gap: 2rem; }
-footer.site h2 { color: var(--text); margin: 0 0 .9rem; font-size: 1rem; }
+footer.site { position: relative; margin-top: 5rem; padding: 3.5rem 0 1.75rem; background: var(--bg-2); color: var(--muted); font-size: .95rem; line-height: 1.8; }
+footer.site::before { content: ""; position: absolute; inset-inline: 0; top: 0; height: 2px; background: var(--grad); opacity: .7; }
+.foot-grid { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 2.5rem; }
+footer.site h2 { color: var(--text); margin: 0 0 1rem; font-size: 1rem; }
 footer.site ul { list-style: none; padding: 0; margin: 0; display: grid; gap: .6rem; }
-footer.site a:hover { color: var(--text); text-decoration: underline; text-underline-offset: 4px; }
+footer.site a { transition: color .15s; }
+footer.site a:hover { color: var(--text); }
+footer.site nav ul a:hover, .copy-links a:hover { text-decoration: underline; text-underline-offset: 4px; }
 footer.site a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: .3rem; }
-footer.site p { margin: .9rem 0 0; max-width: 22rem; }
-.legal { margin-top: 2.5rem; padding-top: 1.5rem; border-top: 1px solid var(--line); display: flex; flex-wrap: wrap; gap: .4rem 1.75rem; font-size: .82rem; }
+.foot-brand p { margin: 1rem 0 1.25rem; max-width: 24rem; }
+footer.site ul.foot-contact { display: flex; flex-wrap: wrap; gap: .6rem; }
+.foot-contact a { display: inline-flex; align-items: center; gap: .5rem; padding: .45rem .95rem; border-radius: 999px; border: 1px solid var(--line); background: rgba(255,255,255,.04); color: var(--text); font-size: .9rem; }
+.foot-contact a:hover { border-color: rgba(168,85,247,.6); background: rgba(168,85,247,.12); }
+.foot-contact .ico { width: 1.05rem; height: 1.05rem; color: var(--accent); }
+.legal { margin-top: 2.75rem; padding-top: 1.5rem; border-top: 1px solid var(--line); display: flex; flex-wrap: wrap; gap: .4rem 1.75rem; font-size: .82rem; }
 .legal strong { color: var(--text); }
-.copy { margin-top: 1rem; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 1rem; font-size: .82rem; }
+.copy { margin-top: 1rem; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .5rem 1.5rem; font-size: .85rem; }
+.copy-links { display: flex; flex-wrap: wrap; gap: .25rem 1.5rem; }
+.copy-links a { color: var(--text); padding: .3rem 0; }
 
 @media (max-width: 1024px) {
     nav.links { display: none; }
     .menu-btn { display: inline-flex; }
     .foot-grid { grid-template-columns: 1fr 1fr; }
+    .foot-brand { grid-column: 1 / -1; }
 }
 @media (max-width: 600px) {
     /* The registration button stays in reach on a phone; sign-in and the language move into the menu. */
@@ -100,9 +110,9 @@ footer.site p { margin: .9rem 0 0; max-width: 22rem; }
     .mnav .lang { display: block; }
     /* Footer links tall enough for a thumb. */
     footer.site ul { gap: .15rem; }
-    footer.site ul a { display: inline-block; padding: .4rem 0; }
+    footer.site nav ul a { display: inline-block; padding: .4rem 0; }
+    .copy-links a { padding: .6rem 0; }
     .brand-en { display: none; }
-    .foot-grid { grid-template-columns: 1fr; }
     .wrap { width: calc(100% - 2rem); }
 }
 @media (prefers-reduced-motion: reduce) {

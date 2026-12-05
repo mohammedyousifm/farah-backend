@@ -128,14 +128,31 @@
     </main>
 
     <footer class="site">
+        @php
+            $company = config('farah.company');
+            $ar = app()->getLocale() === 'ar';
+            $ficon = fn (string $name) => svg('heroicon-o-'.$name, 'ico')->toHtml();
+            // The two legal pages sit in the bottom bar; the other pages stay in the links column.
+            $legalPages = collect($footerPages)->only(['terms', 'privacy']);
+            $otherPages = collect($footerPages)->except(['terms', 'privacy']);
+        @endphp
         <div class="wrap">
             <div class="foot-grid">
-                <div>
+                <div class="foot-brand">
                     <a href="{{ $home }}" class="brand" aria-label="{{ __('site.a11y.home') }}">
                         <img src="{{ asset('images/logo-mark-sm.png') }}" alt="" width="27" height="36" loading="lazy" decoding="async">
                         <span class="brand-text" aria-hidden="true"><span class="brand-ar">فرة</span><span class="brand-en">FARAH</span></span>
                     </a>
                     <p>{{ __('landing.footer.tagline') }}</p>
+                    <ul class="foot-contact" aria-label="{{ __('landing.footer.contact') }}">
+                        @if ($phoneHref)
+                            <li><a href="tel:{{ $phoneHref }}">{!! $ficon('phone') !!}<span class="ltr">{{ $supportPhone }}</span></a></li>
+                            <li><a href="{{ $whatsApp }}" rel="noopener" target="_blank">{!! $ficon('chat-bubble-left-right') !!}<span>{{ __('site.footer.whatsapp') }}</span></a></li>
+                        @endif
+                        @if ($supportEmail)
+                            <li><a href="mailto:{{ $supportEmail }}">{!! $ficon('envelope') !!}<span class="ltr">{{ $supportEmail }}</span></a></li>
+                        @endif
+                    </ul>
                 </div>
                 <nav aria-labelledby="foot-providers">
                     <h2 id="foot-providers">{{ __('landing.footer.providers') }}</h2>
@@ -143,36 +160,21 @@
                         <li><a href="{{ $registerUrl }}">{{ __('landing.join') }}</a></li>
                         <li><a href="{{ $loginUrl }}">{{ __('landing.sign_in') }}</a></li>
                         <li><a href="{{ $anchor('how') }}">{{ __('landing.nav.how') }}</a></li>
+                        <li><a href="{{ $anchor('plans') }}">{{ __('landing.nav.plans') }}</a></li>
                         <li><a href="{{ $anchor('faq') }}">{{ __('landing.nav.faq') }}</a></li>
                     </ul>
                 </nav>
                 <nav aria-labelledby="foot-company">
                     <h2 id="foot-company">{{ __('site.footer.company') }}</h2>
                     <ul>
-                        @foreach ($footerPages as $slug => $footerPage)
+                        @foreach ($otherPages as $slug => $footerPage)
                             <li><a href="{{ route('site.page', $slug) }}">{{ $footerPage->tr('title') }}</a></li>
                         @endforeach
                         <li><a href="{{ route('site.contact') }}">{{ __('site.nav.contact') }}</a></li>
-                    </ul>
-                </nav>
-                <div>
-                    <h2>{{ __('landing.footer.contact') }}</h2>
-                    <ul>
-                        @if ($phoneHref)
-                            <li><a class="ltr" href="tel:{{ $phoneHref }}">{{ $supportPhone }}</a></li>
-                            <li><a href="{{ $whatsApp }}" rel="noopener" target="_blank">{{ __('site.footer.whatsapp') }}</a></li>
-                        @endif
-                        @if ($supportEmail)
-                            <li><a class="ltr" href="mailto:{{ $supportEmail }}">{{ $supportEmail }}</a></li>
-                        @endif
                         <li><a href="{{ $switchUrl }}" hreflang="{{ $otherLang }}" lang="{{ $otherLang }}">{{ __('landing.switch_lang') }}</a></li>
                     </ul>
-                </div>
+                </nav>
             </div>
-            @php
-                $company = config('farah.company');
-                $ar = app()->getLocale() === 'ar';
-            @endphp
             <div class="legal">
                 <span><strong>{{ $ar ? $company['name_ar'] : $company['name_en'] }}</strong> · {{ $ar ? $company['type_ar'] : $company['type_en'] }}</span>
                 <span>{{ __('site.footer.cr_number') }}: <span class="ltr">{{ $company['cr_number'] }}</span></span>
@@ -181,7 +183,13 @@
             </div>
             <div class="copy">
                 <span>© {{ date('Y') }} {{ $ar ? $company['name_ar'] : $company['name_en'] }}. {{ __('landing.footer.rights') }}</span>
-                <span class="ltr">farah.com.sa</span>
+                @if ($legalPages->isNotEmpty())
+                    <nav class="copy-links" aria-label="{{ __('site.footer.legal') }}">
+                        @foreach ($legalPages as $slug => $legalPage)
+                            <a href="{{ route('site.page', $slug) }}">{{ $legalPage->tr('title') }}</a>
+                        @endforeach
+                    </nav>
+                @endif
             </div>
         </div>
     </footer>

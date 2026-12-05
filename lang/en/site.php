@@ -24,6 +24,7 @@ return [
     'footer' => [
         'company' => 'Company',
         'whatsapp' => 'WhatsApp',
+        'legal' => 'Legal pages',
         'cr_number' => 'Commercial registration',
         'vat_number' => 'VAT number',
     ],
