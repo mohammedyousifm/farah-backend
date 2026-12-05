@@ -17,15 +17,16 @@ return [
     'sign_in' => 'Sign in',
     'join' => 'List your venue',
     'plans' => [
-        'title' => 'Plans for store owners',
-        'subtitle' => 'Start free, and move up whenever you want more visibility and more activities.',
+        'title' => 'Choose the plan that fits your venue',
+        'subtitle' => 'Start free, and move up whenever you want more visibility.',
         'free' => 'Free',
         'currency' => 'SAR',
         'days' => ':days days',
         'up_to' => 'up to :count',
         'start_free' => 'Start free',
-        'choose' => 'Start with this plan',
-        'note' => 'You choose your plan when you sign up. A paid plan starts once your account is approved and the payment confirmed; until then you are on the free plan.',
+        'choose' => 'Choose this plan',
+        'not_included' => 'Not included',
+        'note' => 'Every account starts on the free plan. A paid plan starts once your account is approved and the payment confirmed, and you can change it later from your dashboard.',
     ],
 
     'hero' => [

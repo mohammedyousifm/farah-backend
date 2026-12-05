@@ -117,17 +117,24 @@ section.block:nth-of-type(odd) { background: var(--bg-2); }
 .sector.has-photo h3 { color: #fff; }
 .sector.has-photo .count { color: rgba(255,255,255,.82); }
 
-.plans { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 1rem; align-items: stretch; }
-.plan { display: flex; flex-direction: column; padding: 1.6rem; border-radius: var(--radius); background: var(--card); border: 1px solid var(--line); transition: border-color .2s, transform .2s; }
-.plan h3 { margin: 0 0 .5rem; font-size: 1.15rem; }
-.plan-price { font-size: 1.9rem; font-weight: 700; line-height: 1.2; margin-bottom: .6rem; }
-.plan-price small { font-size: .85rem; font-weight: 400; color: var(--muted); }
-.plan > p { margin: 0 0 1rem; color: var(--muted); font-size: .92rem; }
-.plan ul { list-style: none; padding: 0; margin: 0 0 1.4rem; display: grid; gap: .5rem; font-size: .93rem; }
+.plans { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); gap: 1.1rem; align-items: stretch; max-width: 62rem; margin-inline: auto; }
+/* Same rows in every card (name, price, one line of what it is, the features, the button), so plans compare across. */
+.plan { display: flex; flex-direction: column; padding: 1.7rem; border-radius: var(--radius); background: rgba(255,255,255,.055); border: 1px solid rgba(255,255,255,.13); transition: border-color .2s, transform .2s; }
+.plan:hover { border-color: rgba(168,85,247,.55); transform: translateY(-2px); }
+.plan h3 { margin: 0 0 .7rem; font-size: 1.2rem; }
+.plan-price { display: flex; align-items: baseline; gap: .45rem; min-height: 3.2rem; margin-bottom: .5rem; }
+.plan-price b { font-size: 2.5rem; font-weight: 800; line-height: 1; }
+.plan-unit { font-size: 1rem; font-weight: 600; }
+.plan-price small { font-size: .9rem; font-weight: 400; color: var(--muted); }
+.plan-desc { margin: 0 0 1.1rem; padding-bottom: 1.1rem; border-bottom: 1px solid var(--line); color: var(--muted); font-size: .93rem; min-height: 4.4rem; }
+.plan ul { list-style: none; padding: 0; margin: 0 0 1.5rem; display: grid; gap: .6rem; font-size: .94rem; }
 .plan li { display: flex; gap: .5rem; align-items: flex-start; }
-.plan li .ico { width: 1.1rem; height: 1.1rem; flex-shrink: 0; margin-top: .2rem; color: var(--accent); }
+.plan li .ico { width: 1.15rem; height: 1.15rem; flex-shrink: 0; margin-top: .2rem; color: var(--accent); }
+.plan li.is-off { color: #8f8f99; }
+.plan li.is-off .ico { color: #6f6f7a; }
 .plan li small { color: var(--muted); }
 .plan .btn { margin-top: auto; justify-content: center; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
 .plans-note { text-align: center; color: var(--muted); font-size: .9rem; margin: 1.5rem 0 0; }
 
 .faq { max-width: 50rem; margin: 0 auto; display: grid; gap: .9rem; }
@@ -302,7 +309,7 @@ section.block:nth-of-type(odd) { background: var(--bg-2); }
         </div>
     </section>
 
-    {{-- Plans for store owners: the choice is made here or on the sign-up form, before the account exists. --}}
+    {{-- Plans for store owners. Everyone starts free; a paid plan picked here is asked for once the account exists. --}}
     @if ($plans->isNotEmpty())
         <section class="block" id="plans" aria-labelledby="plans-title">
             <div class="wrap">
@@ -310,28 +317,36 @@ section.block:nth-of-type(odd) { background: var(--bg-2); }
                     <h2 id="plans-title">{{ __('landing.plans.title') }}</h2>
                     <p>{{ __('landing.plans.subtitle') }}</p>
                 </div>
+                @php
+                    // Every feature any plan offers, in the order of the fullest plan: each card lists them all and
+                    // marks what it includes, so the difference between two plans is read across, not worked out.
+                    $key = fn ($item) => $item->feature instanceof \BackedEnum ? $item->feature->value : (string) $item->feature;
+                    $allFeatures = $plans->sortByDesc(fn ($p) => $p->items->count())->flatMap(fn ($p) => $p->items)
+                        ->unique(fn ($item) => $key($item))->values();
+                @endphp
                 <div class="plans">
                     @foreach ($plans as $plan)
+                        @php $own = $plan->items->keyBy(fn ($item) => $key($item)); @endphp
                         <div @class(['plan', 'is-free' => $plan->is_free])>
                             <h3>{{ $plan->tr('name') }}</h3>
                             <div class="plan-price">
                                 @if ($plan->is_free)
-                                    {{ __('landing.plans.free') }}
+                                    <b>{{ __('landing.plans.free') }}</b>
                                 @else
-                                    <span class="ltr">{{ number_format($plan->price) }}</span> {{ __('landing.plans.currency') }}
-                                    <small>/ {{ __('landing.plans.days', ['days' => $plan->duration_days]) }}</small>
+                                    <b><span class="ltr">{{ number_format($plan->price) }}</span></b>
+                                    <span class="plan-unit">{{ __('landing.plans.currency') }} <small>/ {{ __('landing.plans.days', ['days' => $plan->duration_days]) }}</small></span>
                                 @endif
                             </div>
-                            @if ($plan->tr('description'))
-                                <p>{{ $plan->tr('description') }}</p>
-                            @endif
+                            <p class="plan-desc">{{ $plan->tr('description') }}</p>
                             <ul>
-                                @foreach ($plan->items as $item)
-                                    <li>
-                                        {!! $icon('check-circle') !!}
+                                @foreach ($allFeatures as $feature)
+                                    @php $item = $own->get($key($feature)); @endphp
+                                    <li @class(['is-off' => ! $item])>
+                                        {!! $icon($item ? 'check-circle' : 'minus-circle') !!}
                                         <span>
-                                            {{ $item->feature->getLabel() }}@if ($item->value) ({{ __('landing.plans.up_to', ['count' => $item->value]) }})@endif
-                                            @if (! $plan->is_free && $item->days && $item->days < $plan->duration_days)
+                                            @unless ($item)<span class="sr-only">{{ __('landing.plans.not_included') }}: </span>@endunless
+                                            {{ $feature->feature->getLabel() }}@if ($item?->value) ({{ __('landing.plans.up_to', ['count' => $item->value]) }})@endif
+                                            @if ($item && ! $plan->is_free && $item->days && $item->days < $plan->duration_days)
                                                 <small>· {{ __('landing.plans.days', ['days' => $item->days]) }}</small>
                                             @endif
                                         </span>
