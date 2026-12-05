@@ -38,6 +38,7 @@ use App\Filament\Provider\Widgets\OnboardingWidget;
 use App\Filament\Provider\Widgets\ProviderStatsWidget;
 use App\Filament\Provider\Widgets\UpcomingBookingsWidget;
 use App\Models\City;
+use App\Models\OtpCode;
 use App\Models\Provider;
 use App\Models\ProviderMember;
 use App\Models\Review;
@@ -263,6 +264,22 @@ class ProviderPanelTest extends ProviderPanelTestCase
         $this->panel($this->provider->fresh());
         $this->assertFalse(Schedule::canBook());
         $this->assertFalse(Schedule::canBlock());
+    }
+
+    public function test_sign_up_refuses_an_email_or_mobile_already_in_use_before_sending_a_code(): void
+    {
+        Filament::setCurrentPanel(Filament::getPanel('provider'));
+        User::create(['name' => 'Taken', 'email' => 'Taken.Person@example.com', 'phone' => '+966559998877', 'password' => 'password', 'type' => 'customer', 'status' => 'active']);
+        $codes = OtpCode::count();
+
+        Livewire::test(RegisterProvider::class)
+            ->fillForm(['name' => 'New Owner', 'email' => 'taken.person@example.com', 'phone' => '0559998877'])
+            ->call('sendCode', 'email')
+            ->assertHasErrors(['data.email'])
+            ->call('sendCode', 'phone')
+            ->assertHasErrors(['data.phone']);
+
+        $this->assertSame($codes, OtpCode::count());
     }
 
     public function test_registration_creates_a_pending_provider_and_signs_in(): void
