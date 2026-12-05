@@ -133,6 +133,7 @@ class CreateVenue extends CreateRecord
 
     protected function getRedirectUrl(): string
     {
-        return VenueResource::getUrl('view', ['record' => $this->getRecord()]);
+        // The next thing to do is add an activity: land on that tab.
+        return VenueResource::getUrl('view', ['record' => $this->getRecord(), 'relation' => '0']);
     }
 }

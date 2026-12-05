@@ -84,7 +84,18 @@ class OnboardingWidget extends Widget
             'doc' => $doc,
             // Why this document is asked for, in one line.
             'why' => $why,
-            'status' => $doc?->status->getLabel() ?? __('provider.onboarding.not_uploaded'),
+            'status' => match (true) {
+                $doc === null => __('provider.onboarding.not_uploaded'),
+                $doc->status === DocumentStatus::Pending && $provider->isDraft() => __('provider.documents.attached'),
+                default => $doc->status->getLabel(),
+            },
+            // How the row is coloured: an attached document is green for the owner until the request is sent.
+            'tone' => match (true) {
+                $doc === null => 'todo',
+                $doc->status === DocumentStatus::Approved => 'done',
+                $doc->status === DocumentStatus::Pending => $provider->isDraft() ? 'done' : 'waiting',
+                default => 'problem',
+            },
             'state' => match ($doc?->status) {
                 DocumentStatus::Approved => 'done',
                 DocumentStatus::Pending => 'waiting',
@@ -129,7 +140,7 @@ class OnboardingWidget extends Widget
     {
         return collect(static::documentSlots($provider, false))
             ->reject(fn (array $slot) => $slot['state'] === 'done')
-            ->map(fn (array $slot) => Arr::only($slot, ['label', 'status', 'state']))
+            ->map(fn (array $slot) => Arr::only($slot, ['label', 'status', 'state', 'tone']))
             ->values()->all();
     }
 
@@ -270,14 +281,44 @@ class OnboardingWidget extends Widget
                     : __('provider.onboarding.plan_free'),
                 'url' => MyPlan::canAccess() ? MyPlan::getUrl() : null,
             ],
-            // The store itself: asked for by the banner, so it is a step here too (PRV1-04). Done once it is sent.
-            [
-                'key' => 'venue',
-                'label' => __('store.onboarding.step_venue'),
-                'done' => ($storeSteps = collect(static::venueSteps($provider))->keyBy('key'))['submit']['done'],
-                'detail' => $storeSteps->firstWhere('done', false)['detail'] ?? $storeSteps['submit']['detail'],
-                'url' => $storeSteps['venue']['url'],
-            ],
+            // The store, in the order it is built: the store itself, then its activities, then the tables (or lanes,
+            // rooms) of each activity. There is no separate "send the store": it goes with the one request below.
+            ...(function () use ($provider) {
+                $store = collect(static::venueSteps($provider))->keyBy('key');
+                $venue = $provider->venues()->latest('id')->first();
+                $canManage = ProviderAccess::canManage('venues', 'venues.manage');
+                $tab = fn (string $relation) => $venue && $canManage ? VenueResource::getUrl('view', ['record' => $venue, 'relation' => $relation]) : null;
+                $activities = $venue ? $venue->activities()->where('is_active', true)->count() : 0;
+                $resources = $venue ? $venue->resources()->where('activities.is_active', true)->where('resources.is_active', true)->count() : 0;
+
+                return [
+                    [
+                        'key' => 'venue',
+                        'label' => __('provider.onboarding.account_venue'),
+                        'done' => $venue !== null,
+                        'detail' => $store['venue']['detail'],
+                        'url' => $store['venue']['url'],
+                    ],
+                    [
+                        'key' => 'activities',
+                        'label' => __('provider.onboarding.account_activities'),
+                        'done' => $activities > 0,
+                        'detail' => $activities > 0
+                            ? trans_choice('provider.onboarding.account_activities_count', $activities, ['count' => $activities])
+                            : __($venue ? 'provider.onboarding.activities_todo' : 'provider.onboarding.after_store'),
+                        'url' => $tab('0'),
+                    ],
+                    [
+                        'key' => 'resources',
+                        'label' => __('provider.onboarding.account_resources'),
+                        'done' => $resources > 0,
+                        'detail' => $resources > 0
+                            ? trans_choice('provider.onboarding.account_resources_count', $resources, ['count' => $resources])
+                            : __($activities > 0 ? 'provider.onboarding.resources_todo' : 'provider.onboarding.after_activity'),
+                        'url' => $activities > 0 ? $tab('1') : null,
+                    ],
+                ];
+            })(),
             [
                 'key' => 'review',
                 'label' => __('provider.onboarding.step_review'),
@@ -298,14 +339,14 @@ class OnboardingWidget extends Widget
                 'documents' => match (true) {
                     $items->contains('state', 'problem') => 'problem',
                     $items->contains('state', 'todo') => 'todo',
-                    $items->isNotEmpty() => 'waiting',
+                    // Attached is complete, as far as the owner goes. The review is the team's part, after the
+                    // request is sent; a refused document comes back here as "needs a change".
                     default => 'done',
                 },
                 'sectors' => $sectorCount > 0 ? 'done' : ($step['done'] ? 'waiting' : 'todo'),
                 'venue' => match (true) {
                     $venue?->status === VenueStatus::Rejected => 'problem',
-                    $venue?->status === VenueStatus::Published => 'done',
-                    $step['done'] => 'waiting',
+                    $step['done'] => 'done',
                     default => 'todo',
                 },
                 'review' => match (true) {
@@ -338,6 +379,18 @@ class OnboardingWidget extends Widget
         return $next;
     }
 
+    /**
+     * One request covers everything: the stores still in draft (or refused and fixed) are sent with it, so the owner
+     * never presses a second "send". A store that cannot be sent (no working hours, no map point) stops the request
+     * with the reason.
+     */
+    protected static function sendStores(Provider $provider): void
+    {
+        foreach ($provider->venues()->whereIn('status', [VenueStatus::Draft, VenueStatus::Rejected])->get() as $venue) {
+            app(\App\Services\VenueService::class)->submit($venue);
+        }
+    }
+
     /** The owner sends the completed request for approval; from here it is in the admins' queue. */
     public function submit(): void
     {
@@ -352,6 +405,7 @@ class OnboardingWidget extends Widget
         }
 
         try {
+            static::sendStores($provider);
             app(ProviderService::class)->submit($provider);
             Notification::make()->success()->title(__('provider.onboarding.submitted'))->send();
         } catch (BusinessException $e) {
@@ -366,6 +420,7 @@ class OnboardingWidget extends Widget
         abort_unless($provider && ProviderAccess::allows('profile.manage'), 403);
 
         try {
+            static::sendStores($provider);
             app(ProviderService::class)->resubmit($provider);
             Notification::make()->success()->title(__('store.onboarding.resubmitted'))->send();
         } catch (BusinessException $e) {

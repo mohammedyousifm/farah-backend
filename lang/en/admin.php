@@ -1043,7 +1043,7 @@ return [
         'suspend_hint' => 'The provider\'s store is hidden from customers and new bookings stop. Paid bookings stay valid, and the provider is told why.',
         'reactivate_hint' => 'The provider is approved again and the store suspended with it comes back. A store suspended on its own stays suspended until you reactivate it from its page.',
         'edit_bank' => 'Edit bank details',
-        'approve_hint' => 'The provider will be approved and notified. Choose the approved activity types.',
+        'approve_hint' => 'One approval covers the details, the attached documents, the store and its activities. Refuse a document you do not accept first, from the documents tab. Choose the approved activity types.',
         'members' => 'Team members',
         'pending_documents' => ':count document(s) are still pending review; review them before approving.',
         'requested_documents' => ':count requested document(s) have not arrived yet. Wait for them or cancel the request before approving.',

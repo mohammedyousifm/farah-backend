@@ -128,6 +128,18 @@ class ResourcesRelationManager extends RelationManager
         return $count;
     }
 
+    /**
+     * The account is not sent for approval yet and the store now has tables: that was the last thing to add, so the
+     * owner is taken to the home page, where the "send for approval" button is.
+     */
+    private function backToRequest(): void
+    {
+        if (\App\Filament\Provider\Support\ProviderAccess::provider()?->isDraft()) {
+            Notification::make()->success()->title(__('provider.venues.now_send'))->send();
+            $this->redirect(\App\Filament\Provider\Pages\Dashboard::getUrl());
+        }
+    }
+
     public function table(Table $table): Table
     {
         return $table
@@ -157,9 +169,11 @@ class ResourcesRelationManager extends RelationManager
                     ->action(function (array $data) {
                         $count = static::bulkCreate($this->activity($data['activity_id']), $data);
                         Notification::make()->success()->title(__('provider.venues.resources_added', ['count' => $count]))->send();
+                        $this->backToRequest();
                     }),
                 CreateAction::make()->label(__('provider.venues.add_resource'))
-                    ->using(fn (array $data) => $this->activity($data['activity_id'])->resources()->create(collect($data)->except('activity_id')->all())),
+                    ->using(fn (array $data) => $this->activity($data['activity_id'])->resources()->create(collect($data)->except('activity_id')->all()))
+                    ->after(fn () => $this->backToRequest()),
             ])
             ->recordActions([
                 EditAction::make()->using(function (Resource $record, array $data) {

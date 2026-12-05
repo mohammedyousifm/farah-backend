@@ -25,7 +25,7 @@
                             @endif
                             @error("uploads.{$row['key']}") <div class="farah-doc-reason">{{ $message }}</div> @enderror
                         </div>
-                        <x-filament::badge :color="$colors[$row['state']]">{{ $row['status'] }}</x-filament::badge>
+                        <x-filament::badge :color="$colors[$row['tone']]">{{ $row['status'] }}</x-filament::badge>
                         <div class="farah-doc-actions">
                             @if ($row['doc']?->panelUrl())
                                 <a class="farah-doc-link" href="{{ $row['doc']->panelUrl() }}" target="_blank" rel="noopener">{{ __('provider.actions.open_file') }}</a>

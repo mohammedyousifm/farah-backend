@@ -67,7 +67,7 @@
                         @if (! empty($step['items']))
                             <ul class="farah-onboarding-items">
                                 @foreach ($step['items'] as $item)
-                                    <li class="is-{{ $item['state'] }}">
+                                    <li class="is-{{ $item['tone'] ?? $item['state'] }}">
                                         <span class="farah-onboarding-dot" aria-hidden="true"></span>
                                         <span>{{ $item['label'] }}</span>
                                         <span class="farah-onboarding-item-status">{{ $item['status'] }}</span>

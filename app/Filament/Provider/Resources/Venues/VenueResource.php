@@ -193,7 +193,8 @@ class VenueResource extends Resource
     public static function submitAction(): Action
     {
         return Action::make('submit')->label(__('provider.venues.submit'))->icon('heroicon-o-paper-airplane')->color('success')
-            ->visible(fn (Venue $record) => static::canManage() && in_array($record->status, [VenueStatus::Draft, VenueStatus::Rejected], true))
+            // Before the account is approved the store goes with the one request sent from the home page.
+            ->visible(fn (Venue $record) => static::canManage() && ProviderAccess::provider()?->isApproved() && in_array($record->status, [VenueStatus::Draft, VenueStatus::Rejected], true))
             ->requiresConfirmation()
             ->modalDescription(__('provider.venues.submit_hint'))
             ->action(fn (Venue $record) => Act::run(fn () => app(VenueService::class)->submit($record), __('provider.venues.submitted')));

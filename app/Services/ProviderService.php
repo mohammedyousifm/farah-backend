@@ -80,15 +80,13 @@ class ProviderService
 
     public function approve(Provider $provider, User $by, array $sectorIds = []): void
     {
-        $missing = $provider->documents()->where('status', DocumentStatus::Pending)->count();
-        if ($missing > 0) {
-            throw new BusinessException(__('admin.providers.pending_documents', ['count' => $missing]), 'pending_documents');
-        }
+        // One review, one decision: the documents still "under review" are accepted with this approval. A document
+        // the admin does not accept is refused on its own first (then it no longer counts below).
         $requested = $provider->documentRequests()->open()->count();
         if ($requested > 0) {
             throw new BusinessException(__('admin.providers.requested_documents', ['count' => $requested]), 'requested_documents');
         }
-        $this->assertRequiredDocuments($provider, $sectorIds ?: $provider->sectors()->pluck('sectors.id')->all());
+        $this->assertRequiredDocuments($provider, $sectorIds ?: $provider->sectors()->pluck('sectors.id')->all(), withPending: true);
 
         // A second click (or a second admin at the same moment) must not decide or notify twice.
         if (! Once::first($provider, 'status', ProviderStatus::Approved)) {
@@ -102,6 +100,8 @@ class ProviderService
                 'approved_by' => $by->id,
                 'rejection_reason' => null,
             ]);
+            $provider->documents()->where('status', DocumentStatus::Pending)
+                ->update(['status' => DocumentStatus::Approved, 'reviewed_by' => $by->id, 'reviewed_at' => now(), 'rejection_reason' => null]);
 
             $ids = $sectorIds ?: $provider->sectors()->pluck('sectors.id')->all();
             foreach ($ids as $id) {
@@ -143,10 +143,11 @@ class ProviderService
      *
      * @param  array<int, int>  $sectorIds
      */
-    public function assertRequiredDocuments(Provider $provider, array $sectorIds): void
+    /** $withPending: documents still under review count too (the provider's approval accepts them with it). */
+    public function assertRequiredDocuments(Provider $provider, array $sectorIds, bool $withPending = false): void
     {
         // Approved and still valid: a register or licence past its expiry date does not count.
-        $approved = fn () => $provider->documents()->where('status', DocumentStatus::Approved)
+        $approved = fn () => $provider->documents()->whereIn('status', $withPending ? [DocumentStatus::Approved, DocumentStatus::Pending] : [DocumentStatus::Approved])
             ->where(fn ($q) => $q->whereNull('expires_at')->orWhere('expires_at', '>=', now(AvailabilityService::timezone())->toDateString()));
 
         foreach (self::requiredDocumentTypes() as $type) {

@@ -190,6 +190,14 @@ class ActivitiesRelationManager extends RelationManager
                         }
 
                         return $activity;
+                    })
+                    // The first activity has no tables yet: go straight to where they are added.
+                    ->after(function () {
+                        $venue = $this->getOwnerRecord();
+                        if (! $venue->resources()->exists()) {
+                            Notification::make()->info()->title(__('provider.venues.now_add_resources'))->send();
+                            $this->redirect(VenueResource::getUrl('view', ['record' => $venue, 'relation' => '1']));
+                        }
                     }),
             ])
             // One menu button per row: on a phone the three buttons used to sit off-screen with nothing hinting at them.
