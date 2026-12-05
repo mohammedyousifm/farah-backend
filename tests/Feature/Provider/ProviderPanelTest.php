@@ -237,7 +237,6 @@ class ProviderPanelTest extends ProviderPanelTestCase
         $this->get($urls['dashboard'])
             ->assertSee(__('provider.onboarding.title'))
             ->assertSee(__('provider.banner.created'))
-            ->assertSee(__('provider.banner.pending.state'))
             ->assertSee(__('provider.onboarding.step_documents'))
             ->assertSee(__('enums.document_type.commercial_register'))
             ->assertDontSee('provider.onboarding.');

@@ -280,6 +280,25 @@ class AdminWorkflowTest extends AdminTestCase
         $this->assertSame(6, (int) Setting::get('max_bookings_per_order'));
     }
 
+    public function test_providers_pick_their_bank_from_the_active_banks_the_admin_keeps(): void
+    {
+        // Starts with the Saudi banks; the drop-down is keyed by the Arabic name, which is what the provider record keeps.
+        $options = \App\Models\Bank::options();
+        $this->assertArrayHasKey('مصرف الراجحي', $options);
+
+        // A bank switched off leaves the list; one the provider already has stays selectable for them.
+        \App\Models\Bank::where('name_ar', 'مصرف الراجحي')->update(['is_active' => false]);
+        $this->assertArrayNotHasKey('مصرف الراجحي', \App\Models\Bank::options());
+        $this->assertArrayHasKey('مصرف الراجحي', \App\Models\Bank::options('مصرف الراجحي'));
+
+        // The admin adds a bank and it shows up for providers.
+        Livewire::test(\App\Filament\Resources\Banks\Pages\ManageBanks::class)
+            ->assertOk()
+            ->callAction('create', ['name_ar' => 'بنك التجربة', 'name_en' => 'Trial Bank', 'is_active' => true])
+            ->assertHasNoActionErrors();
+        $this->assertArrayHasKey('بنك التجربة', \App\Models\Bank::options());
+    }
+
     public function test_the_admin_chooses_which_documents_every_provider_attaches(): void
     {
         // Out of the box only the commercial register is asked for.

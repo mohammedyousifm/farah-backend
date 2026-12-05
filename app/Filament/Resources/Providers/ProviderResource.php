@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Providers;
 
+use App\Models\Bank;
 use App\Enums\InternalRating;
 use App\Enums\ProviderStatus;
 use App\Enums\ProviderType;
@@ -159,7 +160,8 @@ class ProviderResource extends Resource
                 // Where payouts go: only someone who may manage settlements (finance, super admin) changes it.
                 // A disabled field is never saved, so this holds on the server too.
                 Tab::make(__('admin.tabs.bank'))->icon('heroicon-o-building-library')->columns(2)->schema([
-                    TextInput::make('bank_name')->label(__('admin.fields.bank_name'))->maxLength(100)->disabled(fn () => ! static::canEditBank()),
+                    Select::make('bank_name')->label(__('admin.fields.bank_name'))->searchable()
+                        ->options(fn (?Provider $record) => Bank::options($record?->bank_name))->disabled(fn () => ! static::canEditBank()),
                     TextInput::make('account_holder')->label(__('admin.fields.account_holder'))->maxLength(150)->disabled(fn () => ! static::canEditBank()),
                     SaudiInput::iban()->label(__('admin.fields.iban'))->disabled(fn () => ! static::canEditBank())
                         ->helperText(fn () => static::canEditBank() ? __('admin.hints.iban') : __('admin.hints.bank_locked')),

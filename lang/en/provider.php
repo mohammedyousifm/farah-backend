@@ -55,17 +55,15 @@ return [
         'verify_email_first' => 'Press “Verify” inside the e-mail box and enter the code.',
         'verify_phone_first' => 'Press “Verify” inside the mobile box and enter the code.',
         'created_title' => 'Your account was created',
-        'created_body' => 'Account status: under review. Attach the required documents and add your store to complete the review.',
         'password_hint' => 'At least 8 characters: a capital letter (A-Z), a small letter (a-z), a digit and a symbol such as @ # ! $ %.',
         'website_optional' => 'Website (optional)',
     ],
 
     'banner' => [
-        'created' => 'Your account was created successfully',
+        'created' => 'Your account was created; the Farah team will review it.',
         'pending' => [
             'title' => 'Your account is under review',
-            'state' => 'Account status: under review',
-            'body' => 'Complete your profile and upload your register and documents, then add your store details and its activities and send it for review. Once approved, customers can see your store and book.',
+            'body' => 'Attach the documents, add your store and send it for review. Once approved, customers can see it.',
         ],
         'rejected' => [
             'title' => 'Your registration was rejected',
@@ -168,6 +166,7 @@ return [
         'subheading' => 'Your business as a legal entity: seen by the Farah team only, not by customers. What customers see (store name, logo, pictures, location) is on the “Store” page.',
         'legal_hint' => 'As written in the commercial register and the VAT certificate.',
         'contact_hint' => 'The Farah team reaches the business on these. The number customers call is on the “Store” page.',
+        'bank_placeholder' => 'Choose the bank',
         'bank_hint' => 'Your payouts go here. Needed before the first settlement, not for the review.',
         'identity' => 'Identity',
         'legal' => 'Official details',
@@ -466,7 +465,7 @@ return [
         'amount' => 'Amount',
         'audience' => 'Audience',
         'available_at' => 'Available from',
-        'bank_name' => 'Bank name',
+        'bank_name' => 'Bank',
         'bio_ar' => 'Bio (Arabic)',
         'bio_en' => 'Bio (English)',
         'block_reason' => 'Reason',

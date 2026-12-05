@@ -126,6 +126,10 @@ return [
             'singular' => 'تصنيف',
             'plural' => 'التصنيفات',
         ],
+        'banks' => [
+            'singular' => 'بنك',
+            'plural' => 'البنوك',
+        ],
         'cities' => [
             'singular' => 'مدينة',
             'plural' => 'المدن',
@@ -322,7 +326,7 @@ return [
         'approved_by' => 'اعتمدها',
         'assigned_to' => 'المسؤول',
         'author' => 'الكاتب',
-        'bank_name' => 'اسم البنك',
+        'bank_name' => 'البنك',
         'birth_date' => 'تاريخ الميلاد',
         'comment' => 'التعليق',
         'commission_type' => 'نوع العمولة',
@@ -1134,6 +1138,10 @@ return [
         'items' => ['singular' => 'عنصر', 'plural' => 'العناصر'],
         'categories' => ['singular' => 'تصنيف', 'plural' => 'التصنيفات'],
         'fields' => ['singular' => 'حقل', 'plural' => 'الحقول'],
+    ],
+    'banks' => [
+        'active_hint' => 'البنوك المفعّلة فقط تظهر للمزوّد في قائمة اختيار البنك.',
+        'in_use' => 'لا يمكن حذف البنك: اختاره :count مزوّد. أوقف تفعيله بدل حذفه.',
     ],
     'cities' => [
         'duplicate' => 'توجد مدينة بهذا الاسم.',

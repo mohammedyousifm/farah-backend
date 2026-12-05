@@ -126,6 +126,10 @@ return [
             'singular' => 'Category',
             'plural' => 'Categories',
         ],
+        'banks' => [
+            'singular' => 'Bank',
+            'plural' => 'Banks',
+        ],
         'cities' => [
             'singular' => 'City',
             'plural' => 'Cities',
@@ -322,7 +326,7 @@ return [
         'approved_by' => 'Approved by',
         'assigned_to' => 'Assigned to',
         'author' => 'Author',
-        'bank_name' => 'Bank name',
+        'bank_name' => 'Bank',
         'birth_date' => 'Birth date',
         'comment' => 'Comment',
         'commission_type' => 'Commission type',
@@ -1134,6 +1138,10 @@ return [
         'items' => ['singular' => 'item', 'plural' => 'items'],
         'categories' => ['singular' => 'category', 'plural' => 'categories'],
         'fields' => ['singular' => 'field', 'plural' => 'fields'],
+    ],
+    'banks' => [
+        'active_hint' => 'Only active banks show to providers in the bank drop-down.',
+        'in_use' => 'This bank cannot be deleted: :count providers chose it. Switch it off instead.',
     ],
     'cities' => [
         'duplicate' => 'A city with this name already exists.',

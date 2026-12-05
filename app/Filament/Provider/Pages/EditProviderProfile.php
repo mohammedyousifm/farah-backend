@@ -4,9 +4,11 @@ namespace App\Filament\Provider\Pages;
 
 use App\Filament\Provider\Support\ProviderAccess;
 use App\Filament\Support\SaudiInput;
+use App\Models\Bank;
 use App\Models\Provider;
 use App\Rules\ArabicText;
 use Filament\Facades\Filament;
+use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Pages\Tenancy\EditTenantProfile;
 use Filament\Schemas\Components\Section;
@@ -78,7 +80,9 @@ class EditProviderProfile extends EditTenantProfile
                     ->placeholder('https://')->extraInputAttributes(['dir' => 'ltr']),
             ]),
             Section::make(__('provider.profile.bank'))->description(__('provider.profile.bank_hint'))->columns(3)->schema([
-                TextInput::make('bank_name')->label(__('provider.fields.bank_name'))->maxLength(100),
+                // Picked from the banks the admin keeps (active ones), not typed.
+                Select::make('bank_name')->label(__('provider.fields.bank_name'))->searchable()
+                    ->options(fn () => Bank::options($provider->bank_name))->placeholder(__('provider.profile.bank_placeholder')),
                 TextInput::make('account_holder')->label(__('provider.fields.account_holder'))->maxLength(150),
                 SaudiInput::iban()->label(__('provider.fields.iban')),
             ]),

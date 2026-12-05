@@ -386,7 +386,7 @@ class RegisterProvider extends Register
         session()->regenerate();
 
         // Shown on the dashboard the person lands on: first that it worked, then where the account stands.
-        Notification::make()->success()->title(__('provider.register.created_title'))->body(__('provider.register.created_body'))->persistent()->send();
+        Notification::make()->success()->title(__('provider.register.created_title'))->send();
 
         // AUTH-ADMIN-001: the reply to the final step must not carry the new password back to the browser.
         $this->data['password'] = null;

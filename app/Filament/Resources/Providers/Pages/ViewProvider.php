@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Providers\Pages;
 
+use App\Models\Bank;
 use App\Enums\InternalRating;
 use App\Enums\ProviderStatus;
 use App\Filament\Resources\Providers\ProviderResource;
@@ -86,7 +87,7 @@ class ViewProvider extends ViewRecord
                     ->visible(fn () => ProviderResource::canEditBank())
                     ->fillForm(fn () => $p->only(['bank_name', 'account_holder', 'iban']))
                     ->schema([
-                        TextInput::make('bank_name')->label(__('admin.fields.bank_name'))->maxLength(100),
+                        Select::make('bank_name')->label(__('admin.fields.bank_name'))->searchable()->options(fn () => Bank::options($p->bank_name)),
                         TextInput::make('account_holder')->label(__('admin.fields.account_holder'))->maxLength(150),
                         SaudiInput::iban()->label(__('admin.fields.iban'))->helperText(__('admin.hints.iban')),
                     ])
