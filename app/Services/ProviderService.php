@@ -21,6 +21,7 @@ use App\Models\User;
 use App\Notifications\SystemNotification;
 use App\Support\AdminNotifier;
 use App\Support\Once;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -80,6 +81,11 @@ class ProviderService
 
     public function approve(Provider $provider, User $by, array $sectorIds = []): void
     {
+        // Still being filled by its owner: there is no request to decide yet.
+        if ($provider->isDraft()) {
+            throw new BusinessException(__('admin.providers.draft_hint'), 'not_submitted');
+        }
+
         // One review, one decision: the documents still "under review" are accepted with this approval. A document
         // the admin does not accept is refused on its own first (then it no longer counts below).
         $requested = $provider->documentRequests()->open()->count();
@@ -207,7 +213,7 @@ class ProviderService
     }
 
     /** Takes the matching activities of the provider's store(s) out of the app, in the given review state. */
-    private function holdActivities(Provider $provider, \Illuminate\Database\Eloquent\Builder $activities, string $reviewStatus, ?string $note): void
+    private function holdActivities(Provider $provider, Builder $activities, string $reviewStatus, ?string $note): void
     {
         $activities->whereIn('venue_id', $provider->venues()->select('id'))
             ->where(fn ($q) => $q->whereNull('review_status')->orWhere('review_status', '!=', $reviewStatus))

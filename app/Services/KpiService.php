@@ -136,7 +136,7 @@ class KpiService
         foreach ($queues as $name => $queue) {
             $query->selectSub($queue->selectRaw('COUNT(*)'), $name);
         }
-        $counts = array_map('intval', (array) $query->get()->first());
+        $counts = array_map('intval', (array) $query->first());
 
         if (app()->bound('request')) {
             request()->attributes->set($key, $counts);

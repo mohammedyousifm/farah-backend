@@ -2,13 +2,13 @@
 
 namespace App\Filament\Provider\Widgets;
 
-use Illuminate\Support\Arr;
 use App\Enums\DocumentStatus;
 use App\Enums\DocumentType;
 use App\Enums\ProviderStatus;
 use App\Enums\RequestStatus;
 use App\Enums\SubscriptionStatus;
 use App\Enums\VenueStatus;
+use App\Exceptions\BusinessException;
 use App\Filament\Provider\Pages\Dashboard;
 use App\Filament\Provider\Pages\EditProviderProfile;
 use App\Filament\Provider\Pages\MyPlan;
@@ -16,14 +16,15 @@ use App\Filament\Provider\Pages\Sectors;
 use App\Filament\Provider\Resources\Documents\DocumentResource;
 use App\Filament\Provider\Resources\Venues\VenueResource;
 use App\Filament\Provider\Support\ProviderAccess;
-use App\Exceptions\BusinessException;
 use App\Models\Provider;
-use App\Services\ProviderService;
-use Filament\Notifications\Notification;
 use App\Models\ProviderDocument;
 use App\Models\ProviderDocumentRequest;
 use App\Models\Venue;
+use App\Services\ProviderService;
+use App\Services\VenueService;
+use Filament\Notifications\Notification;
 use Filament\Widgets\Widget;
+use Illuminate\Support\Arr;
 
 /**
  * Checklist shown on the dashboard.
@@ -307,6 +308,7 @@ class OnboardingWidget extends Widget
                             ? trans_choice('provider.onboarding.account_activities_count', $activities, ['count' => $activities])
                             : __($venue ? 'provider.onboarding.activities_todo' : 'provider.onboarding.after_store'),
                         'url' => $tab('0'),
+                        'locked' => $venue === null,
                     ],
                     [
                         'key' => 'resources',
@@ -316,6 +318,7 @@ class OnboardingWidget extends Widget
                             ? trans_choice('provider.onboarding.account_resources_count', $resources, ['count' => $resources])
                             : __($activities > 0 ? 'provider.onboarding.resources_todo' : 'provider.onboarding.after_activity'),
                         'url' => $activities > 0 ? $tab('1') : null,
+                        'locked' => $activities === 0,
                     ],
                 ];
             })(),
@@ -355,8 +358,13 @@ class OnboardingWidget extends Widget
                     $ready => 'waiting',
                     default => 'locked',
                 },
-                default => $step['done'] ? 'done' : 'todo',
+                default => match (true) {
+                    $step['done'] => 'done',
+                    $step['locked'] ?? false => 'locked',
+                    default => 'todo',
+                },
             };
+            unset($step['locked']);
 
             return $step;
         }, $steps);
@@ -387,7 +395,7 @@ class OnboardingWidget extends Widget
     protected static function sendStores(Provider $provider): void
     {
         foreach ($provider->venues()->whereIn('status', [VenueStatus::Draft, VenueStatus::Rejected])->get() as $venue) {
-            app(\App\Services\VenueService::class)->submit($venue);
+            app(VenueService::class)->submit($venue);
         }
     }
 

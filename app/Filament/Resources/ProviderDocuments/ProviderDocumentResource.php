@@ -14,6 +14,7 @@ use App\Models\ProviderDocument;
 use App\Models\Setting;
 use App\Services\KpiService;
 use App\Services\ProviderService;
+use App\Support\LocalTime;
 use Filament\Actions\Action;
 use Filament\Actions\ViewAction;
 use Filament\Infolists\Components\ImageEntry;
@@ -77,7 +78,7 @@ class ProviderDocumentResource extends Resource
             TextEntry::make('number')->label(__('admin.fields.document_number'))->placeholder('-')->copyable(),
             TextEntry::make('sector.name_ar')->formatStateUsing(Fmt::localized('sector.name'))->label(__('admin.fields.sector'))->placeholder('-'),
             TextEntry::make('reviewer.name')->label(__('admin.fields.reviewed_by'))->placeholder('-')
-                ->helperText(fn (ProviderDocument $r) => \App\Support\LocalTime::format($r->reviewed_at)),
+                ->helperText(fn (ProviderDocument $r) => LocalTime::format($r->reviewed_at)),
             TextEntry::make('rejection_reason')->label(__('admin.fields.status_reason'))->placeholder('-')->color('danger')->columnSpanFull(),
             ImageEntry::make('file_path')->label(__('admin.fields.file'))->state(fn (ProviderDocument $r) => $r->panelUrl())->imageHeight(420)->columnSpanFull()
                 ->visible(fn (ProviderDocument $r) => static::isImage($r->file_path)),
@@ -86,18 +87,6 @@ class ProviderDocumentResource extends Resource
                 ->url(fn (ProviderDocument $r) => $r->panelUrl(), true)
                 ->icon('heroicon-o-arrow-top-right-on-square')->color('primary'),
         ]);
-    }
-
-    public static function expiryColor(ProviderDocument $doc): ?string
-    {
-        if (! $doc->expires_at) {
-            return null;
-        }
-        if ($doc->expires_at->isPast()) {
-            return 'danger';
-        }
-
-        return $doc->isExpiringSoon((int) Setting::get('document_expiry_warning_days')) ? 'warning' : null;
     }
 
     public static function table(Table $table): Table

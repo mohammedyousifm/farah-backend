@@ -88,13 +88,11 @@ return [
     ],
 
     'documents' => [
-        'required_hint' => 'Required from you now: :types. Attach them on the “Register and documents” page to complete your request.',
         'deleted' => 'Document deleted',
         'delete_hint' => 'The document and its file are deleted for good.',
     ],
 
     'onboarding' => [
-        'step_venue' => 'Add your store and its activities and send it for review',
         'resubmit' => 'Resubmit request',
         'resubmit_hint' => 'Your request is sent to the Farah team for review again.',
         'resubmitted' => 'Your request was resubmitted and is now with the Farah team.',

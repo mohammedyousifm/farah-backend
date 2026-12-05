@@ -4,7 +4,9 @@ namespace App\Filament\Provider\Resources\Venues\RelationManagers;
 
 use App\Enums\BookingStatus;
 use App\Filament\Provider\Concerns\ProviderRelationManager;
+use App\Filament\Provider\Pages\Dashboard;
 use App\Filament\Provider\Resources\Venues\VenueResource;
+use App\Filament\Provider\Support\ProviderAccess;
 use App\Filament\Support\Fmt;
 use App\Models\Activity;
 use App\Models\Resource;
@@ -134,9 +136,9 @@ class ResourcesRelationManager extends RelationManager
      */
     private function backToRequest(): void
     {
-        if (\App\Filament\Provider\Support\ProviderAccess::provider()?->isDraft()) {
+        if (ProviderAccess::provider()?->isDraft()) {
             Notification::make()->success()->title(__('provider.venues.now_send'))->send();
-            $this->redirect(\App\Filament\Provider\Pages\Dashboard::getUrl());
+            $this->redirect(Dashboard::getUrl());
         }
     }
 

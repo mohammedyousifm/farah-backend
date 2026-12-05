@@ -70,6 +70,8 @@ abstract class ApiTestCase extends TestCase
             'city_id' => $this->city->id,
             'cr_number' => '1010'.random_int(100000, 999999),
             'status' => ProviderStatus::Approved,
+            // A request that was sent, as every approved (or awaiting) account is; unsent ones set this to null.
+            'submitted_at' => now(),
             'approved_at' => now(),
         ]);
         $provider->members()->create(['user_id' => $owner->id, 'role' => 'owner', 'is_active' => true]);

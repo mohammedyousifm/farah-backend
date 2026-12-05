@@ -42,6 +42,7 @@ use App\Models\Provider;
 use App\Models\ProviderMember;
 use App\Models\Review;
 use App\Models\Sector;
+use App\Models\Setting;
 use App\Models\User;
 use App\Notifications\SystemNotification;
 use App\Services\ProviderService;
@@ -291,6 +292,8 @@ class ProviderPanelTest extends ProviderPanelTestCase
         $this->assertSame('+966551234567', $user->phone);
         $this->assertTrue(Hash::check('Secret-pass-123', $user->password));
         $this->assertSame(ProviderStatus::Pending, $provider->status);
+        // Not with the Farah team yet: the owner completes the steps, then sends the request.
+        $this->assertTrue($provider->isDraft());
         $this->assertSame('establishment', $provider->type->value);
         // The map link is not asked at sign-up any more: it belongs to the store.
         $this->assertNull($provider->maps_url);
@@ -386,7 +389,7 @@ class ProviderPanelTest extends ProviderPanelTestCase
 
         $docs = $this->provider->documents()->count();
         // The admin chose which documents every store attaches; each is one row with its own "attach" button.
-        \App\Models\Setting::put('required_document_types', 'commercial_register,vat_certificate', 'providers');
+        Setting::put('required_document_types', 'commercial_register,vat_certificate', 'providers');
         Livewire::test(ManageDocuments::class)
             ->assertSee(DocumentType::VatCertificate->getLabel())
             ->set('uploads.vat_certificate__0', UploadedFile::fake()->create('vat.pdf', 100, 'application/pdf'))

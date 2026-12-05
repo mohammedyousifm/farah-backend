@@ -53,6 +53,7 @@ class FakePaymentController extends Controller
         $request->validate(['action' => ['required', 'in:pay,fail']]);
         $payment = $this->payment($request, $reference);
         $error = null;
+        $paid = false;
 
         if ($payment->status === PaymentStatus::Initiated) {
             $paid = $request->input('action') === 'pay';
