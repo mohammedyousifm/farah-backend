@@ -225,15 +225,16 @@ class ProviderPanelTest extends ProviderPanelTestCase
         $this->assertAuthenticatedAs($this->owner, 'provider');
     }
 
-    public function test_pending_provider_only_reaches_onboarding_pages(): void
+    public function test_pending_provider_reads_every_page_but_changes_only_the_setup_ones(): void
     {
         $this->provider->update(['status' => ProviderStatus::Pending, 'iban' => null, 'bank_name' => null]);
         $urls = $this->pageUrls($this->provider->fresh());
 
         $this->actingAs($this->owner, 'provider');
-        // The store can be prepared before approval (one request); day-to-day pages open after it.
-        $this->assertStatuses(array_intersect_key($urls, array_flip(['dashboard', 'profile', 'documents', 'sectors', 'sector-requests', 'team', 'venues', 'venues.view'])), 200);
-        $this->assertStatuses(array_intersect_key($urls, array_flip(['venues.create', 'bookings', 'schedule', 'orders', 'check-in', 'ledger', 'settlements', 'reviews'])), 403);
+        // Every page can be opened and read before approval (the day-to-day ones are simply empty); what acts on
+        // bookings (check-in) stays closed until the account is approved.
+        $this->assertStatuses(array_intersect_key($urls, array_flip(['dashboard', 'profile', 'documents', 'sectors', 'sector-requests', 'team', 'venues', 'venues.view', 'bookings', 'schedule', 'orders', 'ledger', 'settlements', 'reviews'])), 200);
+        $this->assertStatuses(array_intersect_key($urls, array_flip(['venues.create', 'check-in'])), 403);
         $this->get($urls['dashboard'])
             ->assertSee(__('provider.onboarding.title'))
             ->assertSee(__('provider.banner.created'))

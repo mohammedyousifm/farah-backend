@@ -11,15 +11,17 @@ use Filament\Facades\Filament;
  * Authorization for the provider panel. Combines the member's sub-permissions
  * (ProviderMember::allows, same names as the provider API) with the provider's
  * onboarding state:
- *   - pending / rejected: only the onboarding areas are reachable;
+ *   - pending / rejected: every page can be opened and read (bookings, finance and reviews are simply empty
+ *     until the store is live), but only the onboarding areas can be changed;
  *   - suspended: everything is read-only;
  *   - approved: normal permission checks.
  */
 class ProviderAccess
 {
     /**
-     * Areas a provider can use before approval. The store ("venues") is one of them: a new provider enters
-     * the store's details and activities first, then sends one request for the platform to review.
+     * Areas a provider can change before approval. The store ("venues") is one of them: a new provider enters
+     * the store's details and activities first, then sends one request for the platform to review. The other
+     * areas (bookings, schedule, finance, reviews) are shown too, read-only: hiding empty pages helped nobody.
      */
     public const ONBOARDING_AREAS = ['dashboard', 'profile', 'documents', 'sectors', 'team', 'venues', 'plans'];
 
@@ -84,16 +86,13 @@ class ProviderAccess
 
     public static function canView(string $area, ?string $permission = null): bool
     {
-        if (! static::allows($permission)) {
-            return false;
-        }
-
-        return ! static::onboarding() || in_array($area, self::ONBOARDING_AREAS, true);
+        return static::allows($permission);
     }
 
     /** Write access: view access + the permission, and never while suspended. */
     public static function canManage(string $area, ?string $permission = null): bool
     {
-        return static::canView($area, $permission) && ! static::suspended();
+        return static::canView($area, $permission) && ! static::suspended()
+            && (! static::onboarding() || in_array($area, self::ONBOARDING_AREAS, true));
     }
 }
