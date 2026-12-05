@@ -21,7 +21,7 @@
 .channel-icon { width: 3rem; height: 3rem; border-radius: 1rem; display: grid; place-items: center; background: var(--grad); color: #fff; margin-bottom: .9rem; }
 .channel h2 { margin: 0; font-size: 1.1rem; }
 .channel .hint { color: var(--muted); font-size: .9rem; }
-.channel .value { margin-top: .7rem; font-weight: 600; font-size: 1.05rem; overflow-wrap: anywhere; }
+.channel .value { align-self: flex-start; margin-top: .7rem; font-weight: 600; font-size: 1.05rem; overflow-wrap: anywhere; }
 .info { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: 1rem; }
 .info-card { padding: 1.6rem; border-radius: var(--radius); border: 1px solid var(--line); background: var(--bg-2); }
 .info-card h2 { font-size: 1.1rem; margin: 0 0 .4rem; }
