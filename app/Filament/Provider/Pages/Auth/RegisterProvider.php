@@ -186,21 +186,33 @@ class RegisterProvider extends Register
     }
 
     /**
-     * Under the e-mail / mobile field itself: a small "confirm" link, then a short box for the code, then
-     * "confirmed". It keeps one height in all three states, so no other field moves (confirm-contact view).
+     * Confirming the e-mail / mobile inside its own field: a "confirm" button at the end of the box once a valid
+     * value is typed, "confirmed" in the same place afterwards. The short code box opens under the field only
+     * while a code is awaited, so nothing is reserved (and no gap is left) the rest of the time.
      */
-    private function confirmable(string $kind, Field $field): Field
+    private function confirmable(string $kind, TextInput $field): TextInput
     {
-        return $field->belowContent(View::make('filament.provider.confirm-contact')->viewData(['kind' => $kind]));
+        return $field
+            ->suffix(fn () => match ($this->contactState($kind)) {
+                'idle', 'code' => new HtmlString(Blade::render(
+                    '<button type="button" class="farah-verify" wire:click="sendCode(\'{{ $kind }}\')" wire:loading.class="is-busy" wire:target="sendCode(\'{{ $kind }}\')">{{ $label }}</button>',
+                    ['kind' => $kind, 'label' => __('provider.register.'.($this->contactState($kind) === 'code' ? 'resend_code' : 'verify')),
+                    ])),
+                'confirmed' => new HtmlString('<span class="farah-verified">'.e(__('provider.register.verified')).'</span>'),
+                default => null,
+            })
+            ->belowContent(View::make('filament.provider.confirm-contact')->viewData(['kind' => $kind])
+                ->visible(fn () => $this->contactState($kind) === 'code'));
     }
 
-    /** none (nothing valid typed yet) | idle (nothing sent) | code (waiting for the code) | confirmed, for the confirm-contact view. */
+    /** none (nothing valid typed yet) | idle (nothing sent) | code (waiting for the code) | confirmed. */
     public function contactState(string $kind): string
     {
+        $typed = trim((string) ($this->data[$kind] ?? ''));
+
         return match (true) {
-            // The "confirm" link appears only once a valid address / number has been typed (checked on leaving the field).
-            $this->contact($kind) === '' || $this->getErrorBag()->has("data.{$kind}")
-                || ($kind === 'email' && ! filter_var(trim((string) $this->data['email']), FILTER_VALIDATE_EMAIL)) => 'none',
+            // The "confirm" button appears only once a valid address / number has been typed.
+            $kind === 'email' ? ! filter_var($typed, FILTER_VALIDATE_EMAIL) : ! SaudiInput::isMobile($typed) => 'none',
             $this->isConfirmed($kind) => 'confirmed',
             $this->codeOpen($kind) => 'code',
             default => 'idle',
