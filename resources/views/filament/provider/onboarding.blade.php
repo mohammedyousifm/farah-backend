@@ -25,15 +25,31 @@
             <div class="farah-onboarding-progress-bar" style="width: {{ $progress }}%"></div>
         </div>
         <p class="farah-onboarding-progress-label">
-            {{ $readyForReview ? $readyLabel : __('provider.onboarding.progress', ['percent' => $progress]) }}
+            {{ $readyForReview ? $readyLabel : __('provider.onboarding.count', ['done' => $completed, 'total' => $total]) }}
         </p>
+        {{-- The one thing to do now, with its button: no need to read the whole list to find it. --}}
+        @if ($next && ! $readyForReview)
+            <div class="farah-onboarding-next">
+                <div>
+                    <span class="farah-onboarding-next-tag">{{ __('provider.onboarding.next') }}</span>
+                    <strong>{{ __('provider.onboarding.short.'.$next['key']) }}</strong>
+                </div>
+                @if ($next['url'])
+                    <x-filament::button :href="$next['url']" tag="a" size="sm" color="primary" icon="heroicon-m-arrow-left" icon-position="after">{{ __('provider.onboarding.open') }}</x-filament::button>
+                @endif
+            </div>
+        @endif
 
         <ol class="farah-onboarding">
             @foreach ($steps as $i => $step)
-                <li @class(['is-done' => $step['done'], 'is-review' => $step['key'] === 'review'])>
+                <li @class(['is-done' => $step['state'] === 'done', 'is-'.$step['state'], 'is-review' => $step['key'] === 'review'])>
                     <span class="farah-onboarding-num" aria-hidden="true">
-                        @if ($step['done'])
+                        @if ($step['state'] === 'done')
                             ✓
+                        @elseif ($step['state'] === 'waiting')
+                            ⏳
+                        @elseif ($step['state'] === 'problem')
+                            !
                         @elseif ($step['key'] === 'review')
                             ⏳
                         @else
@@ -43,7 +59,7 @@
                     <div class="farah-onboarding-body">
                         <div class="farah-onboarding-label">
                             {{ $step['label'] }}
-                            <span class="fi-sr-only">— {{ $step['done'] ? __('provider.onboarding.done') : __('provider.onboarding.todo') }}</span>
+                            <span class="farah-onboarding-state">{{ __('provider.onboarding.state.'.$step['state']) }}</span>
                         </div>
                         @if (! empty($step['detail']))
                             <div class="farah-onboarding-detail">{{ $step['detail'] }}</div>
@@ -90,6 +106,19 @@
         .farah-onboarding-num { width: 1.9rem; height: 1.9rem; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; font-weight: 700; background: rgba(127,127,127,.15); flex-shrink: 0; }
         .farah-onboarding > li.is-done .farah-onboarding-num { background: #0F7B55; color: #fff; }
         .farah-onboarding-body { flex: 1; min-width: 12rem; }
+        .farah-onboarding-next { display: flex; align-items: center; justify-content: space-between; gap: .75rem; flex-wrap: wrap; padding: .7rem .9rem; margin-bottom: 1rem; border-radius: .75rem; border: 1px solid color-mix(in srgb, var(--primary-500) 45%, transparent); background: color-mix(in srgb, var(--primary-500) 9%, transparent); }
+        .farah-onboarding-next-tag { display: block; font-size: .75rem; opacity: .75; }
+        .farah-onboarding-state { display: inline-block; margin-inline-start: .4rem; padding: .05rem .55rem; border-radius: 999px; font-size: .72rem; font-weight: 600; vertical-align: middle; background: rgba(127,127,127,.16); }
+        .is-done > .farah-onboarding-body .farah-onboarding-state { background: rgba(16,185,129,.16); color: #047857; }
+        .is-waiting > .farah-onboarding-body .farah-onboarding-state { background: rgba(245,158,11,.18); color: #b45309; }
+        .is-problem > .farah-onboarding-body .farah-onboarding-state { background: rgba(225,29,72,.14); color: #be123c; }
+        .dark .is-done > .farah-onboarding-body .farah-onboarding-state { color: #6ee7b7; }
+        .dark .is-waiting > .farah-onboarding-body .farah-onboarding-state { color: #fcd34d; }
+        .dark .is-problem > .farah-onboarding-body .farah-onboarding-state { color: #fda4af; }
+        .farah-onboarding > li.is-waiting { border-color: rgba(245,158,11,.35); }
+        .farah-onboarding > li.is-problem { border-color: rgba(225,29,72,.4); }
+        .farah-onboarding > li.is-waiting .farah-onboarding-num { background: rgba(245,158,11,.2); }
+        .farah-onboarding > li.is-problem .farah-onboarding-num { background: #e11d48; color: #fff; }
         .farah-onboarding-label { font-weight: 600; }
         .farah-onboarding-detail { font-size: .85rem; opacity: .75; margin-top: .15rem; }
         .farah-onboarding-items { display: grid; gap: .25rem; margin-top: .4rem; font-size: .85rem; }

@@ -216,48 +216,16 @@ class OnboardingWidget extends Widget
         ];
     }
 
-    /** A rejected provider that fixed what was asked sends the request for review again (PRV1-24). */
-    public function resubmit(): void
+    /**
+     * The steps between a new account and its approval, in order, each with where it stands:
+     * done, waiting (sent, with the Farah team), todo, problem (refused: needs the owner again) or locked.
+     *
+     * @return array<int, array{key: string, label: string, done: bool, state: string, detail: ?string, url: ?string}>
+     */
+    public static function accountSteps(Provider $provider): array
     {
-        $provider = ProviderAccess::provider();
-        abort_unless($provider && ProviderAccess::allows('profile.manage'), 403);
-
-        try {
-            app(ProviderService::class)->resubmit($provider);
-            Notification::make()->success()->title(__('store.onboarding.resubmitted'))->send();
-        } catch (BusinessException $e) {
-            Notification::make()->danger()->title($e->getMessage())->send();
-        }
-    }
-
-    protected function getViewData(): array
-    {
-        $provider = ProviderAccess::provider();
-
-        $requested = static::documentChecklist($provider);
-        $requestsUrl = ProviderAccess::allows('profile.manage') ? DocumentResource::getUrl() : null;
-
-        if ($provider->isApproved()) {
-            $steps = static::needsVenueSetup($provider) ? static::venueSteps($provider) : [];
-            $completed = collect($steps)->where('done', true)->count();
-
-            return [
-                'provider' => $provider,
-                'title' => __('provider.onboarding.venue_title'),
-                'description' => __('provider.onboarding.venue_description'),
-                'readyLabel' => __('provider.onboarding.venue_ready'),
-                'canResubmit' => false,
-                'steps' => $steps,
-                'progress' => $steps ? (int) round($completed / count($steps) * 100) : 100,
-                'readyForReview' => $completed === count($steps),
-                'rejectedDocuments' => 0,
-                'requested' => $requested,
-                'requestsUrl' => $requestsUrl,
-            ];
-        }
-
-        $documents = $provider->documents()->get();
         $canManage = ProviderAccess::allows('profile.manage');
+        $requested = static::documentChecklist($provider);
 
         $missing = static::missingProfileFields($provider);
         $sectorCount = $provider->sectors()->count();
@@ -318,6 +286,95 @@ class OnboardingWidget extends Widget
             ],
         ];
 
+        $venue = $provider->venues()->latest('id')->first();
+        $ready = collect($steps)->whereNotIn('key', ['plan', 'review'])->every(fn (array $step) => $step['done']);
+
+        return array_map(function (array $step) use ($provider, $sectorCount, $venue, $ready) {
+            $items = collect($step['items'] ?? []);
+            $step['state'] = match ($step['key']) {
+                'documents' => match (true) {
+                    $items->contains('state', 'problem') => 'problem',
+                    $items->contains('state', 'todo') => 'todo',
+                    $items->isNotEmpty() => 'waiting',
+                    default => 'done',
+                },
+                'sectors' => $sectorCount > 0 ? 'done' : ($step['done'] ? 'waiting' : 'todo'),
+                'venue' => match (true) {
+                    $venue?->status === VenueStatus::Rejected => 'problem',
+                    $venue?->status === VenueStatus::Published => 'done',
+                    $step['done'] => 'waiting',
+                    default => 'todo',
+                },
+                'review' => match (true) {
+                    $provider->status === ProviderStatus::Rejected => 'problem',
+                    $ready => 'waiting',
+                    default => 'locked',
+                },
+                default => $step['done'] ? 'done' : 'todo',
+            };
+
+            return $step;
+        }, $steps);
+    }
+
+    /** The first step still waiting for the owner (the one the banner and the summary point at), or null. */
+    public static function nextStep(Provider $provider): ?array
+    {
+        $steps = $provider->isApproved()
+            ? (static::needsVenueSetup($provider) ? static::venueSteps($provider) : [])
+            : collect(static::accountSteps($provider))->whereNotIn('key', ['plan', 'review'])->all();
+
+        return collect($steps)->first(fn (array $step) => ! $step['done']);
+    }
+
+    /** A rejected provider that fixed what was asked sends the request for review again (PRV1-24). */
+    public function resubmit(): void
+    {
+        $provider = ProviderAccess::provider();
+        abort_unless($provider && ProviderAccess::allows('profile.manage'), 403);
+
+        try {
+            app(ProviderService::class)->resubmit($provider);
+            Notification::make()->success()->title(__('store.onboarding.resubmitted'))->send();
+        } catch (BusinessException $e) {
+            Notification::make()->danger()->title($e->getMessage())->send();
+        }
+    }
+
+    protected function getViewData(): array
+    {
+        $provider = ProviderAccess::provider();
+
+        $requested = static::documentChecklist($provider);
+        $requestsUrl = ProviderAccess::allows('profile.manage') ? DocumentResource::getUrl() : null;
+
+        if ($provider->isApproved()) {
+            $steps = static::needsVenueSetup($provider) ? static::venueSteps($provider) : [];
+            $steps = array_map(fn (array $step) => $step + ['state' => $step['done'] ? 'done' : 'todo'], $steps);
+            $completed = collect($steps)->where('done', true)->count();
+
+            return [
+                'provider' => $provider,
+                'title' => __('provider.onboarding.venue_title'),
+                'description' => __('provider.onboarding.venue_description'),
+                'readyLabel' => __('provider.onboarding.venue_ready'),
+                'canResubmit' => false,
+                'steps' => $steps,
+                'progress' => $steps ? (int) round($completed / count($steps) * 100) : 100,
+                'completed' => $completed,
+                'total' => count($steps),
+                'next' => collect($steps)->firstWhere('done', false),
+                'readyForReview' => $completed === count($steps),
+                'rejectedDocuments' => 0,
+                'requested' => $requested,
+                'requestsUrl' => $requestsUrl,
+            ];
+        }
+
+        $documents = $provider->documents()->get();
+        $canManage = ProviderAccess::allows('profile.manage');
+        $steps = static::accountSteps($provider);
+
         // The plan step (always done) and the platform's review do not count towards the progress.
         $required = collect($steps)->whereNotIn('key', ['plan', 'review']);
         $completed = $required->where('done', true)->count();
@@ -331,6 +388,9 @@ class OnboardingWidget extends Widget
             'canResubmit' => $provider->status === ProviderStatus::Rejected && $canManage && $completed === $required->count(),
             'steps' => $steps,
             'progress' => (int) round($completed / $required->count() * 100),
+            'completed' => $completed,
+            'total' => $required->count(),
+            'next' => $required->firstWhere('done', false),
             'readyForReview' => $completed === $required->count(),
             'rejectedDocuments' => $documents->where('status', DocumentStatus::Rejected)->count(),
             'requested' => [],

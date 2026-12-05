@@ -76,6 +76,11 @@ return [
     ],
 
     'onboarding' => [
+        'state' => ['done' => 'Done', 'waiting' => 'Under review', 'todo' => 'Needs you', 'problem' => 'Needs a change', 'locked' => 'After the steps above'],
+        'short' => ['profile' => 'Complete the business details', 'documents' => 'Attach the documents', 'sectors' => 'Choose your activity types', 'venue' => 'Add your store and send it for review', 'hours' => 'Set the working hours', 'activities' => 'Add activities and tables', 'submit' => 'Send the store for review'],
+        'count' => ':done of :total steps done',
+        'next' => 'Next step',
+        'nothing_left' => 'Nothing is needed from you now. We will tell you the result of the review.',
         'title' => 'Activate your account',
         'description' => 'Complete these steps so the Farah team can approve your business.',
         'step_profile' => 'Official business details (name, commercial register, contact)',

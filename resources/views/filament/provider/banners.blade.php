@@ -3,6 +3,10 @@
     $status = $provider?->status?->value;
     // The first day after sign-up the banner starts with "your account was created", then says it is under review.
     $fresh = $status === 'pending' && $provider->created_at?->gt(now()->subDay());
+    // What the owner has to do now: the banner names that one task and links to it, instead of repeating
+    // the same general instructions on every page.
+    $next = $provider && in_array($status, ['pending', 'rejected'], true)
+        ? \App\Filament\Provider\Widgets\OnboardingWidget::nextStep($provider) : null;
 @endphp
 
 @if ($provider && $status !== 'approved')
@@ -13,7 +17,18 @@
         'is-suspended' => $status === 'suspended',
     ]) role="alert">
         <div class="farah-status-banner-title">{{ __($fresh ? 'provider.banner.created' : "provider.banner.{$status}.title") }}</div>
-        <div class="farah-status-banner-body">{{ __("provider.banner.{$status}.body") }}</div>
+        @if ($next)
+            <div class="farah-status-banner-body">
+                {{ __('provider.onboarding.next') }}:
+                @if ($next['url'])
+                    <a class="farah-status-banner-link" href="{{ $next['url'] }}">{{ __('provider.onboarding.short.'.$next['key']) }} ←</a>
+                @else
+                    <strong>{{ __('provider.onboarding.short.'.$next['key']) }}</strong>
+                @endif
+            </div>
+        @else
+            <div class="farah-status-banner-body">{{ __("provider.banner.{$status}.body") }}</div>
+        @endif
         @if (in_array($status, ['rejected', 'suspended'], true) && filled($provider->rejection_reason))
             <div class="farah-status-banner-reason"><strong>{{ __('provider.fields.reason') }}:</strong> {{ $provider->rejection_reason }}</div>
         @endif
@@ -24,6 +39,7 @@
         .farah-status-banner-title { font-weight: 700; font-size: .875rem; }
         .farah-status-banner-body { font-size: .8rem; opacity: .9; margin-top: .1rem; line-height: 1.5; }
         .farah-status-banner-reason { font-size: .8rem; margin-top: .3rem; }
+        .farah-status-banner-link { font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
         .farah-status-banner.is-pending { background: rgba(245,158,11,.1); border-color: rgba(245,158,11,.4); color: #92400e; }
         .farah-status-banner.is-rejected, .farah-status-banner.is-suspended { background: rgba(225,29,72,.08); border-color: rgba(225,29,72,.35); color: #9f1239; }
         .dark .farah-status-banner.is-pending { color: #fcd34d; }
