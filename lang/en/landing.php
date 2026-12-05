@@ -73,8 +73,6 @@ return [
         'point_2' => 'Live availability per table and secure payment',
         'point_3' => 'Reviews, favourites and alerts',
         'soon' => 'Coming soon',
-        'customer_lead' => 'Here to book and play?',
-        'customer_cta' => 'Download the Farah app for Android',
         'app_store' => 'App Store',
         'google_play' => 'Google Play',
         'download_on' => 'Download on the',
@@ -105,7 +103,7 @@ return [
 
     'cta' => [
         'title' => 'Ready to take bookings for your venue?',
-        'subtitle' => 'Join the venue owners on Farah and start today.',
+        'subtitle' => 'Start with Farah and organise your bookings with ease.',
     ],
 
     'footer' => [

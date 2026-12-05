@@ -77,11 +77,12 @@ nav.links a:focus-visible, .top-actions a:focus-visible, .menu-btn:focus-visible
 .badge-dot { width: .5rem; height: .5rem; border-radius: 999px; background: var(--grad); }
 
 /* Footer */
-footer.site { border-top: 1px solid var(--line); padding: 3rem 0 2rem; margin-top: 5rem; color: var(--muted); font-size: .92rem; }
+footer.site { border-top: 1px solid var(--line); padding: 3rem 0 2rem; margin-top: 5rem; color: var(--muted); font-size: .95rem; line-height: 1.8; }
 .foot-grid { display: grid; grid-template-columns: 1.5fr 1fr 1fr 1fr; gap: 2rem; }
-footer.site h2 { color: var(--text); margin: 0 0 .8rem; font-size: .95rem; }
-footer.site ul { list-style: none; padding: 0; margin: 0; display: grid; gap: .45rem; }
-footer.site a:hover { color: var(--text); }
+footer.site h2 { color: var(--text); margin: 0 0 .9rem; font-size: 1rem; }
+footer.site ul { list-style: none; padding: 0; margin: 0; display: grid; gap: .6rem; }
+footer.site a:hover { color: var(--text); text-decoration: underline; text-underline-offset: 4px; }
+footer.site a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: .3rem; }
 footer.site p { margin: .9rem 0 0; max-width: 22rem; }
 .legal { margin-top: 2.5rem; padding-top: 1.5rem; border-top: 1px solid var(--line); display: flex; flex-wrap: wrap; gap: .4rem 1.75rem; font-size: .82rem; }
 .legal strong { color: var(--text); }
@@ -97,6 +98,9 @@ footer.site p { margin: .9rem 0 0; max-width: 22rem; }
     .top-actions .btn-ghost, .top-actions .lang { display: none; }
     .top-actions { padding-inline-start: 0; border-inline-start: 0; }
     .mnav .lang { display: block; }
+    /* Footer links tall enough for a thumb. */
+    footer.site ul { gap: .15rem; }
+    footer.site ul a { display: inline-block; padding: .4rem 0; }
     .brand-en { display: none; }
     .foot-grid { grid-template-columns: 1fr; }
     .wrap { width: calc(100% - 2rem); }
