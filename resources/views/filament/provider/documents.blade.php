@@ -18,7 +18,6 @@
                                     @elseif ($row['state'] === 'waiting')
                                         {{ __('provider.documents.sent_at', ['date' => $row['doc']->created_at->translatedFormat('j F Y')]) }}
                                     @endif
-                                    @if ($row['doc']->expires_at) · {{ __('provider.documents.expires_at', ['date' => $row['doc']->expires_at->translatedFormat('j F Y')]) }}@endif
                                 </div>
                             @endif
                             @if ($row['state'] === 'problem' && filled($row['doc']?->rejection_reason))

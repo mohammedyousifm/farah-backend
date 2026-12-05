@@ -45,6 +45,7 @@ return [
     'admin_activity_new_sector' => ['title' => 'Activity of a new type to review', 'body' => ':name added a :sector activity, a type it is not approved for yet. Approving the activity approves the type for the store.'],
     'admin_document_uploaded' => ['title' => 'New document to review', 'body' => ':name uploaded a :type.'],
     'admin_venue_edited' => ['title' => 'A live store edited its details', 'body' => ':venue changed after approval: :fields. The store is still live; review the change on the store page.'],
+    'provider_submitted' => ['title' => 'Your request was sent for approval', 'body' => 'The request of :name is with the Farah team for review; we will tell you the result.'],
     'provider_resubmitted' => ['title' => 'Your request was resubmitted', 'body' => 'The request of :name is with the Farah team for review again.'],
     'admin_refund_requested' => ['title' => 'New refund request', 'body' => 'A refund of SAR :amount for order :number is waiting for review.'],
     'admin_complaint_new' => ['title' => 'New complaint', 'body' => 'Complaint :number: :subject'],

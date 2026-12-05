@@ -121,7 +121,7 @@ class KpiService
 
         // Nine counts in one round trip (one sub-select per queue) instead of nine queries on every admin page.
         $queues = [
-            'providers' => Provider::where('status', ProviderStatus::Pending),
+            'providers' => Provider::where('status', ProviderStatus::Pending)->whereNotNull('submitted_at'), // sent for approval, not still being filled
             'documents' => ProviderDocument::where('status', DocumentStatus::Pending),
             'venues' => Venue::where('status', VenueStatus::PendingReview),
             'activities' => Activity::where('review_status', Activity::PENDING),

@@ -414,7 +414,8 @@ class RegisterProvider extends Register
         $provider['phone'] = $user->phone;
         $provider['sector_ids'] = array_map('intval', (array) ($provider['sector_ids'] ?? []));
 
-        $created = app(ProviderService::class)->register($user, array_filter($provider, fn ($v) => $v !== null && $v !== ''));
+        // Not sent to the Farah team yet: the owner completes the steps in the dashboard, then sends it for approval.
+        $created = app(ProviderService::class)->register($user, array_filter($provider, fn ($v) => $v !== null && $v !== ''), submit: false);
 
         // A paid plan picked on the website goes to the platform as a request; the free plan needs nothing.
         $plan = $this->chosenPlan ? Plan::active()->find($this->chosenPlan) : null;

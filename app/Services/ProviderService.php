@@ -27,13 +27,17 @@ use Illuminate\Support\Str;
 /** Provider onboarding, verification and approval workflow (FR-PRO, FR-ADM). */
 class ProviderService
 {
-    public function register(User $owner, array $data): Provider
+    /**
+     * $submit = false (the web sign-up): the account exists but is not with the Farah team yet. The owner completes
+     * the steps in the dashboard and sends the request with submit(). The app and admin-created accounts send at once.
+     */
+    public function register(User $owner, array $data, bool $submit = true): Provider
     {
         if ($owner->ownedProvider()->exists()) {
             throw new BusinessException(__('api.providers.already_registered'), 'already_registered');
         }
 
-        return DB::transaction(function () use ($owner, $data) {
+        return DB::transaction(function () use ($owner, $data, $submit) {
             $sectorIds = $data['sector_ids'] ?? [];
             unset($data['sector_ids']);
 
@@ -41,7 +45,7 @@ class ProviderService
                 'owner_id' => $owner->id,
                 'slug' => Str::slug($data['name_en'] ?? '') ?: Str::lower(Str::random(8)),
                 'status' => ProviderStatus::Pending,
-                'submitted_at' => now(),
+                'submitted_at' => $submit ? now() : null,
             ]));
             $provider->update(['slug' => $provider->slug.'-'.$provider->id]);
 
@@ -49,10 +53,29 @@ class ProviderService
             $provider->sectors()->sync(collect($sectorIds)->mapWithKeys(fn ($id) => [$id => ['status' => 'pending']])->all());
 
             $owner->update(['type' => UserType::Provider]);
-            AdminNotifier::send(['operations'], 'admin_provider_pending', ['name' => $provider->name_ar], ['provider_id' => $provider->id]);
+            if ($submit) {
+                AdminNotifier::send(['operations'], 'admin_provider_pending', ['name' => $provider->name_ar], ['provider_id' => $provider->id]);
+            }
 
             return $provider;
         });
+    }
+
+    /**
+     * The owner finished the steps and sends the request for approval: only now does it reach the admins' queue.
+     * (What "finished" means is checked by the caller, where the steps are defined.)
+     */
+    public function submit(Provider $provider): void
+    {
+        if ($provider->status !== ProviderStatus::Pending || $provider->submitted_at) {
+            throw new BusinessException(__('admin.wrong_status'), 'wrong_status');
+        }
+
+        $provider->update(['submitted_at' => now()]);
+        AdminNotifier::send(['operations'], 'admin_provider_pending', ['name' => $provider->name_ar], ['provider_id' => $provider->id]);
+        if ($provider->owner) {
+            SystemNotification::send($provider->owner, 'provider_submitted', ['name' => $provider->name_ar]);
+        }
     }
 
     public function approve(Provider $provider, User $by, array $sectorIds = []): void

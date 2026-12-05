@@ -87,6 +87,16 @@
         @if ($rejectedDocuments > 0)
             <p class="farah-onboarding-warn">{{ __('provider.onboarding.rejected_documents', ['count' => $rejectedDocuments]) }}</p>
         @endif
+        {{-- Everything is in: one button sends the request to the Farah team. Nothing reaches them before it. --}}
+        @if ($canSubmit ?? false)
+            <div class="farah-onboarding-next" style="margin: .9rem 0 0">
+                <div>
+                    <span class="farah-onboarding-next-tag">{{ __('provider.onboarding.next') }}</span>
+                    <strong>{{ __('provider.onboarding.short.review') }}</strong>
+                </div>
+                <x-filament::button wire:click="submit" wire:confirm="{{ __('provider.onboarding.submit_confirm') }}" icon="heroicon-o-paper-airplane" color="success">{{ __('provider.onboarding.submit_button') }}</x-filament::button>
+            </div>
+        @endif
         @if ($canResubmit ?? false)
             <div style="margin-top: .9rem">
                 <x-filament::button wire:click="resubmit" wire:confirm="{{ __('store.onboarding.resubmit_hint') }}" icon="heroicon-o-paper-airplane" color="success">{{ __('store.onboarding.resubmit') }}</x-filament::button>

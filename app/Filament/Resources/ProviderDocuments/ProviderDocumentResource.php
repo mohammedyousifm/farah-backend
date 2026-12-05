@@ -76,9 +76,6 @@ class ProviderDocumentResource extends Resource
             TextEntry::make('title')->label(__('admin.fields.title'))->placeholder('-'),
             TextEntry::make('number')->label(__('admin.fields.document_number'))->placeholder('-')->copyable(),
             TextEntry::make('sector.name_ar')->formatStateUsing(Fmt::localized('sector.name'))->label(__('admin.fields.sector'))->placeholder('-'),
-            TextEntry::make('issued_at')->label(__('admin.fields.issued_at'))->date()->placeholder('-'),
-            TextEntry::make('expires_at')->label(__('admin.fields.expires_at'))->date()->placeholder('-')
-                ->color(fn (ProviderDocument $r) => static::expiryColor($r)),
             TextEntry::make('reviewer.name')->label(__('admin.fields.reviewed_by'))->placeholder('-')
                 ->helperText(fn (ProviderDocument $r) => \App\Support\LocalTime::format($r->reviewed_at)),
             TextEntry::make('rejection_reason')->label(__('admin.fields.status_reason'))->placeholder('-')->color('danger')->columnSpanFull(),
@@ -118,9 +115,6 @@ class ProviderDocumentResource extends Resource
                 TextColumn::make('number')->label(__('admin.fields.document_number'))->placeholder('-')->searchable()->toggleable(),
                 TextColumn::make('sector.name_ar')->formatStateUsing(Fmt::localized('sector.name'))->label(__('admin.fields.sector'))->placeholder('-')->toggleable(),
                 TextColumn::make('status')->label(__('admin.fields.status'))->badge(),
-                TextColumn::make('expires_at')->label(__('admin.fields.expires_at'))->date()->sortable()->placeholder('-')
-                    ->color(fn (ProviderDocument $r) => static::expiryColor($r))
-                    ->description(fn (ProviderDocument $r) => $r->expires_at?->diffForHumans()),
                 TextColumn::make('created_at')->label(__('admin.fields.uploaded_at'))->since()->sortable(),
             ])
             ->filters([

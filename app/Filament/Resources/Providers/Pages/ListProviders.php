@@ -23,10 +23,15 @@ class ListProviders extends ListRecords
 
         foreach (ProviderStatus::cases() as $status) {
             $tabs[$status->value] = Tab::make($status->getLabel())
-                ->modifyQueryUsing(fn ($query) => $query->where('status', $status))
+                // "Awaiting approval" is what was sent; accounts still being filled have their own tab below.
+                ->modifyQueryUsing(fn ($query) => $query->where('status', $status)
+                    ->when($status === ProviderStatus::Pending, fn ($q) => $q->whereNotNull('submitted_at')))
                 ->badge(fn () => $status === ProviderStatus::Pending ? (ProviderResource::getNavigationBadge() ?: null) : null)
                 ->badgeColor('warning');
         }
+
+        $tabs['draft'] = Tab::make(__('admin.providers.draft'))
+            ->modifyQueryUsing(fn ($query) => $query->where('status', ProviderStatus::Pending)->whereNull('submitted_at'));
 
         return $tabs;
     }

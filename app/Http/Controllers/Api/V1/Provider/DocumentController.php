@@ -47,8 +47,6 @@ class DocumentController extends ProviderController
                 'title' => $request->title,
                 'number' => $request->number,
                 'sector_id' => $request->sector_id,
-                'issued_at' => $request->issued_at,
-                'expires_at' => $request->expires_at,
                 'file_path' => $path,
                 'status' => DocumentStatus::Pending,
             ]);

@@ -181,7 +181,10 @@ class ProviderResource extends Resource
                     TextEntry::make('type')->label(__('admin.fields.provider_type'))->hiddenLabel()->badge(),
                 ]),
                 Grid::make(1)->schema([
-                    TextEntry::make('status')->label(__('admin.fields.status'))->badge(),
+                    TextEntry::make('status')->label(__('admin.fields.status'))->badge()
+                        ->formatStateUsing(fn ($state, Provider $record) => $record->isDraft() ? __('admin.providers.draft') : $state->getLabel())
+                        ->color(fn ($state, Provider $record) => $record->isDraft() ? 'gray' : $state->getColor())
+                        ->helperText(fn (Provider $record) => $record->isDraft() ? __('admin.providers.draft_hint') : null),
                     TextEntry::make('internal_rating')->label(__('admin.fields.internal_rating'))->badge()->placeholder('-'),
                 ]),
             ]),
@@ -252,7 +255,9 @@ class ProviderResource extends Resource
                         ->orWhere('phone', 'like', PhoneSearch::pattern($search))->orWhere('email', 'like', Like::contains($search))))
                     ->description(fn (Provider $r) => $r->name_en),
                 TextColumn::make('type')->label(__('admin.fields.provider_type'))->badge(),
-                TextColumn::make('status')->label(__('admin.fields.status'))->badge(),
+                TextColumn::make('status')->label(__('admin.fields.status'))->badge()
+                    ->formatStateUsing(fn ($state, Provider $r) => $r->isDraft() ? __('admin.providers.draft') : $state->getLabel())
+                    ->color(fn ($state, Provider $r) => $r->isDraft() ? 'gray' : $state->getColor()),
                 TextColumn::make('internal_rating')->label(__('admin.fields.internal_rating'))->badge()->placeholder('-'),
                 TextColumn::make('city.name_ar')->formatStateUsing(Fmt::localized('city.name'))->label(__('admin.fields.city'))->placeholder('-')->toggleable(),
                 TextColumn::make('venues_count')->label(__('admin.resources.venues.plural'))->badge()->color('gray'),

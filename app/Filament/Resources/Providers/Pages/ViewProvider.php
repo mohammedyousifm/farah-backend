@@ -40,7 +40,7 @@ class ViewProvider extends ViewRecord
 
         return [
             Action::make('approve')->label(__('admin.actions.approve'))->icon('heroicon-o-check-badge')->color('success')
-                ->visible(fn () => $can() && in_array($p->status, [ProviderStatus::Pending, ProviderStatus::Rejected], true))
+                ->visible(fn () => $can() && ! $p->isDraft() && in_array($p->status, [ProviderStatus::Pending, ProviderStatus::Rejected], true))
                 ->modalDescription(__('admin.providers.approve_hint'))
                 ->schema([
                     CheckboxList::make('sector_ids')->label(__('admin.fields.approved_sectors'))
@@ -55,7 +55,7 @@ class ViewProvider extends ViewRecord
                 ->action(fn (array $data) => Act::run(fn () => $this->service()->approve($p, auth()->user(), $data['sector_ids'] ?? []))),
 
             Act::withReason('reject', __('admin.actions.reject'), fn (Provider $r, string $reason) => $this->service()->reject($r, auth()->user(), $reason))
-                ->visible(fn () => $can() && $p->status === ProviderStatus::Pending),
+                ->visible(fn () => $can() && ! $p->isDraft() && $p->status === ProviderStatus::Pending),
 
             Action::make('rating')->label(__('admin.actions.internal_rating'))->icon('heroicon-o-swatch')->color('gray')
                 ->visible($can)

@@ -9,6 +9,7 @@ use App\Enums\ProviderStatus;
 use App\Enums\RequestStatus;
 use App\Enums\SubscriptionStatus;
 use App\Enums\VenueStatus;
+use App\Filament\Provider\Pages\Dashboard;
 use App\Filament\Provider\Pages\EditProviderProfile;
 use App\Filament\Provider\Pages\MyPlan;
 use App\Filament\Provider\Pages\Sectors;
@@ -309,6 +310,7 @@ class OnboardingWidget extends Widget
                 },
                 'review' => match (true) {
                     $provider->status === ProviderStatus::Rejected => 'problem',
+                    $ready && $provider->isDraft() => 'todo', // everything is in: the owner sends it
                     $ready => 'waiting',
                     default => 'locked',
                 },
@@ -326,7 +328,35 @@ class OnboardingWidget extends Widget
             ? (static::needsVenueSetup($provider) ? static::venueSteps($provider) : [])
             : collect(static::accountSteps($provider))->whereNotIn('key', ['plan', 'review'])->all();
 
-        return collect($steps)->first(fn (array $step) => ! $step['done']);
+        $next = collect($steps)->first(fn (array $step) => ! $step['done']);
+
+        // Nothing left to fill, but the request was not sent: sending it is the next step.
+        if (! $next && $provider->isDraft()) {
+            return ['key' => 'review', 'label' => __('provider.onboarding.step_review'), 'done' => false, 'url' => Dashboard::getUrl()];
+        }
+
+        return $next;
+    }
+
+    /** The owner sends the completed request for approval; from here it is in the admins' queue. */
+    public function submit(): void
+    {
+        $provider = ProviderAccess::provider();
+        abort_unless($provider && ProviderAccess::allows('profile.manage'), 403);
+
+        $ready = collect(static::accountSteps($provider))->whereNotIn('key', ['plan', 'review'])->every(fn (array $step) => $step['done']);
+        if (! $ready) {
+            Notification::make()->warning()->title(__('provider.onboarding.submit_not_ready'))->send();
+
+            return;
+        }
+
+        try {
+            app(ProviderService::class)->submit($provider);
+            Notification::make()->success()->title(__('provider.onboarding.submitted'))->send();
+        } catch (BusinessException $e) {
+            Notification::make()->danger()->title($e->getMessage())->send();
+        }
     }
 
     /** A rejected provider that fixed what was asked sends the request for review again (PRV1-24). */
@@ -361,6 +391,7 @@ class OnboardingWidget extends Widget
                 'description' => __('provider.onboarding.venue_description'),
                 'readyLabel' => __('provider.onboarding.venue_ready'),
                 'canResubmit' => false,
+                'canSubmit' => false,
                 'steps' => $steps,
                 'progress' => $steps ? (int) round($completed / count($steps) * 100) : 100,
                 'completed' => $completed,
@@ -386,7 +417,12 @@ class OnboardingWidget extends Widget
             'title' => __('provider.onboarding.title'),
             'description' => __('provider.onboarding.description'),
             // A rejected request is not "with the team": the owner sends it again once the steps are complete.
-            'readyLabel' => $provider->status === ProviderStatus::Rejected ? __('store.onboarding.rejected_ready') : __('provider.onboarding.ready'),
+            'readyLabel' => match (true) {
+                $provider->status === ProviderStatus::Rejected => __('store.onboarding.rejected_ready'),
+                $provider->isDraft() => __('provider.onboarding.ready_to_send'),
+                default => __('provider.onboarding.ready'),
+            },
+            'canSubmit' => $provider->isDraft() && $canManage && $completed === $required->count(),
             'canResubmit' => $provider->status === ProviderStatus::Rejected && $canManage && $completed === $required->count(),
             'steps' => $steps,
             'progress' => (int) round($completed / $required->count() * 100),

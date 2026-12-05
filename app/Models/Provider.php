@@ -161,6 +161,12 @@ class Provider extends Model implements HasAvatar, HasName
         return $this->logoUrl();
     }
 
+    /** Pending, and the owner has not sent the request for approval yet (still completing the steps). */
+    public function isDraft(): bool
+    {
+        return $this->status === ProviderStatus::Pending && $this->submitted_at === null;
+    }
+
     public function isApproved(): bool
     {
         return $this->status === ProviderStatus::Approved;

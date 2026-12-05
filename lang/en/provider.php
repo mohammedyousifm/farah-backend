@@ -60,7 +60,7 @@ return [
     ],
 
     'banner' => [
-        'created' => 'Your account was created; the Farah team will review it.',
+        'created' => 'Your account was created. Complete the steps, then send your request for approval.',
         'pending' => [
             'title' => 'Your account is under review',
             'body' => 'Attach the documents, add your store and send it for review. Once approved, customers can see it.',
@@ -77,8 +77,13 @@ return [
 
     'onboarding' => [
         'state' => ['done' => 'Done', 'waiting' => 'Under review', 'todo' => 'Needs you', 'problem' => 'Needs a change', 'locked' => 'After the steps above'],
-        'short' => ['profile' => 'Complete the business details', 'documents' => 'Attach the documents', 'sectors' => 'Choose your activity types', 'venue' => 'Add your store and send it for review', 'hours' => 'Set the working hours', 'activities' => 'Add activities and tables', 'submit' => 'Send the store for review'],
+        'short' => ['profile' => 'Complete the business details', 'documents' => 'Attach the documents', 'sectors' => 'Choose your activity types', 'venue' => 'Add your store and send it for review', 'hours' => 'Set the working hours', 'activities' => 'Add activities and tables', 'submit' => 'Send the store for review', 'review' => 'Send your request for approval'],
         'count' => ':done of :total steps done',
+        'ready_to_send' => 'Your steps are complete. Press “Send for approval” so your request reaches the Farah team.',
+        'submit_button' => 'Send for approval',
+        'submit_confirm' => 'Send your request to the Farah team for review and approval?',
+        'submitted' => 'Your request was sent for approval. We will tell you the result.',
+        'submit_not_ready' => 'Complete the steps first, then send the request.',
         'next' => 'Next step',
         'nothing_left' => 'Nothing is needed from you now. We will tell you the result of the review.',
         'title' => 'Activate your account',

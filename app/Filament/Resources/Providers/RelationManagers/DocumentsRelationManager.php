@@ -63,10 +63,7 @@ class DocumentsRelationManager extends RelationManager
             // Arabic digits are stored as 0-9, so the number is found whichever keyboard typed it.
             TextInput::make('number')->label(__('admin.fields.document_number'))->maxLength(50)
                 ->dehydrateStateUsing(fn (?string $state) => filled($state) ? PhoneSearch::latinDigits(trim($state)) : null),
-            DatePicker::make('issued_at')->label(__('admin.fields.issued_at'))->maxDate(fn () => LocalTime::today()),
-            // Not before its issue date, and not already over: an expired document proves nothing.
-            DatePicker::make('expires_at')->label(__('admin.fields.expires_at'))->after('issued_at')->minDate(fn () => LocalTime::today())
-                ->validationMessages(['after' => __('admin.documents.expiry_after_issue'), 'after_or_equal' => __('admin.documents.expiry_in_past')]),
+            // No issue or expiry dates: a document is attached and reviewed, nothing else is typed.
             // Private disk, same folder as the provider's own uploads. Not image/*: that lets SVG (a script carrier) in.
             FileUpload::make('file_path')->label(__('admin.fields.file'))->required()->columnSpanFull()
                 ->disk(ProviderDocument::DISK)->visibility('private')->directory(fn () => 'providers/'.$this->getOwnerRecord()->getKey().'/documents')
@@ -92,8 +89,6 @@ class DocumentsRelationManager extends RelationManager
                 TextColumn::make('number')->label(__('admin.fields.document_number'))->placeholder('-'),
                 TextColumn::make('sector.name_ar')->formatStateUsing(Fmt::localized('sector.name'))->label(__('admin.fields.sector'))->placeholder('-'),
                 TextColumn::make('status')->label(__('admin.fields.status'))->badge(),
-                TextColumn::make('expires_at')->label(__('admin.fields.expires_at'))->date()->placeholder('-')
-                    ->color(fn (ProviderDocument $r) => ProviderDocumentResource::expiryColor($r)),
                 TextColumn::make('rejection_reason')->label(__('admin.fields.status_reason'))->placeholder('-')->limit(40)->toggleable(),
                 TextColumn::make('created_at')->label(__('admin.fields.uploaded_at'))->since(),
             ])

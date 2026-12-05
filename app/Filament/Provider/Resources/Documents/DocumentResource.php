@@ -81,8 +81,6 @@ class DocumentResource extends Resource
                 'title' => $data['title'] ?? null,
                 'number' => $data['number'] ?? null,
                 'sector_id' => $data['sector_id'] ?? null,
-                'issued_at' => $data['issued_at'] ?? null,
-                'expires_at' => $data['expires_at'] ?? null,
                 'file_path' => $data['file_path'],
                 'status' => DocumentStatus::Pending,
             ]);
