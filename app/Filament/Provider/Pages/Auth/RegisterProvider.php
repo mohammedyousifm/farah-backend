@@ -194,10 +194,13 @@ class RegisterProvider extends Register
         return $field->belowContent(View::make('filament.provider.confirm-contact')->viewData(['kind' => $kind]));
     }
 
-    /** idle (nothing sent) | code (waiting for the code) | confirmed, for the confirm-contact view. */
+    /** none (nothing valid typed yet) | idle (nothing sent) | code (waiting for the code) | confirmed, for the confirm-contact view. */
     public function contactState(string $kind): string
     {
         return match (true) {
+            // The "confirm" link appears only once a valid address / number has been typed (checked on leaving the field).
+            $this->contact($kind) === '' || $this->getErrorBag()->has("data.{$kind}")
+                || ($kind === 'email' && ! filter_var(trim((string) $this->data['email']), FILTER_VALIDATE_EMAIL)) => 'none',
             $this->isConfirmed($kind) => 'confirmed',
             $this->codeOpen($kind) => 'code',
             default => 'idle',

@@ -12,7 +12,7 @@
         <button type="button" class="farah-confirm-button" wire:click="confirmCode('{{ $kind }}')" wire:loading.class="is-busy" wire:target="confirmCode('{{ $kind }}')">{{ __('provider.register.confirm_code') }}</button>
         <button type="button" class="farah-confirm-link" wire:click="sendCode('{{ $kind }}')" wire:loading.class="is-busy" wire:target="sendCode('{{ $kind }}')">{{ __('provider.register.resend_code') }}</button>
         @error("data.{$kind}_code") <span class="farah-confirm-error">{{ $message }}</span> @enderror
-    @else
+    @elseif ($state === 'idle')
         <button type="button" class="farah-confirm-link" wire:click="sendCode('{{ $kind }}')" wire:loading.class="is-busy" wire:target="sendCode('{{ $kind }}')">{{ __("provider.register.verify_{$kind}") }}</button>
     @endif
 </div>
