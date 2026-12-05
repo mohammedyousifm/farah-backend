@@ -2,6 +2,8 @@
 
 namespace App\Filament\Provider\Resources\Venues\Pages;
 
+use App\Filament\Provider\Support\ProviderAccess;
+use App\Filament\Provider\Resources\Venues\Schemas\VenueForm;
 use App\Enums\VenueStatus;
 use App\Filament\Provider\Resources\Venues\VenueResource;
 use App\Services\VenueService;
@@ -34,9 +36,18 @@ class EditVenue extends EditRecord
         };
     }
 
+    protected function mutateFormDataBeforeFill(array $data): array
+    {
+        // The logo is kept on the business and edited with the store, where customers see it.
+        $data['logo'] = ProviderAccess::provider()?->logo;
+
+        return parent::mutateFormDataBeforeFill($data);
+    }
+
     protected function handleRecordUpdate(Model $record, array $data): Model
     {
         $oldCover = $record->cover_image;
+        VenueForm::saveLogo($data);
         $service = app(VenueService::class);
 
         $venue = VenueResource::runService(fn () => $service->update($record, $data));

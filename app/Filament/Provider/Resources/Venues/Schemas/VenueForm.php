@@ -25,6 +25,7 @@ use Filament\Schemas\Components\Tabs\Tab;
 use Filament\Schemas\Components\Text;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
+use Illuminate\Support\Facades\Storage;
 
 /** The store form of the provider panel: its sections (tabs when editing, wizard steps when creating). */
 class VenueForm
@@ -90,8 +91,11 @@ class VenueForm
                         ->formatStateUsing(fn (?string $state) => VenueResource::plainText($state)),
                     Textarea::make('description_en')->label(__('provider.fields.description_en'))->rows(6)->maxLength(20000)
                         ->formatStateUsing(fn (?string $state) => VenueResource::plainText($state)),
+                    // Kept on the business record (one logo for the business), edited here because customers see it.
+                    FileUpload::make('logo')->label(__('provider.fields.logo'))->acceptedFileTypes(Upload::IMAGES)->maxSize(4096)
+                        ->disk('public')->directory(fn () => 'providers/'.$provider?->id)->helperText(__('provider.venues.logo_hint')),
                     FileUpload::make('cover_image')->label(__('provider.fields.cover'))->acceptedFileTypes(Upload::IMAGES)->maxSize(8192)
-                        ->disk('public')->directory(fn () => 'venues/'.$provider?->id)->columnSpanFull(),
+                        ->disk('public')->directory(fn () => 'venues/'.$provider?->id),
                 ],
             ],
             'location' => [
@@ -155,6 +159,26 @@ class VenueForm
         }
 
         return $sections;
+    }
+
+    /** Takes the logo out of the store's form data and keeps it on the business, removing the file it replaces. */
+    public static function saveLogo(array &$data): void
+    {
+        if (! array_key_exists('logo', $data)) {
+            return;
+        }
+        $logo = $data['logo'];
+        unset($data['logo']);
+
+        $provider = ProviderAccess::provider();
+        if (! $provider || $provider->logo === $logo) {
+            return;
+        }
+        $old = $provider->logo;
+        $provider->update(['logo' => $logo]);
+        if ($old && ! str_starts_with($old, 'demo/')) {
+            Storage::disk('public')->delete($old);
+        }
     }
 
     public static function configure(Schema $schema): Schema

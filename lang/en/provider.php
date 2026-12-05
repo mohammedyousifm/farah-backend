@@ -6,15 +6,15 @@ return [
     'saved' => 'Saved',
 
     'nav' => [
-        'venues' => 'My store',
+        'venues' => '2. Store (what customers see)',
         'activities' => 'Activities & games',
         'bookings' => 'Bookings',
         'finance' => 'Finance',
-        'account' => 'Business',
+        'account' => '1. Business (official details)',
     ],
 
     'resources' => [
-        'venues' => ['singular' => 'Store', 'plural' => 'Store details'],
+        'venues' => ['singular' => 'Store', 'plural' => 'Store'],
         'bookings' => ['singular' => 'Booking', 'plural' => 'Bookings'],
         'orders' => ['singular' => 'Order', 'plural' => 'Orders'],
         'documents' => ['singular' => 'Document', 'plural' => 'Documents'],
@@ -80,7 +80,7 @@ return [
     'onboarding' => [
         'title' => 'Activate your account',
         'description' => 'Complete these steps so the Farah team can approve your business.',
-        'step_profile' => 'Complete the business profile (name, city, mobile, commercial register)',
+        'step_profile' => 'Official business details (name, commercial register, contact)',
         'step_documents' => 'Upload the commercial register and required documents',
         'step_sectors' => 'Choose the activity types you offer or request a new one',
         'step_plan' => 'Your plan',
@@ -106,7 +106,7 @@ return [
         'venue_title' => 'Get your venue ready for bookings',
         'venue_description' => 'Four steps until customers can find your venue in the app and book it by the hour.',
         'venue_ready' => 'Your venue is submitted. Customers will see it as soon as the Farah team approves it.',
-        'step_venue' => 'Add your store details (name, location, photos)',
+        'step_venue' => 'Add your store: what customers see (name, logo, photos, location)',
         'venue_todo' => 'No venue added yet.',
         'step_hours' => 'Set the working hours',
         'hours_count' => '{1} 1 working day a week|[2,*] :count working days a week',
@@ -164,10 +164,14 @@ return [
     ],
 
     'profile' => [
-        'title' => 'Business profile',
+        'title' => 'Business details',
+        'subheading' => 'Your business as a legal entity: seen by the Farah team only, not by customers. What customers see (store name, logo, pictures, location) is on the “Store” page.',
+        'legal_hint' => 'As written in the commercial register and the VAT certificate.',
+        'contact_hint' => 'The Farah team reaches the business on these. The number customers call is on the “Store” page.',
+        'bank_hint' => 'Your payouts go here. Needed before the first settlement, not for the review.',
         'identity' => 'Identity',
-        'legal' => 'Legal details',
-        'contact' => 'Contact & location',
+        'legal' => 'Official details',
+        'contact' => 'Contacting the business',
         'bank' => 'Bank account',
     ],
 
@@ -223,17 +227,18 @@ return [
     ],
 
     'venues' => [
-        'empty' => 'You have not added your store details yet',
-        'empty_hint' => 'Add your store details and working hours, then the activities and games it offers and their tables, then submit it for review so customers can book it in the app.',
+        'empty' => 'You have not added your store yet',
+        'empty_hint' => 'The store is what customers see in the app. Add its name, logo, pictures, location and working hours, then the activities and games it offers and their tables, then submit it for review so customers can book it in the app.',
         'steps' => [
-            'details' => 'Name, description and cover',
+            'details' => 'Name, logo, description and cover, as customers see them',
             'location' => 'City, address and contact number',
             'hours' => 'Days and hours you take bookings',
             'booking_rules' => 'Audience and how far ahead to book',
         ],
-        'create' => 'Add store details',
+        'create' => 'Add the store',
         'name_hint' => 'Taken from the business name you registered. Keep it, or change it if your store is known by another trade name.',
-        'maps_link_hint' => 'Taken from the link you registered; the address, coordinates and city fill in from it. If your location changed, paste the new link.',
+        'logo_hint' => 'One logo for your business, shown to customers with the store.',
+        'maps_link_hint' => 'Paste the store’s Google Maps link; the address, coordinates and city fill in from it.',
         'maps_link_read' => 'Address and location filled in from the map link',
         'maps_link_unread' => 'We could not read the location from this link. Check it or type the coordinates.',
         'created' => 'Venue saved as a draft. Add activities and tables, then submit it for review.',
@@ -467,6 +472,8 @@ return [
         'block_reason' => 'Reason',
         'bookings' => 'Bookings',
         'business_name_ar' => 'Business name (Arabic)',
+        'business_phone' => 'Business contact mobile',
+        'business_email' => 'Business contact e-mail',
         'business_name_en' => 'Business name (English)',
         'store_name_ar' => 'Store name customers see (Arabic)',
         'store_name_en' => 'Store name customers see (English)',

@@ -15,7 +15,6 @@ use App\Models\Sector;
 use App\Models\User;
 use App\Rules\ArabicText;
 use App\Rules\CommercialRegister;
-use App\Rules\GoogleMapsLink;
 use App\Rules\VatNumber;
 use App\Services\OtpService;
 use App\Services\ProviderService;
@@ -82,7 +81,7 @@ class RegisterProvider extends Register
 
     private const PROVIDER_FIELDS = [
         'name_ar', 'name_en', 'cr_number', 'legal_name', 'vat_number',
-        'city_id', 'maps_url', 'website', 'sector_ids',
+        'city_id', 'sector_ids',
     ];
 
     public function getTitle(): string|Htmlable
@@ -170,12 +169,6 @@ class RegisterProvider extends Register
                 ->rule(new VatNumber)),
             Select::make('city_id')->label(__('provider.fields.city'))->required()->searchable()
                 ->options(fn () => City::where('is_active', true)->orderBy('sort_order')->pluck(Fmt::col('name'), 'id')),
-            $this->checkOnBlur(TextInput::make('maps_url')->label(__('provider.fields.maps_url'))->url()->rule('url:http,https')->required()->maxLength(500)
-                ->rule(new GoogleMapsLink)->placeholder('https://maps.app.goo.gl/...')
-                ->extraInputAttributes(['dir' => 'ltr'])),
-            $this->checkOnBlur(TextInput::make('website')->label(__('provider.register.website_optional'))->url()->rule('url:http,https')->maxLength(200)
-                ->validationMessages(['url' => __('store.validation.website')])
-                ->placeholder('https://')->extraInputAttributes(['dir' => 'ltr'])),
             // A searchable multi-select: type to filter, pick as many types as the store offers.
             Select::make('sector_ids')->label(__('provider.fields.sectors'))->required()->columnSpanFull()
                 ->multiple()->searchable()->preload()

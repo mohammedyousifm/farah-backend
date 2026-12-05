@@ -57,7 +57,6 @@ class OnboardingWidget extends Widget
             'city_id' => 'city',
             'phone' => 'phone',
             'cr_number' => 'cr_number',
-            'maps_url' => 'maps_url',
         ];
 
         return collect($fields)

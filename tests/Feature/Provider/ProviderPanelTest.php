@@ -277,7 +277,6 @@ class ProviderPanelTest extends ProviderPanelTestCase
                 'name_ar' => 'منشأة جديدة',
                 'name_en' => 'New Co',
                 'cr_number' => '1010101010',
-                'maps_url' => 'https://maps.app.goo.gl/AbCdEf123456',
                 'city_id' => City::first()->id,
                 'sector_ids' => [Sector::first()->id],
                 'terms' => true,
@@ -293,7 +292,8 @@ class ProviderPanelTest extends ProviderPanelTestCase
         $this->assertTrue(Hash::check('Secret-pass-123', $user->password));
         $this->assertSame(ProviderStatus::Pending, $provider->status);
         $this->assertSame('establishment', $provider->type->value);
-        $this->assertSame('https://maps.app.goo.gl/AbCdEf123456', $provider->maps_url);
+        // The map link is not asked at sign-up any more: it belongs to the store.
+        $this->assertNull($provider->maps_url);
         $this->assertTrue($provider->members()->where('user_id', $user->id)->where('role', 'owner')->exists());
         $this->assertAuthenticatedAs($user, 'provider');
         // The e-mail and the mobile were confirmed with a code on the sign-up page: the dashboard opens at once.
@@ -309,7 +309,7 @@ class ProviderPanelTest extends ProviderPanelTestCase
         $form = [
             'name' => 'New Owner', 'email' => 'strict.owner@example.com', 'phone' => '05512345',
             'password' => 'password1',
-            'name_ar' => 'منشأة', 'cr_number' => '1010101010', 'maps_url' => 'https://maps.app.goo.gl/AbCdEf123456',
+            'name_ar' => 'منشأة', 'cr_number' => '1010101010',
             'city_id' => City::first()->id, 'sector_ids' => [Sector::first()->id], 'terms' => true,
         ];
         $page = Livewire::test(RegisterProvider::class);

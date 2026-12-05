@@ -2,6 +2,7 @@
 
 namespace App\Filament\Provider\Resources\Venues\Pages;
 
+use App\Filament\Provider\Resources\Venues\Schemas\VenueForm;
 use App\Filament\Concerns\KeepsDraft;
 use App\Filament\Provider\Resources\Venues\VenueResource;
 use App\Filament\Provider\Support\ProviderAccess;
@@ -48,11 +49,13 @@ class CreateVenue extends CreateRecord
     {
         parent::fillForm();
         $this->restoreDraft();
+        // The logo already on the business shows in its box.
+        $this->data['logo'] ??= array_filter([ProviderAccess::provider()?->logo]);
     }
 
     protected function draftExcept(): array
     {
-        return ['cover_image'];
+        return ['cover_image', 'logo'];
     }
 
     public function getFooter(): ?View
@@ -64,6 +67,7 @@ class CreateVenue extends CreateRecord
     {
         $hours = VenueResource::hoursRows((array) ($data['hours'] ?? []));
         unset($data['hours']);
+        VenueForm::saveLogo($data);
 
         return VenueResource::runService(fn () => app(VenueService::class)->create(ProviderAccess::provider(), $data, $hours));
     }
