@@ -85,7 +85,9 @@ class MyPlan extends Page
                 $provider = ProviderAccess::provider();
                 $subscriptions = app(SubscriptionService::class);
                 $plan = Plan::find($arguments['plan'] ?? 0);
-                $base = __($provider->isApproved() ? 'provider.plans.confirm_approved' : 'provider.plans.confirm_body');
+                // The amount and the period first, and that sending the request charges nothing.
+                $base = ($plan ? __('provider.plans.confirm_price', ['price' => \App\Filament\Support\Fmt::sar($plan->price), 'days' => $plan->duration_days]).' ' : '')
+                    .__($provider->isApproved() ? 'provider.plans.confirm_approved' : 'provider.plans.confirm_body');
                 $last = $subscriptions->nextStart($provider);
 
                 if (! $last || ! $plan) {

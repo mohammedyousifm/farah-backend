@@ -75,12 +75,14 @@ class OnboardingWidget extends Widget
     public static function documentSlots(Provider $provider, bool $withRequests = true): array
     {
         $documents = $provider->documents()->latest('id')->get();
-        $slot = fn (DocumentType $type, ?int $sectorId, string $label, ?ProviderDocument $doc) => [
+        $slot = fn (DocumentType $type, ?int $sectorId, string $label, ?ProviderDocument $doc, string $why = '') => [
             'key' => $type->value.'__'.($sectorId ?? 0),
             'type' => $type->value,
             'sector_id' => $sectorId,
             'label' => $label,
             'doc' => $doc,
+            // Why this document is asked for, in one line.
+            'why' => $why,
             'status' => $doc?->status->getLabel() ?? __('provider.onboarding.not_uploaded'),
             'state' => match ($doc?->status) {
                 DocumentStatus::Approved => 'done',
@@ -94,13 +96,13 @@ class OnboardingWidget extends Widget
 
         $slots = [];
         foreach (ProviderService::requiredDocumentTypes() as $type) {
-            $slots[] = $slot($type, null, $type->getLabel(), $documents->firstWhere('type', $type));
+            $slots[] = $slot($type, null, $type->getLabel(), $documents->firstWhere('type', $type), __('provider.documents.why_all'));
         }
 
         foreach ($provider->sectors()->where('requires_license', true)->get() as $sector) {
             $licence = $documents->first(fn (ProviderDocument $d) => $d->type === DocumentType::License
                 && ($d->sector_id === $sector->id || $d->sector_id === null));
-            $slots[] = $slot(DocumentType::License, $sector->id, DocumentType::License->getLabel().' — '.$sector->tr('name'), $licence);
+            $slots[] = $slot(DocumentType::License, $sector->id, DocumentType::License->getLabel().' — '.$sector->tr('name'), $licence, __('provider.documents.why_sector', ['sector' => $sector->tr('name')]));
         }
 
         if ($withRequests) {
@@ -110,7 +112,7 @@ class OnboardingWidget extends Widget
                     continue;
                 }
                 $taken[] = $request->type->value;
-                $slots[] = $slot($request->type, null, $request->label(), $request->document);
+                $slots[] = $slot($request->type, null, $request->label(), $request->document, __('provider.documents.why_requested'));
             }
         }
 

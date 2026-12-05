@@ -2,6 +2,12 @@
 
 // Two-step login for the admin and provider dashboards (a code by SMS or by e-mail).
 return [
+    'explain' => 'Edit your details and password here. Below is two-step login: after the password we send a code to your e-mail or mobile, so nobody else gets in even with your password. “Disabled” means you have not switched it on yet; it is optional and recommended.',
+    'email_verified' => 'E-mail confirmed.',
+    'email_unverified' => 'E-mail not confirmed yet.',
+    'phone_verified' => 'Mobile confirmed.',
+    'phone_unverified' => 'Mobile not confirmed yet.',
+    'password_hint' => 'Leave it empty to keep your password. Changing it asks for the current password.',
     'enabled' => 'On',
     'disabled' => 'Off',
     'code' => 'Code',

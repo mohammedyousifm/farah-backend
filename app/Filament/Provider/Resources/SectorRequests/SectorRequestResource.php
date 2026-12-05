@@ -11,6 +11,7 @@ use App\Filament\Provider\Support\ProviderAccess;
 use App\Filament\Support\Fmt;
 use App\Models\Sector;
 use App\Models\SectorRequest;
+use Filament\Forms\Components\Radio;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -45,24 +46,45 @@ class SectorRequestResource extends Resource
 
     public static function form(Schema $schema): Schema
     {
+        // The choice comes first: join an activity type that exists, or suggest one that does not. Only the
+        // fields of the chosen path are shown.
         return $schema->columns(2)->components([
-            Select::make('sector_id')->label(__('provider.fields.existing_sector'))->live()->columnSpanFull()
+            Radio::make('kind')->label(__('provider.sector_requests.kind'))->live()->default('existing')->required()->columnSpanFull()
+                ->options(['existing' => __('provider.sector_requests.kind_existing'), 'new' => __('provider.sector_requests.kind_new')])
+                ->descriptions(['existing' => __('provider.sector_requests.kind_existing_hint'), 'new' => __('provider.sector_requests.kind_new_hint')]),
+            Select::make('sector_id')->label(__('provider.fields.existing_sector'))->columnSpanFull()->searchable()
                 ->options(fn () => Sector::where('is_active', true)
                     ->whereNotIn('id', ProviderAccess::provider()?->sectors()->pluck('sectors.id') ?? [])
                     ->orderBy('sort_order')->pluck(Fmt::col('name'), 'id'))
-                ->helperText(__('provider.sector_requests.existing_hint')),
-            TextInput::make('name_ar')->label(__('provider.fields.new_sector_ar'))->maxLength(120)
-                ->required(fn (Get $get) => blank($get('sector_id')))->hidden(fn (Get $get) => filled($get('sector_id'))),
-            TextInput::make('name_en')->label(__('provider.fields.new_sector_en'))->maxLength(120)
-                ->hidden(fn (Get $get) => filled($get('sector_id'))),
-            Textarea::make('description')->label(__('provider.fields.description'))->rows(3)->maxLength(2000)->columnSpanFull(),
+                ->required(fn (Get $get) => $get('kind') !== 'new')->visible(fn (Get $get) => $get('kind') !== 'new'),
+            TextInput::make('name_ar')->label(__('provider.fields.new_sector_ar'))->maxLength(60)
+                ->helperText(__('provider.sector_requests.name_ar_hint'))
+                ->required(fn (Get $get) => $get('kind') === 'new')->visible(fn (Get $get) => $get('kind') === 'new'),
+            TextInput::make('name_en')->label(__('provider.fields.new_sector_en'))->maxLength(60)
+                ->helperText(__('provider.sector_requests.name_en_hint'))
+                ->visible(fn (Get $get) => $get('kind') === 'new'),
+            Textarea::make('description')->label(__('provider.fields.description'))->rows(3)->maxLength(500)->columnSpanFull()
+                ->helperText(__('provider.sector_requests.description_hint'))
+                ->required(fn (Get $get) => $get('kind') === 'new'),
         ]);
     }
 
     public static function store(array $data): SectorRequest
     {
         $provider = ProviderAccess::provider();
-        $sectorId = $data['sector_id'] ?? null;
+        // The form says which path was taken; a suggestion never carries an existing type along.
+        $sectorId = ($data['kind'] ?? null) === 'new' ? null : ($data['sector_id'] ?? null);
+
+        // A suggested name that is already an activity type: point at it instead of opening a duplicate.
+        if (! $sectorId && filled($name = trim((string) ($data['name_ar'] ?? '')))) {
+            $en = trim((string) ($data['name_en'] ?? ''));
+            $match = Sector::where('is_active', true)
+                ->where(fn ($q) => $q->where('name_ar', $name)->when($en !== '', fn ($q) => $q->orWhereRaw('LOWER(name_en) = ?', [mb_strtolower($en)])))
+                ->first();
+            if ($match) {
+                throw new BusinessException(__('provider.sector_requests.already_exists', ['name' => $match->tr('name')]), 'sector_exists');
+            }
+        }
 
         if ($sectorId && $provider->sectors()->where('sectors.id', $sectorId)->exists()) {
             throw new BusinessException(__('api.providers.sector_exists'), 'sector_exists');
@@ -87,12 +109,17 @@ class SectorRequestResource extends Resource
     {
         return $table
             ->defaultSort('created_at', 'desc')
+            ->emptyStateIcon('heroicon-o-plus-circle')
+            ->emptyStateHeading(__('provider.sector_requests.empty_title'))
+            ->emptyStateDescription(__('provider.sector_requests.empty_text'))
             ->columns([
                 TextColumn::make(Fmt::col('name'))->label(__('provider.fields.requested_sector'))->weight('bold')
                     ->state(fn (SectorRequest $r) => Fmt::tr($r, 'name')),
                 TextColumn::make('description')->label(__('provider.fields.description'))->limit(60)->placeholder('-'),
-                TextColumn::make('status')->label(__('provider.fields.status'))->badge()
-                    ->description(fn (SectorRequest $r) => $r->status === RequestStatus::Rejected ? $r->admin_notes : null),
+                TextColumn::make('status')->label(__('provider.fields.status'))->badge()->wrap()
+                    ->description(fn (SectorRequest $r) => $r->status === RequestStatus::Rejected && filled($r->admin_notes)
+                        ? $r->admin_notes
+                        : __('provider.sector_requests.status_text.'.$r->status->value)),
                 TextColumn::make('reviewed_at')->label(__('provider.fields.reviewed_at'))->dateTime('Y-m-d')->placeholder('-'),
                 TextColumn::make('created_at')->label(__('provider.fields.created_at'))->since(),
             ]);

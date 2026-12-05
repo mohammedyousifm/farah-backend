@@ -81,6 +81,9 @@
         @if ($plans->isEmpty())
             <p class="farah-plan-muted">{{ __('provider.plans.none_available') }}</p>
         @else
+            @php
+                $allFeatures = $plans->sortByDesc(fn ($p) => $p->items->count())->flatMap(fn ($p) => $p->items)->unique(fn ($i) => $i->feature->value)->values();
+            @endphp
             <div class="farah-plan-grid">
                 @foreach ($plans as $plan)
                     <div @class(['farah-plan-card', 'is-current' => $plan->id === $currentPlanId])>
@@ -95,15 +98,19 @@
                         @if ($plan->tr('description'))
                             <p class="farah-plan-muted">{{ $plan->tr('description') }}</p>
                         @endif
+                        {{-- The same list in every card, with what the plan includes marked: plans compare across. --}}
+                        @php $own = $plan->items->keyBy(fn ($i) => $i->feature->value); @endphp
                         <ul class="farah-plan-features">
-                            @foreach ($plan->items as $item)
-                                <li>
-                                    <span class="farah-plan-dot" aria-hidden="true"></span>
+                            @foreach ($allFeatures as $feature)
+                                @php $item = $own->get($feature->feature->value); @endphp
+                                <li @class(['is-off' => ! $item])>
+                                    <span class="farah-plan-mark" aria-hidden="true">{{ $item ? '✓' : '–' }}</span>
                                     <span class="farah-plan-feature">
-                                        {{ $item->feature->getLabel() }}
-                                        @if ($item->value)<small>({{ __('provider.plans.up_to', ['count' => $item->value]) }})</small>@endif
+                                        @unless ($item)<span class="fi-sr-only">{{ __('provider.plans.not_included') }}: </span>@endunless
+                                        {{ $feature->feature->getLabel() }}
+                                        @if ($item?->value)<small>({{ __('provider.plans.up_to', ['count' => $item->value]) }})</small>@endif
                                     </span>
-                                    @if (! $plan->is_free && $item->days && $item->days < $plan->duration_days)
+                                    @if ($item && ! $plan->is_free && $item->days && $item->days < $plan->duration_days)
                                         <span class="farah-plan-until">{{ __('provider.plans.for_days', ['days' => $item->days]) }}</span>
                                     @endif
                                 </li>
@@ -170,6 +177,8 @@
         .farah-plan-dot { width: .5rem; height: .5rem; border-radius: 999px; background: var(--primary-600); flex: none; }
         .farah-plan-features li.is-off .farah-plan-dot { background: rgba(127,127,127,.6); }
         .farah-plan-feature { flex: 1; }
+        .farah-plan-mark { width: 1.15rem; height: 1.15rem; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; font-size: .7rem; font-weight: 700; flex: none; background: var(--primary-600); color: #fff; }
+        .farah-plan-features li.is-off .farah-plan-mark { background: rgba(127,127,127,.3); color: inherit; }
         .farah-plan-until { font-size: .8rem; opacity: .7; }
         .farah-plan-grid { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); }
         .farah-plan-card { border: 1px solid rgba(127,127,127,.25); border-radius: .9rem; padding: 1rem; display: flex; flex-direction: column; }

@@ -45,6 +45,11 @@ class Sectors extends Page implements HasTable
         return __('provider.sectors.title');
     }
 
+    public function getSubheading(): ?string
+    {
+        return __('provider.sectors.subheading');
+    }
+
     protected function getHeaderActions(): array
     {
         return [
@@ -75,6 +80,7 @@ class Sectors extends Page implements HasTable
                 TextColumn::make(Fmt::col('name'))->label(__('provider.fields.sector'))->weight('bold'),
                 TextColumn::make('sector_status')->label(__('provider.fields.status'))->badge()
                     ->formatStateUsing(fn ($state) => __("provider.sectors.statuses.{$state}"))
+                    ->description(fn ($state) => __("provider.sectors.status_text.{$state}"))->wrap()
                     ->color(fn ($state) => match ($state) {
                         'approved' => 'success',
                         'rejected' => 'danger',

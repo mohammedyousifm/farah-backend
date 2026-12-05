@@ -10,6 +10,17 @@
                     <li class="farah-doc" wire:key="slot-{{ $row['key'] }}">
                         <div class="farah-doc-main">
                             <div class="farah-doc-name">{{ $row['label'] }}</div>
+                            @if (filled($row['why']))<div class="farah-doc-sub">{{ $row['why'] }}</div>@endif
+                            @if ($row['doc'])
+                                <div class="farah-doc-sub">
+                                    @if ($row['state'] === 'done' && $row['doc']->reviewed_at)
+                                        {{ __('provider.documents.approved_at', ['date' => $row['doc']->reviewed_at->translatedFormat('j F Y')]) }}
+                                    @elseif ($row['state'] === 'waiting')
+                                        {{ __('provider.documents.sent_at', ['date' => $row['doc']->created_at->translatedFormat('j F Y')]) }}
+                                    @endif
+                                    @if ($row['doc']->expires_at) · {{ __('provider.documents.expires_at', ['date' => $row['doc']->expires_at->translatedFormat('j F Y')]) }}@endif
+                                </div>
+                            @endif
                             @if ($row['state'] === 'problem' && filled($row['doc']?->rejection_reason))
                                 <div class="farah-doc-reason">{{ __('provider.fields.reason') }}: {{ $row['doc']->rejection_reason }}</div>
                             @endif
@@ -19,6 +30,10 @@
                         <div class="farah-doc-actions">
                             @if ($row['doc']?->panelUrl())
                                 <a class="farah-doc-link" href="{{ $row['doc']->panelUrl() }}" target="_blank" rel="noopener">{{ __('provider.actions.open_file') }}</a>
+                            @endif
+                            @if ($canManage && $row['doc'] && $row['state'] !== 'done')
+                                <button type="button" class="farah-doc-link is-danger" wire:click="remove({{ $row['doc']->id }})"
+                                    wire:confirm="{{ __('provider.documents.remove_hint') }}">{{ __('filament-actions::delete.single.label') }}</button>
                             @endif
                             @if ($canManage && $row['can_attach'])
                                 <label class="farah-doc-attach" wire:loading.class="is-busy" wire:target="uploads.{{ $row['key'] }}">
@@ -31,7 +46,10 @@
                     </li>
                 @endforeach
             </ul>
-            <p class="farah-doc-note">{{ __('provider.documents.file_hint') }}</p>
+            <div class="farah-doc-note">
+                <p>{{ __('provider.documents.auto_submit') }}</p>
+                <p>{{ __('provider.documents.file_hint') }}</p>
+            </div>
         @endif
     </x-filament::section>
 
@@ -83,7 +101,7 @@
         .farah-doc-attach:hover { background: var(--primary-500, #c026d3); }
         .farah-doc-attach:focus-within { outline: 2px solid var(--primary-500, #a21caf); outline-offset: 2px; }
         .farah-doc-attach.is-busy { opacity: .65; pointer-events: none; }
-        .farah-doc-note { font-size: .78rem; opacity: .65; margin-top: .9rem; }
+        .farah-doc-note { font-size: .8rem; opacity: .8; margin-top: 1rem; padding: .6rem .8rem; border-radius: .6rem; background: rgba(127,127,127,.09); display: grid; gap: .2rem; }
         .dark .farah-doc-link { color: var(--primary-400, #e879f9); }
     </style>
 </x-filament-panels::page>

@@ -80,7 +80,10 @@ class MemberResource extends Resource
         return [
             Select::make('role')->label(__('provider.fields.role'))->options(static::roleOptions())->required()->live()->default('staff')
                 ->helperText(__('provider.team.role_hint')),
+            // Nothing ticked to begin with: the owner grants what the job needs, each line saying what it opens.
             CheckboxList::make('permissions')->label(__('provider.fields.permissions'))->options(static::permissionOptions())->columns(2)
+                ->descriptions(collect(ProviderMember::PERMISSIONS)->mapWithKeys(fn ($p) => [$p => __('provider.permission_hints.'.str_replace('.', '_', $p))])->all())
+                ->helperText(__('provider.team.permissions_hint'))
                 ->visible(fn (Get $get) => $get('role') === 'staff')->columnSpanFull(),
         ];
     }
@@ -213,7 +216,7 @@ class MemberResource extends Resource
             ->modifyQueryUsing(fn ($query) => $query->with('user'))
             ->defaultSort('id')
             ->columns([
-                TextColumn::make('user.name')->label(__('provider.fields.name'))->weight('bold')
+                TextColumn::make('user.name')->label(__('provider.fields.name'))->weight('bold')->searchable(['users.name', 'users.email'])
                     ->description(fn (ProviderMember $r) => $r->user?->email),
                 TextColumn::make('user.phone')->label(__('provider.fields.phone'))->placeholder('-')->formatStateUsing(fn ($state) => Fmt::phone($state)),
                 TextColumn::make('role')->label(__('provider.fields.role'))->badge()

@@ -6,10 +6,13 @@ use App\Filament\Provider\Resources\Venues\Schemas\VenueForm;
 use App\Filament\Concerns\KeepsDraft;
 use App\Filament\Provider\Resources\Venues\VenueResource;
 use App\Filament\Provider\Support\ProviderAccess;
+use App\Models\City;
 use App\Services\VenueService;
 use Filament\Resources\Pages\CreateRecord;
 use Filament\Resources\Pages\CreateRecord\Concerns\HasWizard;
 use Filament\Schemas\Components\Component;
+use Filament\Schemas\Components\Text;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Wizard;
 use Filament\Schemas\Components\Wizard\Step;
 use Filament\Support\Facades\FilamentView;
@@ -29,11 +32,29 @@ class CreateVenue extends CreateRecord
     /** Same sections as the edit tabs plus the working hours, one step each. */
     protected function getSteps(): array
     {
-        return collect(VenueResource::formSections())->map(fn (array $section) => Step::make($section['label'])
+        $steps = collect(VenueResource::formSections())->map(fn (array $section) => Step::make($section['label'])
             ->description($section['description'])
             ->icon($section['icon'])
             ->columns($section['columns'])
             ->schema($section['schema']))->values()->all();
+
+        // Last step: what was entered, read once more before the store is created, and what comes after.
+        $line = fn (string $label, \Closure $value) => Text::make(fn (Get $get) => $label.': '.(filled($v = $value($get)) ? $v : __('provider.venues.final_review.empty')));
+        $steps[] = Step::make(__('provider.venues.final_review.title'))
+            ->description(__('provider.venues.final_review.description'))
+            ->icon('heroicon-o-clipboard-document-check')
+            ->schema([
+                $line(__('provider.fields.store_name_ar'), fn (Get $get) => $get('name_ar')),
+                $line(__('provider.fields.store_name_en'), fn (Get $get) => $get('name_en')),
+                $line(__('provider.fields.summary_ar'), fn (Get $get) => $get('summary_ar')),
+                $line(__('provider.fields.city'), fn (Get $get) => City::find($get('city_id'))?->tr('name')),
+                $line(__('provider.fields.address'), fn (Get $get) => $get('address')),
+                $line(__('store.venue.phone'), fn (Get $get) => $get('phone')),
+                $line(__('provider.venues.final_review.point'), fn (Get $get) => filled($get('lat')) && filled($get('lng')) ? __('provider.venues.final_review.point_set') : null),
+                Text::make(__('provider.venues.final_review.next'))->color('gray'),
+            ]);
+
+        return $steps;
     }
 
     /** A refresh stays on the step the owner was on. */

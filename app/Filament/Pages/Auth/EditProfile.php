@@ -21,19 +21,26 @@ class EditProfile extends BaseEditProfile
     {
         return $schema->components([
             $this->getNameFormComponent(),
-            $this->getEmailFormComponent(),
+            // Says whether the address was confirmed: an unconfirmed one is not a trusted way to receive codes.
+            $this->getEmailFormComponent()->helperText(fn () => __($this->getUser()->email_verified_at ? 'two_factor.email_verified' : 'two_factor.email_unverified')),
             $this->getPhoneFormComponent(),
-            $this->getPasswordFormComponent(),
+            $this->getPasswordFormComponent()->helperText(__('two_factor.password_hint')),
             $this->getPasswordConfirmationFormComponent(),
             $this->getCurrentPasswordFormComponent(),
         ]);
+    }
+
+    /** What two-step login is and what "disabled" means, before the person reaches the switches below. */
+    public function getSubheading(): ?string
+    {
+        return __('two_factor.explain');
     }
 
     protected function getPhoneFormComponent(): Component
     {
         return SaudiInput::mobile()
             ->label(__('two_factor.phone'))
-            ->helperText(__('two_factor.phone_hint'))
+            ->helperText(fn () => __('two_factor.phone_hint').' '.__($this->getUser()->phone_verified_at ? 'two_factor.phone_verified' : 'two_factor.phone_unverified'))
             // Compared in its stored form (+9665...), whatever way it was typed.
             ->rule(fn () => function (string $attribute, mixed $value, \Closure $fail): void {
                 $phone = filled($value) ? OtpService::normalize((string) $value) : null;

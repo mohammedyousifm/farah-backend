@@ -84,10 +84,11 @@ class VenueForm
                         ->default($provider?->name_ar)->helperText(__('provider.venues.name_hint')),
                     TextInput::make('name_en')->label(__('provider.fields.store_name_en'))->maxLength(200)
                         ->default($provider?->name_en),
-                    Textarea::make('summary_ar')->label(__('provider.fields.summary_ar'))->rows(2)->maxLength(500),
-                    Textarea::make('summary_en')->label(__('provider.fields.summary_en'))->rows(2)->maxLength(500),
+                    Textarea::make('summary_ar')->label(__('provider.fields.summary_ar'))->rows(2)->maxLength(500)->helperText(__('provider.venues.summary_hint')),
+                    Textarea::make('summary_en')->label(__('provider.fields.summary_en'))->rows(2)->maxLength(500)->helperText(__('provider.venues.english_hint')),
                     // A description saved as HTML (admin editor, older data) opens here as plain text, not as tags.
                     Textarea::make('description_ar')->label(__('provider.fields.description_ar'))->rows(6)->maxLength(20000)
+                        ->helperText(__('provider.venues.description_hint'))
                         ->formatStateUsing(fn (?string $state) => VenueResource::plainText($state)),
                     Textarea::make('description_en')->label(__('provider.fields.description_en'))->rows(6)->maxLength(20000)
                         ->formatStateUsing(fn (?string $state) => VenueResource::plainText($state)),
@@ -95,7 +96,7 @@ class VenueForm
                     FileUpload::make('logo')->label(__('provider.fields.logo'))->acceptedFileTypes(Upload::IMAGES)->maxSize(4096)
                         ->disk('public')->directory(fn () => 'providers/'.$provider?->id)->helperText(__('provider.venues.logo_hint')),
                     FileUpload::make('cover_image')->label(__('provider.fields.cover'))->acceptedFileTypes(Upload::IMAGES)->maxSize(8192)
-                        ->disk('public')->directory(fn () => 'venues/'.$provider?->id),
+                        ->disk('public')->directory(fn () => 'venues/'.$provider?->id)->helperText(__('provider.venues.cover_hint')),
                 ],
             ],
             'location' => [
