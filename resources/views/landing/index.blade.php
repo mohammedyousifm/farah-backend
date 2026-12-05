@@ -52,14 +52,16 @@
 /* Hero */
 .hero { position: relative; overflow: hidden; padding: 3.5rem 0; }
 .hero::before { content: ""; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(44rem 30rem at 22% 50%, rgba(123,47,247,.22), transparent 65%); }
-.hero-grid { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4rem; align-items: center; }
-.hero h1 { font-size: clamp(2rem, 5vw, 3.5rem); line-height: 1.2; margin: 1.1rem 0 1rem; font-weight: 700; letter-spacing: -.01em; }
+.hero-grid { position: relative; display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr); gap: 2.5rem; align-items: center; }
+.hero-grid > .phone { justify-self: center; }
+.hero h1 { text-wrap: balance; font-size: clamp(2rem, 5vw, 3.5rem); line-height: 1.2; margin: 1.1rem 0 1rem; font-weight: 700; letter-spacing: -.01em; }
 .hero p.lead { font-size: 1.12rem; color: var(--muted); max-width: 36rem; margin: 0 0 1.5rem; }
 .points { display: grid; gap: .6rem; margin: 0 0 2rem; padding: 0; list-style: none; }
 .points li { display: flex; align-items: center; gap: .6rem; }
 .points .ico { width: 1.2rem; height: 1.2rem; color: var(--accent); }
 .cta-row { display: flex; flex-wrap: wrap; gap: .75rem; }
-.stores { display: flex; flex-wrap: wrap; gap: 1rem .75rem; margin-top: 2rem; }
+.stores-label { margin: 2rem 0 0; font-size: .9rem; color: var(--muted); }
+.stores { display: flex; flex-wrap: wrap; gap: 1rem .75rem; margin-top: 1rem; }
 .store { display: inline-flex; align-items: center; gap: .7rem; padding: .6rem 1.1rem; border-radius: .9rem; background: rgba(255,255,255,.05); border: 1px solid var(--line); min-width: 11rem; position: relative; cursor: default; }
 .store > svg { width: 1.7rem; height: 1.7rem; flex-shrink: 0; opacity: .85; }
 .store small { display: block; font-size: .75rem; color: var(--muted); line-height: 1.1; }
@@ -194,9 +196,10 @@ section.block:nth-of-type(odd) { background: var(--bg-2); }
                 </ul>
                 <div class="cta-row">
                     <a class="btn btn-primary" href="{{ $registerUrl }}">{{ __('landing.hero.cta_join') }}</a>
-                    <a class="btn btn-ghost" href="{{ $loginUrl }}">{{ __('landing.hero.cta_sign_in') }}</a>
+                    <a class="btn btn-ghost" href="#how">{{ __('landing.hero.cta_how') }}</a>
                 </div>
                     {{-- Placeholders until the app is published: not links, clearly marked "coming soon". --}}
+                    <p class="stores-label">{{ __('landing.app.stores_label') }}</p>
                     <div class="stores">
                         <div class="store">
                             <span class="soon">{{ __('landing.app.soon') }}</span>
