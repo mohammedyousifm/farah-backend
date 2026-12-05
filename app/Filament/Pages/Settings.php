@@ -2,6 +2,7 @@
 
 namespace App\Filament\Pages;
 
+use App\Enums\DocumentType;
 use App\Filament\NavGroup;
 use App\Models\AuditLog;
 use App\Models\Setting;
@@ -47,6 +48,7 @@ class Settings extends Page
         'order_payment_timeout_minutes' => ['orders', 'int'],
         'max_bookings_per_order' => ['orders', 'int'],
         'document_expiry_warning_days' => ['providers', 'int'],
+        'required_document_types' => ['providers', 'list'],
         'support_phone' => ['app', 'string'],
         'support_email' => ['app', 'string'],
         'platform_name_ar' => ['app', 'string'],
@@ -82,7 +84,10 @@ class Settings extends Page
 
     public function mount(): void
     {
-        $this->form->fill(collect(self::FIELDS)->mapWithKeys(fn ($def, $key) => [$key => Setting::get($key)])->all());
+        $this->form->fill(collect(self::FIELDS)->mapWithKeys(fn ($def, $key) => [
+            // A list is kept as "a,b,c" ("none" when emptied on purpose, so the default does not come back).
+            $key => $def[1] === 'list' ? array_values(array_diff(array_filter(explode(',', (string) Setting::get($key))), ['none'])) : Setting::get($key),
+        ])->all());
     }
 
     public function form(Schema $schema): Schema
@@ -119,7 +124,12 @@ class Settings extends Page
                         ->helperText(__('admin.settings.hints.max_pending_orders_per_customer')),
                 ]),
                 Section::make(__('admin.settings.groups.providers'))->icon('heroicon-o-building-storefront')->columns(2)->schema([
-                    TextInput::make('document_expiry_warning_days')->label($label('document_expiry_warning_days'))->integer()->minValue(1)->maxValue(365)->required(),                ]),
+                    TextInput::make('document_expiry_warning_days')->label($label('document_expiry_warning_days'))->integer()->minValue(1)->maxValue(365)->required(),
+                    Select::make('required_document_types')->label($label('required_document_types'))->multiple()
+                        ->options(collect(DocumentType::cases())->reject(fn (DocumentType $t) => $t === DocumentType::Other)
+                            ->mapWithKeys(fn (DocumentType $t) => [$t->value => $t->getLabel()])->all())
+                        ->helperText(__('admin.settings.hints.required_document_types')),
+                ]),
                 Section::make(__('admin.settings.groups.app'))->icon('heroicon-o-device-phone-mobile')->columns(2)->schema([
                     TextInput::make('platform_name_ar')->label($label('platform_name_ar'))->required(),
                     TextInput::make('platform_name_en')->label($label('platform_name_en'))->required(),
@@ -161,6 +171,7 @@ class Settings extends Page
                 'int' => $value === null || $value === '' ? null : (int) $value,
                 'float' => $value === null || $value === '' ? null : (float) $value,
                 'bool' => (bool) $value,
+                'list' => implode(',', array_filter((array) $value)) ?: 'none',
                 default => $value === null ? null : (string) $value,
             };
             $before = Setting::get($key);

@@ -236,7 +236,8 @@ class ProviderPanelTest extends ProviderPanelTestCase
         $this->assertStatuses(array_intersect_key($urls, array_flip(['venues.create', 'bookings', 'schedule', 'orders', 'check-in', 'ledger', 'settlements', 'reviews'])), 403);
         $this->get($urls['dashboard'])
             ->assertSee(__('provider.onboarding.title'))
-            ->assertSee(__('provider.banner.pending.title'))
+            ->assertSee(__('provider.banner.created'))
+            ->assertSee(__('provider.banner.pending.state'))
             ->assertSee(__('provider.onboarding.step_documents'))
             ->assertSee(__('enums.document_type.commercial_register'))
             ->assertDontSee('provider.onboarding.');
@@ -384,15 +385,21 @@ class ProviderPanelTest extends ProviderPanelTestCase
         $this->assertSame('Layali Updated', $this->provider->fresh()->name_en);
 
         $docs = $this->provider->documents()->count();
+        // The admin chose which documents every store attaches; each is one row with its own "attach" button.
+        \App\Models\Setting::put('required_document_types', 'commercial_register,vat_certificate', 'providers');
         Livewire::test(ManageDocuments::class)
-            ->callAction('create', [
-                'type' => 'license',
-                'number' => 'LIC-1',
-                'file_path' => UploadedFile::fake()->create('licence.pdf', 100, 'application/pdf'),
-            ])
-            ->assertHasNoActionErrors();
+            ->assertSee(DocumentType::VatCertificate->getLabel())
+            ->set('uploads.vat_certificate__0', UploadedFile::fake()->create('vat.pdf', 100, 'application/pdf'))
+            ->assertHasNoErrors();
         $this->assertSame($docs + 1, $this->provider->documents()->count());
-        $this->assertSame('pending', $this->provider->documents()->latest('id')->first()->status->value);
+        $attached = $this->provider->documents()->latest('id')->first();
+        $this->assertSame(['pending', 'vat_certificate'], [$attached->status->value, $attached->type->value]);
+
+        // A file of another kind is refused and nothing is kept.
+        Livewire::test(ManageDocuments::class)
+            ->set('uploads.vat_certificate__0', UploadedFile::fake()->create('vat.exe', 100, 'application/x-msdownload'))
+            ->assertHasErrors(['uploads.vat_certificate__0']);
+        $this->assertSame($docs + 1, $this->provider->documents()->count());
 
         $sector = Sector::whereNotIn('id', $this->provider->sectors()->pluck('sectors.id'))->firstOrFail();
         Livewire::test(ManageSectorRequests::class)
@@ -504,8 +511,8 @@ class ProviderPanelTest extends ProviderPanelTestCase
 
         $docs = $this->provider->documents()->count();
         Livewire::test(ManageDocuments::class)
-            ->callAction('create', ['type' => 'license', 'number' => 'LIC-2', 'file_path' => ['tampered' => $secret]])
-            ->assertHasActionErrors(['file_path']);
+            ->set('uploads.commercial_register__0', ['tampered' => $secret])
+            ->assertHasErrors(['uploads.commercial_register__0']);
         $this->assertSame($docs, $this->provider->documents()->count());
         $this->assertTrue(Storage::disk('local')->exists($secret));
     }

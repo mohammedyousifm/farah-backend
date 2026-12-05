@@ -15,6 +15,11 @@
     .farah-signup-wizard .fi-fo-field-wrp-helper-text,
     .farah-signup-wizard .farah-password-hint { font-size: var(--farah-note); line-height: 1.45; }
 
+    /* The terms and the privacy policy inside the agreement line read as links: brand colour, underlined. */
+    .farah-signup-wizard label a { color: var(--primary-600, #a21caf); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+    .farah-signup-wizard label a:hover { color: var(--primary-500, #c026d3); }
+    .dark .farah-signup-wizard label a { color: var(--primary-400, #e879f9); }
+
     /* Confirm e-mail / mobile: a button inside the field's own box, "confirmed" in the same place. */
     .farah-signup-wizard .fi-input-wrp-label:has(.farah-verify) { padding-inline: .3rem; }
     .farah-verify { height: 1.75rem; padding: 0 .75rem; border-radius: .4rem; font-size: var(--farah-note); font-weight: 600; white-space: nowrap;

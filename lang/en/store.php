@@ -88,7 +88,7 @@ return [
     ],
 
     'documents' => [
-        'required_hint' => 'Required from you now: :types. Upload them with "Upload document" to complete your request.',
+        'required_hint' => 'Required from you now: :types. Attach them on the “Register and documents” page to complete your request.',
         'deleted' => 'Document deleted',
         'delete_hint' => 'The document and its file are deleted for good.',
     ],

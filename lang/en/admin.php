@@ -780,6 +780,7 @@ return [
             'order_payment_timeout_minutes' => 'Payment timeout (minutes)',
             'max_bookings_per_order' => 'Max bookings per order',
             'document_expiry_warning_days' => 'Document expiry warning (days)',
+            'required_document_types' => 'Documents required from every provider',
             'support_phone' => 'Support phone',
             'support_email' => 'Support email',
             'platform_name_ar' => 'Platform name (Arabic)',
@@ -790,6 +791,7 @@ return [
         ],
         'hints' => [
             'settlement_hold_days' => 'Funds become available for settlement this long after the booking ends.',
+            'required_document_types' => 'Shown to the provider on the “Register and documents” page with an attach button each; the account is not approved before they are. Activity licences are set on the activity type itself.',
             'maintenance_mode' => 'The app shows a maintenance message and stops bookings.',
             'settlement_two_person' => 'When on: whoever created a settlement cannot approve it and whoever approved it cannot mark it paid (super admin excepted). Leave off if one person runs finance.',
             'max_pending_orders_per_customer' => 'Stops slots being held without paying. 0 = no limit.',
@@ -1039,6 +1041,7 @@ return [
         'members' => 'Team members',
         'pending_documents' => ':count document(s) are still pending review; review them before approving.',
         'requested_documents' => ':count requested document(s) have not arrived yet. Wait for them or cancel the request before approving.',
+        'missing_document' => 'Approve the “:type” document first. Ask the provider for it from the Documents tab.',
         'missing_commercial_register' => 'Approve the commercial register document first. Ask the provider for it from the Documents tab.',
         'missing_license' => 'Cannot approve: an approved licence is missing for: :sectors.',
     ],

@@ -280,6 +280,27 @@ class AdminWorkflowTest extends AdminTestCase
         $this->assertSame(6, (int) Setting::get('max_bookings_per_order'));
     }
 
+    public function test_the_admin_chooses_which_documents_every_provider_attaches(): void
+    {
+        // Out of the box only the commercial register is asked for.
+        $this->assertSame(['commercial_register'], array_map(fn ($t) => $t->value, \App\Services\ProviderService::requiredDocumentTypes()));
+
+        Livewire::test(Settings::class)
+            ->assertFormFieldExists('required_document_types')
+            ->fillForm(['required_document_types' => ['commercial_register', 'vat_certificate']])
+            ->call('save')
+            ->assertHasNoFormErrors();
+        $this->assertSame(['commercial_register', 'vat_certificate'], array_map(fn ($t) => $t->value, \App\Services\ProviderService::requiredDocumentTypes()));
+
+        // The page opens again with the saved choice, and emptying it means nothing is required (not the default).
+        Livewire::test(Settings::class)
+            ->assertFormSet(['required_document_types' => ['commercial_register', 'vat_certificate']])
+            ->fillForm(['required_document_types' => []])
+            ->call('save')
+            ->assertHasNoFormErrors();
+        $this->assertSame([], \App\Services\ProviderService::requiredDocumentTypes());
+    }
+
     // ------------------------------------------------------------------ locale / search / dashboard
 
     public function test_english_mode_shows_english_names_and_translated_values(): void

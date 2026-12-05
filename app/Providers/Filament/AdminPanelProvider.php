@@ -8,7 +8,7 @@ use App\Filament\Pages\Auth\AdminLogin;
 use App\Filament\Pages\Auth\EditProfile;
 use App\Filament\Pages\Dashboard;
 use App\Filament\Support\Brand;
-use App\Filament\Support\InitialsAvatar;
+use App\Filament\Support\UserIconAvatar;
 use App\Http\Controllers\AdminNotificationController;
 use App\Http\Middleware\EnforceSessionTimeout;
 use App\Http\Middleware\SetAdminLocale;
@@ -97,7 +97,7 @@ class AdminPanelProvider extends PanelProvider
                 'danger' => Color::Rose,
             ])
             ->font('Almarai', url: asset('fonts/almarai/almarai.css'), provider: LocalFontProvider::class) // self-hosted: no Google round trips
-            ->defaultAvatarProvider(InitialsAvatar::class)
+            ->defaultAvatarProvider(UserIconAvatar::class)
             ->sidebarCollapsibleOnDesktop()
             ->maxContentWidth('full')
             // Built with lazy labels: NavigationGroup::fromEnum() would translate once at boot,

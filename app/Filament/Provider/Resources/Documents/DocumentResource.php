@@ -3,30 +3,19 @@
 namespace App\Filament\Provider\Resources\Documents;
 
 use App\Enums\DocumentStatus;
-use App\Enums\DocumentType;
 use App\Exceptions\BusinessException;
 use App\Filament\Provider\Concerns\ProviderResource;
 use App\Filament\Provider\ProviderNavGroup;
 use App\Filament\Provider\Resources\Documents\Pages\ManageDocuments;
 use App\Filament\Provider\Support\ProviderAccess;
-use App\Filament\Support\Act;
-use App\Filament\Support\Fmt;
 use App\Models\ProviderDocument;
+use App\Models\ProviderDocumentRequest;
 use App\Services\ProviderService;
-use Filament\Actions\Action;
-use Filament\Forms\Components\DatePicker;
-use Filament\Forms\Components\FileUpload;
-use Filament\Forms\Components\Select;
-use Filament\Forms\Components\TextInput;
 use Filament\Resources\Resource;
-use Filament\Schemas\Schema;
-use Filament\Tables\Columns\TextColumn;
-use Filament\Tables\Filters\SelectFilter;
-use Filament\Tables\Table;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
-/** Verification documents (same rules as the provider API DocumentController). */
+/** Verification documents (same rules as the provider API DocumentController); the page is a plain list (ManageDocuments). */
 class DocumentResource extends Resource
 {
     use ProviderResource;
@@ -69,27 +58,6 @@ class DocumentResource extends Resource
         return 'danger';
     }
 
-    public static function form(Schema $schema): Schema
-    {
-        $provider = ProviderAccess::provider();
-
-        return $schema->columns(2)->components([
-            Select::make('type')->label(__('provider.fields.document_type'))->options(DocumentType::class)->required(),
-            TextInput::make('title')->label(__('provider.fields.title'))->maxLength(150),
-            TextInput::make('number')->label(__('provider.fields.document_number'))->maxLength(50),
-            Select::make('sector_id')->label(__('provider.fields.sector'))
-                ->options(fn () => $provider?->sectors()->pluck('sectors.'.Fmt::col('name'), 'sectors.id') ?? [])
-                ->helperText(__('provider.documents.sector_hint')),
-            DatePicker::make('issued_at')->label(__('provider.fields.issued_at'))->maxDate(now()),
-            DatePicker::make('expires_at')->label(__('provider.fields.expires_at'))->minDate(now()->addDay()),
-            FileUpload::make('file_path')->label(__('provider.fields.file'))->required()->columnSpanFull()
-                ->disk(ProviderDocument::DISK)->visibility('private')->directory(fn () => 'providers/'.$provider?->id.'/documents')
-                ->acceptedFileTypes(['application/pdf', 'image/jpeg', 'image/png'])->maxSize(10240)
-                ->validationMessages(['mimetypes' => __('store.validation.file_type', ['types' => 'PDF, JPG, PNG'])])
-                ->helperText(__('provider.documents.file_hint')),
-        ]);
-    }
-
     /** Create a document, or replace $old (rejected / expired / pending / approved-but-expiring). */
     public static function store(array $data, ?ProviderDocument $old = null): ProviderDocument
     {
@@ -124,53 +92,15 @@ class DocumentResource extends Resource
         return $document;
     }
 
-    public static function table(Table $table): Table
+    /** Removes a document that is not approved, with its file; a request it answered is open again. */
+    public static function remove(ProviderDocument $document): void
     {
-        return $table
-            ->modifyQueryUsing(fn ($query) => $query->with('sector'))
-            ->defaultSort('created_at', 'desc')
-            ->columns([
-                TextColumn::make('type')->label(__('provider.fields.document_type'))->badge()->color('gray')
-                    ->description(fn (ProviderDocument $r) => $r->title),
-                TextColumn::make('number')->label(__('provider.fields.document_number'))->placeholder('-'),
-                TextColumn::make('sector.'.Fmt::col('name'))->label(__('provider.fields.sector'))->placeholder('-'),
-                TextColumn::make('issued_at')->label(__('provider.fields.issued_at'))->date('Y-m-d')->placeholder('-'),
-                TextColumn::make('expires_at')->label(__('provider.fields.expires_at'))->date('Y-m-d')->placeholder('-')
-                    ->color(fn (ProviderDocument $r) => $r->isExpiringSoon() ? 'warning' : null),
-                TextColumn::make('status')->label(__('provider.fields.status'))->badge()
-                    ->description(fn (ProviderDocument $r) => $r->status === DocumentStatus::Rejected ? $r->rejection_reason : null),
-                TextColumn::make('created_at')->label(__('provider.fields.uploaded_at'))->since(),
-            ])
-            ->filters([
-                SelectFilter::make('status')->label(__('provider.fields.status'))->options(DocumentStatus::class),
-            ])
-            ->recordActions([
-                Action::make('open')->label(__('provider.actions.open_file'))->icon('heroicon-o-arrow-top-right-on-square')->color('gray')
-                    ->url(fn (ProviderDocument $r) => $r->panelUrl(), true),
-                Action::make('replace')->label(__('provider.actions.reupload'))->icon('heroicon-o-arrow-up-tray')->color('warning')
-                    ->visible(fn (ProviderDocument $r) => static::canManage()
-                        && ($r->status !== DocumentStatus::Approved || ($r->expires_at && $r->isExpiringSoon())))
-                    ->fillForm(fn (ProviderDocument $r) => [
-                        'type' => $r->type, 'title' => $r->title, 'number' => $r->number, 'sector_id' => $r->sector_id,
-                        'issued_at' => $r->issued_at, 'expires_at' => $r->expires_at,
-                    ])
-                    ->schema(fn (Schema $schema) => static::form($schema))
-                    ->action(fn (ProviderDocument $record, array $data) => Act::run(fn () => static::store($data, $record), __('provider.documents.uploaded'))),
-                // A document uploaded by mistake, or a refused duplicate: removed by the owner. Approved ones stay.
-                Action::make('remove')->label(__('filament-actions::delete.single.label'))->icon('heroicon-o-trash')->color('danger')
-                    ->visible(fn (ProviderDocument $r) => static::canManage() && $r->status !== DocumentStatus::Approved)
-                    ->requiresConfirmation()
-                    ->modalDescription(__('store.documents.delete_hint'))
-                    ->action(fn (ProviderDocument $record) => Act::run(function () use ($record) {
-                        abort_unless($record->provider_id === ProviderAccess::provider()?->id && $record->status !== DocumentStatus::Approved, 403);
-                        // An open request this document answered is open again.
-                        \App\Models\ProviderDocumentRequest::where('document_id', $record->id)->update(['document_id' => null, 'fulfilled_at' => null]);
-                        if ($record->file_path && ! str_starts_with($record->file_path, 'demo/')) {
-                            Storage::disk(ProviderDocument::DISK)->delete($record->file_path);
-                        }
-                        $record->delete();
-                    }, __('store.documents.deleted'))),
-            ]);
+        abort_unless($document->provider_id === ProviderAccess::provider()?->id && $document->status !== DocumentStatus::Approved, 403);
+        ProviderDocumentRequest::where('document_id', $document->id)->update(['document_id' => null, 'fulfilled_at' => null]);
+        if ($document->file_path && ! str_starts_with($document->file_path, 'demo/')) {
+            Storage::disk(ProviderDocument::DISK)->delete($document->file_path);
+        }
+        $document->delete();
     }
 
     public static function getPages(): array

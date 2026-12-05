@@ -54,13 +54,17 @@ return [
         'verified' => '✓ Confirmed',
         'verify_email_first' => 'Press “Verify” inside the e-mail box and enter the code.',
         'verify_phone_first' => 'Press “Verify” inside the mobile box and enter the code.',
+        'created_title' => 'Your account was created',
+        'created_body' => 'Account status: under review. Attach the required documents and add your store to complete the review.',
         'password_hint' => 'At least 8 characters: a capital letter (A-Z), a small letter (a-z), a digit and a symbol such as @ # ! $ %.',
         'website_optional' => 'Website (optional)',
     ],
 
     'banner' => [
+        'created' => 'Your account was created successfully',
         'pending' => [
             'title' => 'Your account is under review',
+            'state' => 'Account status: under review',
             'body' => 'Complete your profile and upload your register and documents, then add your store details and its activities and send it for review. Once approved, customers can see your store and book.',
         ],
         'rejected' => [
@@ -169,13 +173,19 @@ return [
 
     'documents' => [
         'upload' => 'Upload document',
-        'uploaded' => 'Document uploaded, it will be reviewed',
+        'uploaded' => 'Document attached, it will be reviewed',
         'sector_hint' => 'For licences of a specific activity type',
         'file_hint' => 'PDF, JPG or PNG, up to 10 MB',
         'requested_title' => 'Needed from you',
         'requested_hint' => 'The Farah team asked for these documents to finish reviewing your account. Upload them here and they will be reviewed.',
         'optional_hint' => 'You do not need to upload anything now. If the team needs a document it will ask you and it will show here.',
         'upload_requested' => 'Upload it',
+        'needed_title' => 'Required documents',
+        'needed_hint' => 'Attach each document with the “Attach document” button next to it; the team will review it.',
+        'others_title' => 'Other documents',
+        'attach' => 'Attach document',
+        'replace' => 'Replace file',
+        'attaching' => 'Uploading…',
     ],
 
     'sectors' => [

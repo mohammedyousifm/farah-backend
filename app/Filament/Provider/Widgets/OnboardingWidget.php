@@ -2,6 +2,7 @@
 
 namespace App\Filament\Provider\Widgets;
 
+use Illuminate\Support\Arr;
 use App\Enums\DocumentStatus;
 use App\Enums\DocumentType;
 use App\Enums\ProviderStatus;
@@ -66,36 +67,68 @@ class OnboardingWidget extends Widget
     }
 
     /**
-     * Documents every store needs before approval (ProviderService::assertRequiredDocuments): the commercial
-     * register, and a licence for each chosen activity type that requires one. Approved ones drop off.
+     * Every document the store is expected to attach, one row each: the types chosen in the admin settings
+     * (ProviderService::requiredDocumentTypes), a licence for each chosen activity type that requires one, and
+     * (with $withRequests) whatever the platform asked for during review that is not one of those already.
+     *
+     * @return array<int, array{key: string, type: string, sector_id: int|null, label: string, doc: ProviderDocument|null, status: string, state: string, can_attach: bool}>
+     */
+    public static function documentSlots(Provider $provider, bool $withRequests = true): array
+    {
+        $documents = $provider->documents()->latest('id')->get();
+        $slot = fn (DocumentType $type, ?int $sectorId, string $label, ?ProviderDocument $doc) => [
+            'key' => $type->value.'__'.($sectorId ?? 0),
+            'type' => $type->value,
+            'sector_id' => $sectorId,
+            'label' => $label,
+            'doc' => $doc,
+            'status' => $doc?->status->getLabel() ?? __('provider.onboarding.not_uploaded'),
+            'state' => match ($doc?->status) {
+                DocumentStatus::Approved => 'done',
+                DocumentStatus::Pending => 'waiting',
+                null => 'todo',
+                default => 'problem',
+            },
+            // An approved document stays as it is, unless it is about to expire.
+            'can_attach' => ! $doc || $doc->status !== DocumentStatus::Approved || ($doc->expires_at && $doc->isExpiringSoon()),
+        ];
+
+        $slots = [];
+        foreach (ProviderService::requiredDocumentTypes() as $type) {
+            $slots[] = $slot($type, null, $type->getLabel(), $documents->firstWhere('type', $type));
+        }
+
+        foreach ($provider->sectors()->where('requires_license', true)->get() as $sector) {
+            $licence = $documents->first(fn (ProviderDocument $d) => $d->type === DocumentType::License
+                && ($d->sector_id === $sector->id || $d->sector_id === null));
+            $slots[] = $slot(DocumentType::License, $sector->id, DocumentType::License->getLabel().' — '.$sector->tr('name'), $licence);
+        }
+
+        if ($withRequests) {
+            $taken = array_column($slots, 'type');
+            foreach ($provider->documentRequests()->with('document')->latest('id')->get() as $request) {
+                if (in_array($request->type->value, $taken, true) || $request->document?->status === DocumentStatus::Approved) {
+                    continue;
+                }
+                $taken[] = $request->type->value;
+                $slots[] = $slot($request->type, null, $request->label(), $request->document);
+            }
+        }
+
+        return $slots;
+    }
+
+    /**
+     * Documents every store needs before approval (ProviderService::assertRequiredDocuments). Approved ones drop off.
      *
      * @return array<int, array{label: string, status: string, state: string}>
      */
     public static function requiredDocuments(Provider $provider): array
     {
-        $documents = $provider->documents()->latest('id')->get();
-        $row = function (string $label, ?ProviderDocument $doc) {
-            return [
-                'label' => $label,
-                'status' => $doc?->status->getLabel() ?? __('provider.onboarding.not_uploaded'),
-                'state' => match ($doc?->status) {
-                    DocumentStatus::Approved => 'done',
-                    DocumentStatus::Pending => 'waiting',
-                    null => 'todo',
-                    default => 'problem',
-                },
-            ];
-        };
-
-        $rows = [$row(DocumentType::CommercialRegister->getLabel(), $documents->firstWhere('type', DocumentType::CommercialRegister))];
-
-        foreach ($provider->sectors()->where('requires_license', true)->get() as $sector) {
-            $licence = $documents->first(fn (ProviderDocument $d) => $d->type === DocumentType::License
-                && ($d->sector_id === $sector->id || $d->sector_id === null));
-            $rows[] = $row(DocumentType::License->getLabel().' — '.$sector->tr('name'), $licence);
-        }
-
-        return collect($rows)->reject(fn (array $r) => $r['state'] === 'done')->values()->all();
+        return collect(static::documentSlots($provider, false))
+            ->reject(fn (array $slot) => $slot['state'] === 'done')
+            ->map(fn (array $slot) => Arr::only($slot, ['label', 'status', 'state']))
+            ->values()->all();
     }
 
     /**

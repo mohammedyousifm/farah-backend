@@ -101,7 +101,20 @@ class ProviderService
     }
 
     /**
-     * What a store needs before it can go live: an approved commercial register, and an approved licence for
+     * The document types every store must have approved: chosen by the admin in Settings → Providers.
+     *
+     * @return array<int, DocumentType>
+     */
+    public static function requiredDocumentTypes(): array
+    {
+        return collect(explode(',', (string) Setting::get('required_document_types')))
+            ->map(fn (string $value) => DocumentType::tryFrom(trim($value)))
+            ->filter()->unique()->values()->all();
+    }
+
+    /**
+     * What a store needs before it can go live: an approved document of every type chosen in the admin settings
+     * (the commercial register unless changed), and an approved licence for
      * every activity type that requires one (a licence for that type, or a general one without a type).
      * Checked on the server at approval; signing up stays open so documents can follow inside the dashboard.
      *
@@ -113,8 +126,13 @@ class ProviderService
         $approved = fn () => $provider->documents()->where('status', DocumentStatus::Approved)
             ->where(fn ($q) => $q->whereNull('expires_at')->orWhere('expires_at', '>=', now(AvailabilityService::timezone())->toDateString()));
 
-        if (! $approved()->where('type', DocumentType::CommercialRegister)->exists()) {
-            throw new BusinessException(__('admin.providers.missing_commercial_register'), 'missing_commercial_register');
+        foreach (self::requiredDocumentTypes() as $type) {
+            if ($approved()->where('type', $type)->exists()) {
+                continue;
+            }
+            throw $type === DocumentType::CommercialRegister
+                ? new BusinessException(__('admin.providers.missing_commercial_register'), 'missing_commercial_register')
+                : new BusinessException(__('admin.providers.missing_document', ['type' => $type->getLabel()]), 'missing_document');
         }
 
         $unlicensed = Sector::whereIn('id', $sectorIds)->where('requires_license', true)->get()

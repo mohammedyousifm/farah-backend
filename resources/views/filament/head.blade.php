@@ -30,9 +30,10 @@
     .farah-brand-ar { font-size: 1.25rem; font-weight: 800; }
     .farah-brand-en { font-size: .55rem; letter-spacing: .4em; color: var(--farah-ink-muted); font-weight: 700; }
     .fi-simple-main .farah-brand { flex-direction: column; gap: .6rem; }
-    .fi-simple-main .farah-brand-mark { height: 3.5rem; }
-    .fi-simple-main .farah-brand-text { align-items: center; }
-    .fi-simple-header .fi-logo { height: auto !important; margin-bottom: .75rem; }
+    /* Sign-in and sign-up: the mark alone, no word under it, so the form starts higher. */
+    .fi-simple-main .farah-brand-mark { height: 3rem; }
+    .fi-simple-main .farah-brand-text { display: none; }
+    .fi-simple-header .fi-logo { height: auto !important; margin-bottom: .35rem; }
 
     /* Canvas */
     .fi-body, .fi-main-ctn { background: var(--farah-canvas); }
