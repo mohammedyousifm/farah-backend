@@ -120,13 +120,16 @@ section.block:nth-of-type(odd) { background: var(--bg-2); }
 .plan .btn { margin-top: auto; justify-content: center; }
 .plans-note { text-align: center; color: var(--muted); font-size: .9rem; margin: 1.5rem 0 0; }
 
-.faq { max-width: 50rem; margin: 0 auto; display: grid; gap: .75rem; }
+.faq { max-width: 50rem; margin: 0 auto; display: grid; gap: .9rem; }
 .faq details { border: 1px solid var(--line); border-radius: 1rem; background: var(--card); transition: border-color .2s; }
 .faq summary { cursor: pointer; list-style: none; padding: 1.1rem 1.25rem; font-weight: 600; display: flex; justify-content: space-between; align-items: center; gap: 1rem; border-radius: 1rem; }
 .faq summary::-webkit-details-marker { display: none; }
+.faq summary:hover { color: var(--accent); }
+.faq summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 1rem; }
+.faq details[open] { border-color: var(--accent); }
 .faq summary::after { content: "+"; flex-shrink: 0; font-size: 1.4rem; line-height: 1; color: var(--accent); transition: transform .2s; }
 .faq details[open] summary::after { transform: rotate(45deg); }
-.faq details p { margin: 0; padding: 0 1.25rem 1.2rem; color: var(--muted); }
+.faq details p { margin: 0; padding: 0 1.25rem 1.3rem; color: var(--muted); line-height: 1.85; }
 .faq-more { text-align: center; margin: 1.75rem 0 0; color: var(--muted); }
 .faq-more a { color: var(--text); border-bottom: 1px solid var(--accent); }
 .faq-more a:hover { color: var(--accent); }
@@ -332,7 +335,7 @@ section.block:nth-of-type(odd) { background: var(--bg-2); }
             <div class="sec-head"><h2 id="faq-title">{{ __('landing.faq.title') }}</h2></div>
             <div class="faq">
                 @foreach ($faqItems as $i => $item)
-                    <details @if ($i === 0) open @endif>
+                    <details name="faq">
                         <summary>{{ $item['q'] }}</summary>
                         <p>{{ $item['a'] }}</p>
                     </details>
