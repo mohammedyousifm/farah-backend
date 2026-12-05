@@ -39,7 +39,7 @@ return [
         'plan_from_site' => 'You picked the ":plan" plan on the website: it is requested with your account and paid from "My plan" once the account is approved.',
         'continue' => 'Next',
         'back' => 'Back',
-        'submit' => 'Create account and send the request',
+        'submit' => 'Create account',
         'account' => 'Account',
         'business' => 'Business details',
         'sectors_hint' => 'You can pick more than one. Type in the box to search quickly; our team reviews them.',
