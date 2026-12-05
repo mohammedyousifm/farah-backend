@@ -25,10 +25,6 @@ return [
         'reviews' => ['singular' => 'Review', 'plural' => 'Reviews'],
     ],
 
-    'draft' => [
-        'restored' => 'We brought back what you typed before; carry on where you left off.',
-    ],
-
     'auth' => [
         'back_home' => 'Home page',
     ],

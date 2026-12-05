@@ -3,7 +3,6 @@
 namespace App\Filament\Concerns;
 
 use Filament\Facades\Filament;
-use Filament\Notifications\Notification;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Cache;
 
@@ -48,8 +47,8 @@ trait KeepsDraft
             return;
         }
 
+        // Quietly: the fields are simply filled again, nothing is announced.
         $this->form->fill(array_replace($this->form->getRawState(), $draft));
-        Notification::make()->info()->title(__('provider.draft.restored'))->send();
     }
 
     protected function forgetDraft(): void
