@@ -35,27 +35,26 @@ return [
     ],
 
     'how' => [
-        'title' => 'From sign-up to your first payout',
-        'subtitle' => 'Five simple steps between you and taking bookings on Farah.',
+        'title' => 'Start with Farah in four steps',
+        'subtitle' => 'From creating the account to the first booking.',
         'steps' => [
-            ['title' => 'Register', 'body' => 'Create your business account and choose the activity types you offer.'],
-            ['title' => 'Verify documents', 'body' => 'Upload your CR or national ID and licences; our team reviews them quickly.'],
-            ['title' => 'Add your venue', 'body' => 'Set the location and working hours, add activities, the hourly price and how many tables, lanes or rooms you have, then submit for review.'],
-            ['title' => 'Take bookings', 'body' => 'Customers pick a table and a time and pay in the app, and you can record walk-in bookings from your dashboard too.'],
-            ['title' => 'Get paid', 'body' => 'Your earnings are transferred to your bank in clear, itemised settlements.'],
+            ['icon' => 'user-plus', 'title' => 'Register', 'body' => 'Create your account and confirm your e-mail and mobile in minutes.'],
+            ['icon' => 'document-check', 'title' => 'Attach your documents', 'body' => 'Attach the commercial register; our team reviews it.'],
+            ['icon' => 'map-pin', 'title' => 'Add your store', 'body' => 'Set the location, working hours, activities and prices.'],
+            ['icon' => 'calendar-days', 'title' => 'Take bookings', 'body' => 'Customers book and pay in the app, and your earnings arrive in regular settlements.'],
         ],
     ],
 
     'features' => [
         'title' => 'Everything you need to run your venue’s bookings',
-        'subtitle' => 'A complete web dashboard for you and your team.',
+        'subtitle' => 'One dashboard for you and your team.',
         'items' => [
-            ['icon' => 'calendar-days', 'title' => 'Hourly booking per table', 'body' => 'Every table, lane or room has its own schedule, and a booked slot closes automatically, so nothing is booked twice.'],
-            ['icon' => 'clock', 'title' => 'Flexible hours and prices', 'body' => 'Set working hours per day, even past midnight, plus the hourly price, slot length and the shortest and longest booking.'],
-            ['icon' => 'qr-code', 'title' => 'Arrival check-in', 'body' => 'Scan or type the booking code when the customer arrives for instant validation and no double use.'],
-            ['icon' => 'user-group', 'title' => 'Team permissions', 'body' => 'Add managers and staff with precise access: bookings, check-in, finance and more.'],
-            ['icon' => 'banknotes', 'title' => 'Finance & payouts', 'body' => 'Available and pending balances, a detailed statement and regular settlements.'],
-            ['icon' => 'chart-bar', 'title' => 'Live dashboard', 'body' => 'Today’s bookings, this month’s sales, upcoming slots and customer reviews in one place.'],
+            ['icon' => 'calendar-days', 'title' => 'Hourly booking', 'body' => 'Every table, lane or room has its own schedule, and a booked slot closes automatically.'],
+            ['icon' => 'clock', 'title' => 'Flexible hours and prices', 'body' => 'Set working hours, the hourly price and the booking length per activity.'],
+            ['icon' => 'qr-code', 'title' => 'Arrival check-in', 'body' => 'Scan the booking code when the customer arrives for instant validation.'],
+            ['icon' => 'user-group', 'title' => 'Team permissions', 'body' => 'Add your staff and decide what each of them manages.'],
+            ['icon' => 'banknotes', 'title' => 'Finance & payouts', 'body' => 'Your balance, your statement and regular settlements to your bank.'],
+            ['icon' => 'chart-bar', 'title' => 'Live dashboard', 'body' => 'Today’s bookings, this month’s sales and customer reviews in one place.'],
         ],
     ],
 

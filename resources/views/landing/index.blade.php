@@ -85,17 +85,23 @@ section.block:nth-of-type(odd) { background: var(--bg-2); }
 .sec-head p { color: var(--muted); margin: 0; font-size: 1.05rem; }
 .eyebrow { display: inline-block; margin-bottom: .6rem; font-size: .8rem; font-weight: 700; letter-spacing: .08em; }
 
-.steps { display: grid; grid-template-columns: repeat(5, 1fr); gap: 1rem; margin: 0; padding: 0; list-style: none; }
-.step { padding-top: 1rem; border-top: 2px solid var(--line); }
-.step-num { font-size: 1.6rem; font-weight: 700; line-height: 1; color: var(--accent); margin-bottom: .75rem; }
-.step h3 { margin: 0 0 .35rem; font-size: 1.05rem; }
-.step p { margin: 0; color: var(--muted); font-size: .92rem; }
+.steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.5rem; margin: 0; padding: 0; list-style: none; counter-reset: step; }
+.step { position: relative; text-align: center; }
+/* The line that joins one step to the next (on one row only). */
+.step:not(:last-child)::after { content: ""; position: absolute; top: 1.75rem; inset-inline-start: calc(50% + 2.4rem); width: calc(100% - 3.3rem); height: 2px; background: var(--line); }
+.step-mark { position: relative; width: 3.5rem; height: 3.5rem; margin: 0 auto 1rem; border-radius: 50%; display: grid; place-items: center; color: var(--accent); background: rgba(168,85,247,.12); border: 1px solid rgba(168,85,247,.35); }
+.step-num { position: absolute; top: -.35rem; inset-inline-start: -.35rem; width: 1.5rem; height: 1.5rem; border-radius: 50%; display: grid; place-items: center; font-size: .8rem; font-weight: 700; color: #fff; background: #6d28d9; }
+.step-icon { display: grid; }
+.step h3 { margin: 0 0 .3rem; font-size: 1.08rem; }
+.step p { margin: 0 auto; max-width: 15rem; color: var(--muted); font-size: .94rem; }
 
 .features { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.1rem; }
-.feature { padding: 1.7rem; border-radius: var(--radius); background: var(--card); border: 1px solid var(--line); }
-.feature-icon { margin-bottom: 1rem; color: var(--accent); }
-.feature h3 { margin: 0 0 .4rem; font-size: 1.12rem; }
-.feature p { margin: 0; color: var(--muted); font-size: .95rem; }
+/* A surface that reads as a card on the dark page: a lighter fill, a visible edge, and a lift on hover. */
+.feature { padding: 1.6rem; border-radius: var(--radius); background: rgba(255,255,255,.055); border: 1px solid rgba(255,255,255,.13); transition: border-color .2s, transform .2s, background .2s; }
+.feature:hover { border-color: rgba(168,85,247,.55); background: rgba(255,255,255,.075); transform: translateY(-2px); }
+.feature-icon { width: 2.9rem; height: 2.9rem; margin-bottom: 1rem; border-radius: .9rem; display: grid; place-items: center; color: var(--accent); background: rgba(168,85,247,.14); }
+.feature h3 { margin: 0 0 .35rem; font-size: 1.1rem; }
+.feature p { margin: 0; color: var(--muted); font-size: .95rem; line-height: 1.7; }
 
 .sectors { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); gap: 1rem; }
 .sector { padding: 1.5rem; border-radius: var(--radius); border: 1px solid var(--line); background: var(--card); }
@@ -138,7 +144,8 @@ section.block:nth-of-type(odd) { background: var(--bg-2); }
 .final .cta-row { justify-content: center; }
 
 @media (max-width: 1024px) {
-    .steps { grid-template-columns: repeat(2, 1fr); }
+    .steps { grid-template-columns: repeat(2, 1fr); row-gap: 2.2rem; }
+    .step:not(:last-child)::after { display: none; }
     .features { grid-template-columns: repeat(2, 1fr); }
 }
 @media (max-width: 820px) {
@@ -221,7 +228,10 @@ section.block:nth-of-type(odd) { background: var(--bg-2); }
             <ol class="steps">
                 @foreach (__('landing.how.steps') as $i => $step)
                     <li class="step">
-                        <div class="step-num" aria-hidden="true">{{ $i + 1 }}</div>
+                        <div class="step-mark" aria-hidden="true">
+                            <span class="step-num">{{ $i + 1 }}</span>
+                            <span class="step-icon">{!! $icon($step['icon']) !!}</span>
+                        </div>
                         <h3>{{ $step['title'] }}</h3>
                         <p>{{ $step['body'] }}</p>
                     </li>
