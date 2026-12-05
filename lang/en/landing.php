@@ -69,9 +69,6 @@ return [
     'app' => [
         'title' => 'Bring your venue closer to your customers with Farah',
         'subtitle' => 'Manage bookings, organise your schedule and welcome your customers from one place.',
-        'point_1' => 'Hourly bookings run from one dashboard',
-        'point_2' => 'Customers book and pay in the app',
-        'point_3' => 'Regular settlements to your bank account',
         'stores_label' => 'The Farah app for your customers',
         'soon' => 'Coming soon',
         'app_store' => 'App Store',

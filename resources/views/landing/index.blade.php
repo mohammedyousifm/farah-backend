@@ -55,10 +55,7 @@
 .hero-grid { position: relative; display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr); gap: 2.5rem; align-items: center; }
 .hero-grid > .phone { justify-self: center; }
 .hero h1 { text-wrap: balance; font-size: clamp(2rem, 5vw, 3.5rem); line-height: 1.2; margin: 1.1rem 0 1rem; font-weight: 700; letter-spacing: -.01em; }
-.hero p.lead { font-size: 1.12rem; color: var(--muted); max-width: 36rem; margin: 0 0 1.5rem; }
-.points { display: grid; gap: .6rem; margin: 0 0 2rem; padding: 0; list-style: none; }
-.points li { display: flex; align-items: center; gap: .6rem; }
-.points .ico { width: 1.2rem; height: 1.2rem; color: var(--accent); }
+.hero p.lead { font-size: 1.12rem; color: var(--muted); max-width: 36rem; margin: 0 0 2rem; }
 .cta-row { display: flex; flex-wrap: wrap; gap: .75rem; }
 .stores-label { margin: 2rem 0 0; font-size: .9rem; color: var(--muted); }
 .stores { display: flex; flex-wrap: wrap; gap: 1rem .75rem; margin-top: 1rem; }
@@ -189,11 +186,6 @@ section.block:nth-of-type(odd) { background: var(--bg-2); }
                 <span class="badge"><span class="badge-dot" aria-hidden="true"></span>{{ __('landing.hero.badge') }}</span>
                 <h1 id="hero-title">{{ __('landing.app.title') }}</h1>
                 <p class="lead">{{ __('landing.app.subtitle') }}</p>
-                <ul class="points">
-                    @foreach (['point_1', 'point_2', 'point_3'] as $point)
-                        <li>{!! $icon('check-circle') !!}{{ __('landing.app.'.$point) }}</li>
-                    @endforeach
-                </ul>
                 <div class="cta-row">
                     <a class="btn btn-primary" href="{{ $registerUrl }}">{{ __('landing.hero.cta_join') }}</a>
                     <a class="btn btn-ghost" href="#how">{{ __('landing.hero.cta_how') }}</a>
