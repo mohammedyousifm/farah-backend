@@ -133,7 +133,7 @@ class PublicSiteTest extends TestCase
         $sectors = Sector::where('is_active', true)->get();
 
         // Inline activity icons (billiards, bowling, ...) instead of the generic fallback.
-        $this->assertSame($sectors->count(), substr_count($html, '<div class="sector-icon"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor"'));
+        $this->assertSame($sectors->count(), substr_count($html, '<div class="sector-icon" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor"'));
         foreach ($sectors as $sector) {
             $this->assertStringContainsString('<h3>'.e($sector->name_ar).'</h3>', $html);
         }
