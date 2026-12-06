@@ -49,7 +49,7 @@ class MoyasarGatewayTest extends ServiceTestCase
 
     private function fakeInvoice(string $id = 'inv-uuid-1'): void
     {
-        Http::fake(['api.moyasar.com/v1/invoices' => Http::response(['id' => $id, 'status' => 'initiated', 'url' => "https://checkout.moyasar.com/invoices/{$id}"], 201)]);
+        Http::fake(['api.moyasar.com/v1/invoices' => Http::response(['id' => $id, 'status' => 'initiated', 'url' => "https://checkout.moyasar.com/invoices/{$id}?lang=en"], 201)]);
     }
 
     private function webhook(string $type, array $data, string $eventId = 'evt-1', ?string $secret = self::SECRET): bool
@@ -68,7 +68,7 @@ class MoyasarGatewayTest extends ServiceTestCase
 
         $this->assertSame('moyasar', $payment->gateway);
         $this->assertSame('inv-uuid-1', $payment->gateway_payment_id);
-        $this->assertSame('https://checkout.moyasar.com/invoices/inv-uuid-1', $payment->checkout_url);
+        $this->assertSame('https://checkout.moyasar.com/invoices/inv-uuid-1?lang=ar', $payment->checkout_url);
 
         Http::assertSent(function (Request $request) use ($payment) {
             return $request->method() === 'POST'

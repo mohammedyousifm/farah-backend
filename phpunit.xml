@@ -38,5 +38,9 @@
         <env name="PULSE_ENABLED" value="false"/>
         <env name="TELESCOPE_ENABLED" value="false"/>
         <env name="NIGHTWATCH_ENABLED" value="false"/>
+        <!-- Tests never reach a real payment gateway, whatever the local .env says. -->
+        <env name="PAYMENT_DRIVER" value="fake" force="true"/>
+        <env name="PAYMENT_WEBHOOK_SECRET" value="change-me" force="true"/>
+        <env name="MOYASAR_SECRET_KEY" value="" force="true"/>
     </php>
 </phpunit>

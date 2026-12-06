@@ -44,13 +44,18 @@ class MoyasarPaymentGateway implements ChecksPaymentOutcome, PaymentGateway
             'back_url' => $return,
             // The page stops taking money when the payment window of the order ends.
             'expired_at' => now()->addMinutes((int) Setting::get('order_payment_timeout_minutes'))->toIso8601String(),
+            // For whoever reads the invoice in Moyasar's dashboard; this platform matches by the invoice id.
+            'metadata' => ['payment_reference' => $payment->reference],
         ])->throw()->json();
 
         if (empty($invoice['id']) || empty($invoice['url'])) {
             throw new \RuntimeException('Moyasar returned an invoice without an id or a page link.');
         }
 
-        return ['id' => (string) $invoice['id'], 'checkout_url' => (string) $invoice['url']];
+        // Moyasar's link opens its page in English; the payers here read Arabic.
+        $url = preg_replace('/([?&])lang=[a-z]{2}/', '$1lang=ar', (string) $invoice['url']);
+
+        return ['id' => (string) $invoice['id'], 'checkout_url' => str_contains($url, 'lang=') ? $url : $url.(str_contains($url, '?') ? '&' : '?').'lang=ar'];
     }
 
     public function refund(Payment $payment, float $amount, string $reason = ''): array

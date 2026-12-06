@@ -35,6 +35,6 @@
     <main class="card">
         @yield('content')
     </main>
-    <footer>بوابة دفع تجريبية لبيئة التطوير فقط &middot; Sandbox gateway</footer>
+    @if ($sandbox ?? true)<footer>بوابة دفع تجريبية لبيئة التطوير فقط &middot; Sandbox gateway</footer>@endif
 </body>
 </html>
