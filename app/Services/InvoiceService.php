@@ -106,17 +106,20 @@ class InvoiceService
         $total = (float) $order->total;
         $vat = $taxed ? (float) $order->vat_amount : 0.0;
         $net = round($total - $vat, 2);
-        $provider = $order->provider;
+        $lang = app()->getLocale() === 'ar' ? 'ar' : 'en';
 
         return [
             ...$this->summary($order),
+            // The invoice is Farah's own: the store the booking is at is not named on it.
+            'venue_name' => null,
+            // Who issues it: the company that runs Farah, with its own register and VAT numbers. (The key stays
+            // "seller" because the app reads it under that name.)
             'seller' => [
                 'name' => $this->sellerName($order),
-                'vat_number' => $taxed ? $provider->vat_number : null,
-                'cr_number' => $provider?->cr_number,
-                'address' => collect([$provider?->address, $provider?->city?->tr('name')])->filter()->implode('، ') ?: null,
+                'vat_number' => $taxed ? (string) config('farah.company.vat_number') : null,
+                'cr_number' => config('farah.company.cr_number'),
+                'address' => config('farah.company.address_'.$lang),
             ],
-            // The company that runs Farah and issues the invoice on the seller's behalf.
             'platform' => [
                 'name' => config('farah.company.name_'.(app()->getLocale() === 'ar' ? 'ar' : 'en')),
                 'cr_number' => config('farah.company.cr_number'),
@@ -146,7 +149,8 @@ class InvoiceService
 
     public function isTaxInvoice(Order $order): bool
     {
-        return filled($order->provider?->vat_number);
+        // Farah issues every invoice, so it is a tax invoice whenever Farah itself is VAT-registered.
+        return filled(config('farah.company.vat_number'));
     }
 
     /**
@@ -157,7 +161,7 @@ class InvoiceService
     {
         $fields = [
             1 => $this->sellerName($order),
-            2 => (string) $order->provider?->vat_number,
+            2 => (string) config('farah.company.vat_number'),
             3 => ($order->invoice_issued_at ?? $order->confirmed_at ?? $order->created_at)->utc()->format('Y-m-d\TH:i:s\Z'),
             4 => number_format((float) $order->total, 2, '.', ''),
             5 => number_format((float) $order->vat_amount, 2, '.', ''),
@@ -197,9 +201,9 @@ class InvoiceService
         ]);
     }
 
-    /** The name on the commercial register when there is one, else the name customers know. */
+    /** The issuer printed on every invoice: the company that runs Farah (never the store). */
     private function sellerName(Order $order): string
     {
-        return (string) ($order->provider?->legal_name ?: $order->provider?->displayName());
+        return (string) config('farah.company.name_'.(app()->getLocale() === 'ar' ? 'ar' : 'en'));
     }
 }

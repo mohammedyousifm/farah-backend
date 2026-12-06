@@ -7,7 +7,7 @@ return [
     'number' => 'Invoice number',
     'issued_at' => 'Issued on',
     'order_number' => 'Order number',
-    'seller' => 'Seller',
+    'seller' => 'Issued by',
     'buyer' => 'Customer',
     'vat_number' => 'VAT number',
     'cr_number' => 'Commercial registration',
@@ -25,7 +25,7 @@ return [
     'refunded' => 'Refunded',
     'sar' => 'SAR',
     'qr_hint' => 'Scan to check the invoice details',
-    'not_registered' => 'The seller is not registered for VAT, so this invoice carries no VAT.',
-    'footer' => 'Issued electronically through Farah on behalf of the seller',
+    'not_registered' => 'This invoice carries no VAT.',
+    'footer' => 'Issued electronically by Farah Tarfiyah Company',
     'not_available' => 'This order has no invoice until it is paid.',
 ];

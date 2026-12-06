@@ -48,8 +48,11 @@ class InvoiceTest extends ApiTestCase
             ->assertJsonPath('meta.total', 1);
 
         $invoice = $this->getJson("/api/v1/invoices/{$order->id}")->assertOk()
-            ->assertJsonPath('data.seller.vat_number', '310122393500003')
-            ->assertJsonPath('data.seller.name', 'شركة العليا للترفيه')
+            // Issued by Farah itself: its name and numbers, never the store's.
+            ->assertJsonPath('data.seller.vat_number', config('farah.company.vat_number'))
+            ->assertJsonPath('data.seller.cr_number', config('farah.company.cr_number'))
+            ->assertJsonPath('data.seller.name', config('farah.company.name_en')) // the API answers in English here
+            ->assertJsonPath('data.venue_name', null)
             ->assertJsonPath('data.lines.0.quantity', 2)
             ->json('data');
 
@@ -73,17 +76,31 @@ class InvoiceTest extends ApiTestCase
         }
 
         $this->assertSame([1, 2, 3, 4, 5], array_keys($fields));
-        $this->assertSame('شركة العليا للترفيه', $fields[1]);
-        $this->assertSame('310122393500003', $fields[2]);
+        $this->assertSame(config('farah.company.name_ar'), $fields[1]);
+        $this->assertSame(config('farah.company.vat_number'), $fields[2]);
         $this->assertMatchesRegularExpression('/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/', $fields[3]);
         $this->assertSame(number_format((float) $order->total, 2, '.', ''), $fields[4]);
         $this->assertSame(number_format((float) $order->vat_amount, 2, '.', ''), $fields[5]);
     }
 
-    public function test_seller_without_a_vat_number_gets_a_plain_invoice(): void
+    public function test_the_store_and_its_own_vat_number_are_not_on_the_invoice(): void
     {
         $customer = $this->customer();
-        $order = $this->paidOrder($customer, ['vat_number' => null]);
+        $order = $this->paidOrder($customer, ['vat_number' => null, 'legal_name' => 'شركة العليا للترفيه']);
+        Sanctum::actingAs($customer);
+
+        $response = $this->getJson("/api/v1/invoices/{$order->id}")->assertOk()
+            ->assertJsonPath('data.is_tax_invoice', true)
+            ->assertJsonPath('data.seller.vat_number', config('farah.company.vat_number'));
+
+        $this->assertStringNotContainsString('العليا', json_encode($response->json('data.seller'), JSON_UNESCAPED_UNICODE));
+    }
+
+    public function test_without_a_company_vat_number_the_invoice_is_a_plain_one(): void
+    {
+        config(['farah.company.vat_number' => null]);
+        $customer = $this->customer();
+        $order = $this->paidOrder($customer);
         Sanctum::actingAs($customer);
 
         $invoice = $this->getJson("/api/v1/invoices/{$order->id}")->assertOk()

@@ -47,9 +47,6 @@
             <td width="49%" class="box" style="vertical-align: top">
                 <div class="box-title">{{ __('invoice.seller') }}</div>
                 <div><b>{{ $invoice['seller']['name'] }}</b></div>
-                @if ($invoice['venue_name'] && $invoice['venue_name'] !== $invoice['seller']['name'])
-                    <div>{{ $invoice['venue_name'] }}</div>
-                @endif
                 @if ($invoice['seller']['vat_number'])
                     <div><span class="label">{{ __('invoice.vat_number') }}:</span> {{ $invoice['seller']['vat_number'] }}</div>
                 @endif
@@ -124,8 +121,5 @@
         <div class="note">{{ __('invoice.not_registered') }}</div>
     @endunless
 
-    <div class="muted" style="margin-top: 18px; padding-top: 8px; border-top: 1px solid #e5e7eb; text-align: center">
-        {{ $invoice['platform']['name'] }} · {{ __('invoice.cr_number') }}: {{ $invoice['platform']['cr_number'] }} · {{ $invoice['platform']['address'] }}
-    </div>
 </body>
 </html>
