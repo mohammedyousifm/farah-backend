@@ -18,7 +18,7 @@
 
 @section('content')
     <div class="center">
-        <span class="sandbox">وضع تجريبي</span>
+        @if ($sandbox ?? true)<span class="sandbox">وضع تجريبي</span>@endif
         <div class="icon {{ $paid ? 'ok' : 'bad' }}">{{ $paid ? '✓' : '✕' }}</div>
 
         @if ($paid)

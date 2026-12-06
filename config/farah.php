@@ -133,6 +133,11 @@ return [
         'payment' => [
             'driver' => env('PAYMENT_DRIVER', 'fake'),
             'webhook_secret' => env('PAYMENT_WEBHOOK_SECRET'),
+            // PAYMENT_DRIVER=moyasar. sk_test_… keeps it in Moyasar's test mode; sk_live_… takes real money.
+            'moyasar' => [
+                'secret_key' => env('MOYASAR_SECRET_KEY'),
+                'base_url' => env('MOYASAR_BASE_URL', 'https://api.moyasar.com/v1'),
+            ],
         ],
         'sms' => ['driver' => env('SMS_DRIVER', 'log'), 'sender' => env('SMS_SENDER', 'FARAH')],
         'accounting' => ['driver' => env('ACCOUNTING_DRIVER', 'null')],

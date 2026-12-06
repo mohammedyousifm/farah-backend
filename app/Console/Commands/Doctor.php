@@ -54,6 +54,7 @@ class Doctor extends Command
             ['Site served over HTTPS', str_starts_with((string) config('app.url'), 'https://') ? 'ok' : 'fail', 'set APP_URL to the https:// address'],
             ['Payment webhook secret set', $secret !== '' && $secret !== 'change-me' ? 'ok' : 'fail', 'set PAYMENT_WEBHOOK_SECRET to a long random value'],
             ['Real payment gateway', config('farah.integrations.payment.driver') === 'fake' ? 'fail' : 'ok', 'PAYMENT_DRIVER is "fake": nobody is charged'],
+            ['Moyasar live key', config('farah.integrations.payment.driver') !== 'moyasar' || str_starts_with((string) config('farah.integrations.payment.moyasar.secret_key'), 'sk_live_') ? 'ok' : 'fail', 'MOYASAR_SECRET_KEY is missing or a test key (sk_test_…): no real money moves'],
             ['Fixed sign-in code off', filled(config('farah.otp.dev_code')) ? 'fail' : 'ok', 'remove OTP_DEV_CODE: it lets anyone sign in as anyone'],
             ['Real SMS provider', config('farah.integrations.sms.driver') === 'log' ? 'fail' : 'ok', 'SMS_DRIVER is "log": sign-in codes are not sent'],
             ['Push notifications', match (true) {

@@ -13,9 +13,11 @@ use App\Models\Setting;
 use App\Models\User;
 use App\Models\WebhookEvent;
 use App\Notifications\SystemNotification;
+use App\Services\Integrations\Contracts\ChecksPaymentOutcome;
 use App\Services\Integrations\Contracts\PaymentGateway;
 use App\Services\Integrations\IntegrationLogger;
 use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter;
@@ -141,10 +143,50 @@ class PaymentService
     public function closeAbandoned(): int
     {
         $before = now()->subMinutes((int) Setting::get('order_payment_timeout_minutes') + 30);
+        $abandoned = fn () => Payment::where('status', PaymentStatus::Initiated)->where('created_at', '<', $before)
+            ->where('gateway', '!=', WalletService::GATEWAY);
 
-        return Payment::where('status', PaymentStatus::Initiated)->where('created_at', '<', $before)
-            ->where('gateway', '!=', WalletService::GATEWAY)
+        // A gateway that can be asked is asked first: a checkout that was in fact paid (its webhook never came)
+        // is confirmed instead of closed, and one the gateway could not answer for waits for the next run.
+        $unknown = [];
+        if ($this->gateway instanceof ChecksPaymentOutcome) {
+            foreach ($abandoned()->where('gateway', config('farah.integrations.payment.driver'))->limit(200)->get() as $payment) {
+                try {
+                    $this->reconcile($payment);
+                } catch (\Throwable $e) {
+                    report($e);
+                    $unknown[] = $payment->id;
+                }
+            }
+        }
+
+        return $abandoned()->whereNotIn('id', $unknown)
             ->update(['status' => PaymentStatus::Failed, 'failure_reason' => self::VOID_ABANDONED]);
+    }
+
+    /**
+     * Ask the gateway what happened to a checkout that is not paid here (the payer just came back from its page,
+     * or the checkout is about to be closed). True when it turned out to be paid: it is then applied exactly as
+     * its webhook would be, and the webhook arriving later changes nothing.
+     */
+    public function reconcile(Payment $payment): bool
+    {
+        if (! $this->gateway instanceof ChecksPaymentOutcome
+            || $payment->gateway !== config('farah.integrations.payment.driver')
+            || ! in_array($payment->status, [PaymentStatus::Initiated, PaymentStatus::Failed], true)) {
+            return false;
+        }
+
+        $data = IntegrationLogger::call('payment', 'check_status', ['reference' => $payment->reference],
+            fn () => $this->gateway->outcome($payment));
+        if (! is_array($data) || ($data['status'] ?? null) !== 'paid') {
+            return false;
+        }
+
+        $this->assertAmountMatches($payment, $data);
+        $this->markPaid($payment, $data['gateway_payment_id'], $data['method']);
+
+        return true;
     }
 
     /**
@@ -191,7 +233,8 @@ class PaymentService
                 'gateway' => $gateway,
                 'event_id' => $data['event_id'],
                 'type' => $data['type'],
-                'payload' => $payload,
+                // Some gateways send their shared secret inside the body: it is never kept.
+                'payload' => Arr::except($payload, ['secret_token']),
                 'signature_valid' => true,
             ]);
         } catch (UniqueConstraintViolationException) {
@@ -203,6 +246,14 @@ class PaymentService
                 return false;
             }
             $event->update(['error' => null]);
+        }
+
+        // An event this platform does not act on (a declined attempt on a page that can be tried again, the
+        // gateway's own notices): acknowledged and kept, nothing changes.
+        if ($data['status'] === 'ignored') {
+            $event->update(['processed_at' => now()]);
+
+            return true;
         }
 
         try {

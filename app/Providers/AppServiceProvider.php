@@ -20,6 +20,7 @@ use App\Models\ProviderDocument;
 use App\Models\ProviderSubscription;
 use App\Models\RecommendationRule;
 use App\Models\Refund;
+use App\Models\Resource;
 use App\Models\Review;
 use App\Models\Sector;
 use App\Models\SectorField;
@@ -35,6 +36,7 @@ use App\Services\Integrations\Drivers\FakePaymentGateway;
 use App\Services\Integrations\Drivers\FcmPushSender;
 use App\Services\Integrations\Drivers\LogPushSender;
 use App\Services\Integrations\Drivers\LogSmsSender;
+use App\Services\Integrations\Drivers\MoyasarPaymentGateway;
 use App\Services\Integrations\Drivers\NullAccountingClient;
 use App\Services\OtpService;
 use App\Support\LocalTime;
@@ -73,7 +75,7 @@ class AppServiceProvider extends ServiceProvider
      * Add real implementations here (e.g. 'moyasar' => MoyasarGateway::class).
      */
     private const DRIVERS = [
-        PaymentGateway::class => ['payment', ['fake' => FakePaymentGateway::class]],
+        PaymentGateway::class => ['payment', ['fake' => FakePaymentGateway::class, 'moyasar' => MoyasarPaymentGateway::class]],
         SmsSender::class => ['sms', ['log' => LogSmsSender::class]],
         AccountingClient::class => ['accounting', ['null' => NullAccountingClient::class]],
         PushSender::class => ['push', ['log' => LogPushSender::class, 'fcm' => FcmPushSender::class]],

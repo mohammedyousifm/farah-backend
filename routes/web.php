@@ -4,6 +4,7 @@ use App\Http\Controllers\CspReportController;
 use App\Http\Controllers\FakePaymentController;
 use App\Http\Controllers\InvoicePdfController;
 use App\Http\Controllers\LandingController;
+use App\Http\Controllers\PaymentReturnController;
 use App\Http\Controllers\PhoneScanController;
 use App\Http\Controllers\PrivateFileController;
 use App\Http\Controllers\Web\ContactController;
@@ -62,3 +63,6 @@ Route::get('/admin-locale/{locale}', function (Request $request, string $locale)
 Route::get('/payments/fake/{reference}', [FakePaymentController::class, 'show'])->name('payments.fake');
 Route::post('/payments/fake/{reference}', [FakePaymentController::class, 'complete'])->name('payments.fake.complete');
 // --- end fake payment gateway ---
+
+// Where a real gateway (Moyasar) sends the payer after its own page. The token ties the link to the payment.
+Route::get('/payments/return/{reference}/{token}', PaymentReturnController::class)->middleware('throttle:60,1')->name('payments.return');

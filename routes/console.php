@@ -1,7 +1,9 @@
 <?php
 
 use App\Models\Setting;
+use App\Models\WebhookEvent;
 use App\Services\CampaignService;
+use App\Services\Integrations\Drivers\MoyasarPaymentGateway;
 use App\Services\OrderService;
 use App\Services\PaymentService;
 use App\Services\ProviderService;
@@ -10,6 +12,7 @@ use App\Services\SubscriptionService;
 use App\Support\SchedulerHeartbeat;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Schedule;
 
 /*
@@ -32,6 +35,59 @@ Artisan::command('farah:complete-bookings', function (OrderService $orders) {
 Artisan::command('farah:plan-reminders', function (SubscriptionService $subscriptions) {
     $this->info('Told '.$subscriptions->remindExpiring().' owners their plan ends soon, '.$subscriptions->notifyEnded().' that it has ended.');
 })->purpose('Tell providers 3 days before a paid plan ends');
+
+Artisan::command('farah:moyasar-webhook {--list : Show the webhooks registered at Moyasar and change nothing}', function () {
+    $key = (string) config('farah.integrations.payment.moyasar.secret_key');
+    $secret = (string) config('farah.integrations.payment.webhook_secret');
+    if ($key === '' || $secret === '' || $secret === 'change-me') {
+        $this->error('Set MOYASAR_SECRET_KEY and a long random PAYMENT_WEBHOOK_SECRET first.');
+
+        return 1;
+    }
+
+    $moyasar = fn () => Http::baseUrl(rtrim((string) config('farah.integrations.payment.moyasar.base_url'), '/'))
+        ->withBasicAuth($key, '')->acceptJson()->asJson()->timeout(20);
+    $url = route('api.v1.payments.webhook');
+
+    $listed = (array) $moyasar()->get('webhooks')->throw()->json();
+    $existing = collect($listed['webhooks'] ?? $listed)->filter(fn ($w) => is_array($w));
+    if ($this->option('list')) {
+        $this->table(['id', 'url', 'verified', 'events'], $existing->map(fn ($w) => [$w['id'] ?? '', $w['url'] ?? '', ($w['verified'] ?? false) ? 'yes' : 'no', implode(', ', $w['events'] ?? [])])->all());
+
+        return 0;
+    }
+    if ($existing->contains(fn ($w) => ($w['url'] ?? null) === $url)) {
+        $this->info("Already registered: {$url}");
+
+        return 0;
+    }
+
+    $since = now();
+    $webhook = $moyasar()->post('webhooks', [
+        'http_method' => 'post', 'url' => $url, 'shared_secret' => $secret, 'events' => MoyasarPaymentGateway::EVENTS,
+    ])->throw()->json();
+    $this->info("Registered {$url} (id {$webhook['id']}).");
+
+    if ($webhook['verified'] ?? false) {
+        return 0;
+    }
+
+    // Moyasar sends a 6-digit code to the new address; it lands in webhook_events like any other event.
+    $this->line('Waiting for the verification code from Moyasar…');
+    for ($i = 0; $i < 30; $i++) {
+        $code = WebhookEvent::where('type', 'webhook_verification')->where('created_at', '>=', $since)->latest('id')->first()?->payload['data']['verification_code'] ?? null;
+        if ($code) {
+            $moyasar()->post("webhooks/{$webhook['id']}/verify", ['code' => (string) $code])->throw();
+            $this->info('Verified. Moyasar will now send payment events.');
+
+            return 0;
+        }
+        sleep(2);
+    }
+    $this->error('No verification code arrived. Check that the address is reachable over HTTPS, then verify it from the Moyasar dashboard.');
+
+    return 1;
+})->purpose('Register the payment webhook of this server at Moyasar and verify it');
 
 Artisan::command('farah:document-expiry', function (ProviderService $providers) {
     [$warned, $expired] = $providers->checkDocumentExpiry();
