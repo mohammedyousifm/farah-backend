@@ -229,7 +229,7 @@ class ProviderPanelTest extends ProviderPanelTestCase
 
     public function test_pending_provider_reads_every_page_but_changes_only_the_setup_ones(): void
     {
-        $this->provider->update(['status' => ProviderStatus::Pending, 'iban' => null, 'bank_name' => null]);
+        $this->provider->update(['status' => ProviderStatus::Pending, 'submitted_at' => null, 'iban' => null, 'bank_name' => null]);
         $urls = $this->pageUrls($this->provider->fresh());
 
         $this->actingAs($this->owner, 'provider');

@@ -2,10 +2,10 @@
 
 namespace App\Filament\Provider\Resources\Venues\Pages;
 
-use App\Filament\Provider\Support\ProviderAccess;
-use App\Filament\Provider\Resources\Venues\Schemas\VenueForm;
 use App\Enums\VenueStatus;
+use App\Filament\Provider\Resources\Venues\Schemas\VenueForm;
 use App\Filament\Provider\Resources\Venues\VenueResource;
+use App\Filament\Provider\Support\ProviderAccess;
 use App\Services\VenueService;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\ViewAction;
@@ -63,7 +63,10 @@ class EditVenue extends EditRecord
     /** The message says what happened: saved and live, saved and shown to the admins, or sent back to review. */
     protected function getSavedNotificationTitle(): ?string
     {
-        return __('store.venue.saved.'.$this->outcome);
+        // "Still live" is only true for a published store; a draft or a store under review is simply saved.
+        $live = $this->getRecord()->status === VenueStatus::Published;
+
+        return __('store.venue.saved.'.($this->outcome === 'saved' && ! $live ? 'saved_draft' : $this->outcome));
     }
 
     protected function getRedirectUrl(): string

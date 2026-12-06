@@ -6,9 +6,11 @@ use App\Filament\Support\SaudiInput;
 use App\Models\User;
 use App\Services\OtpService;
 use Filament\Auth\Pages\EditProfile as BaseEditProfile;
+use Filament\Notifications\Notification;
 use Filament\Schemas\Components\Component;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
+use Illuminate\Validation\ValidationException;
 use SensitiveParameter;
 
 /**
@@ -89,6 +91,11 @@ class EditProfile extends BaseEditProfile
     {
         try {
             parent::save();
+        } catch (ValidationException $e) {
+            // The password boxes are emptied below, which hides the box the message belongs to: say it on top too.
+            Notification::make()->danger()->title(collect($e->errors())->flatten()->first() ?? __('validation.current_password'))->send();
+
+            throw $e;
         } finally {
             $this->data['password'] = null;
             $this->data['passwordConfirmation'] = null;

@@ -13,7 +13,7 @@ class VerifyOtpRequest extends ApiRequest
         $code = $this->input('code');
 
         $this->merge([
-            'identifier' => RequestOtpRequest::tidy($this->input('identifier')),
+            'identifier' => is_string($this->input('identifier')) || is_int($this->input('identifier')) ? RequestOtpRequest::tidy((string) $this->input('identifier')) : null,
             'code' => is_string($code) || is_int($code) ? preg_replace('/\s/u', '', OtpService::latinDigits((string) $code)) : $code,
         ]);
     }

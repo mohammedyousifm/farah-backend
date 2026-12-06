@@ -474,6 +474,8 @@ class OnboardingWidget extends Widget
         // The plan step (always done) and the platform's review do not count towards the progress.
         $required = collect($steps)->whereNotIn('key', ['plan', 'review']);
         $completed = $required->where('done', true)->count();
+        // What the owner sees counted: every row with a tick (the plan row too), out of every row but the review.
+        $rows = collect($steps)->where('key', '!=', 'review');
 
         return [
             'provider' => $provider,
@@ -488,9 +490,9 @@ class OnboardingWidget extends Widget
             'canSubmit' => $provider->isDraft() && $canManage && $completed === $required->count(),
             'canResubmit' => $provider->status === ProviderStatus::Rejected && $canManage && $completed === $required->count(),
             'steps' => $steps,
-            'progress' => (int) round($completed / $required->count() * 100),
-            'completed' => $completed,
-            'total' => $required->count(),
+            'progress' => (int) round($rows->where('done', true)->count() / $rows->count() * 100),
+            'completed' => $rows->where('done', true)->count(),
+            'total' => $rows->count(),
             'next' => $required->firstWhere('done', false),
             'readyForReview' => $completed === $required->count(),
             'rejectedDocuments' => $documents->where('status', DocumentStatus::Rejected)->count(),

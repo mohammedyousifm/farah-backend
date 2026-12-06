@@ -29,6 +29,7 @@ return [
         'edit_rejected_hint' => 'After saving, the store is sent to the Farah team for review again.',
         'saved' => [
             'saved' => 'Changes saved. Your store is still live and taking bookings.',
+            'saved_draft' => 'Changes saved.',
             'flagged' => 'Changes saved and your store is still live. The Farah team was told about the change to the store\'s main details.',
             'resubmitted' => 'Changes saved and the store was sent to the Farah team for review again.',
         ],

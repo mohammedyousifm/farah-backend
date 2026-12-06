@@ -10,7 +10,9 @@ class RequestOtpRequest extends ApiRequest
     /** Every spelling people type is read the same way: ٠٥٥..., 00966 55..., +966-55-..., " 055 ... ". */
     protected function prepareForValidation(): void
     {
-        $this->merge(['identifier' => self::tidy($this->input('identifier'))]);
+        // Only text is tidied: anything else (a list, an object) is left for the "string" rule to refuse.
+        $identifier = $this->input('identifier');
+        $this->merge(['identifier' => is_string($identifier) || is_int($identifier) ? self::tidy((string) $identifier) : null]);
     }
 
     public static function tidy(mixed $identifier): mixed

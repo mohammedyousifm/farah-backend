@@ -2,11 +2,13 @@
 
 namespace App\Filament\Provider\Pages;
 
+use App\Enums\ProviderStatus;
 use App\Filament\Provider\Support\ProviderAccess;
 use App\Filament\Support\SaudiInput;
 use App\Models\Bank;
 use App\Models\Provider;
 use App\Rules\ArabicText;
+use App\Rules\VatNumber;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
@@ -66,7 +68,7 @@ class EditProviderProfile extends EditTenantProfile
         return $schema->disabled(fn () => $this->readOnly())->components([
             // Where the account stands, and what that means for the owner, before any field.
             Section::make(__('provider.profile.status_title'))->compact()->schema([
-                Text::make(fn () => $provider->status?->getLabel().' — '.__('provider.profile.status_text.'.$provider->status?->value))->weight('medium'),
+                Text::make(fn () => $provider->status?->getLabel().' — '.__('provider.profile.status_text.'.($provider->status === ProviderStatus::Pending && ! $provider->isDraft() ? 'sent' : $provider->status?->value)))->weight('medium'),
                 Text::make(fn () => __('provider.profile.registered_at', ['date' => $provider->created_at?->translatedFormat('j F Y')]).' · '.__('provider.fields.cr_number').': '.($provider->cr_number ?? '-').' ('.__('provider.profile.cr_locked').')')->color('gray'),
             ]),
             Section::make(__('provider.profile.legal'))->description(__('provider.profile.legal_hint'))->columns(2)->schema([
@@ -74,7 +76,7 @@ class EditProviderProfile extends EditTenantProfile
                 TextInput::make('name_en')->label(__('provider.fields.business_name_en'))->maxLength(150)->helperText(__('provider.profile.hints.name_en')),
                 TextInput::make('legal_name')->label(__('provider.fields.legal_name'))->maxLength(200)->helperText(__('provider.profile.hints.legal_name')),
                 // Arabic digits are read as 0-9 (PRV1-06); 15 digits starting with 3.
-                SaudiInput::digits('vat_number', 15)->label(__('provider.fields.vat_number'))->rule(new \App\Rules\VatNumber)->helperText(__('provider.profile.hints.vat_number')),
+                SaudiInput::digits('vat_number', 15)->label(__('provider.fields.vat_number'))->rule(new VatNumber)->helperText(__('provider.profile.hints.vat_number')),
             ]),
             Section::make(__('provider.profile.contact'))->description(__('provider.profile.contact_hint'))->columns(3)->schema([
                 SaudiInput::mobile()->label(__('provider.fields.business_phone')),

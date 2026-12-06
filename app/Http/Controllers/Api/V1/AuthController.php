@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Enums\BookingStatus;
+use App\Enums\OrderStatus;
 use App\Enums\UserStatus;
 use App\Enums\UserType;
 use App\Exceptions\BusinessException;
@@ -196,10 +197,13 @@ class AuthController extends Controller
             ->whereIn('status', Refund::PENDING_STATUSES)
             ->count();
         $wallet = round((float) User::whereKey($user->id)->value('wallet_balance'), 2);
+        // An order still open for payment: its checkout page could take the money after the account is gone.
+        $unpaid = $user->orders()->where('status', OrderStatus::PendingPayment)->get()->reject(fn ($order) => $order->holdExpired())->count();
 
         $lines = array_filter([
             'upcoming_bookings' => $upcoming > 0 ? trans_choice('api.auth.delete_blocked.upcoming_bookings', $upcoming, ['count' => $upcoming]) : null,
             'pending_refunds' => $refunds > 0 ? trans_choice('api.auth.delete_blocked.pending_refunds', $refunds, ['count' => $refunds]) : null,
+            'pending_orders' => $unpaid > 0 ? __('api.auth.delete_blocked.pending_orders') : null,
             'wallet_balance' => $wallet > 0 ? __('api.auth.delete_blocked.wallet_balance', ['amount' => rtrim(rtrim(number_format($wallet, 2, '.', ''), '0'), '.')]) : null,
         ]);
         $reasons = array_keys($lines);
@@ -212,6 +216,7 @@ class AuthController extends Controller
                     'reasons' => $reasons,
                     'upcoming_bookings' => $upcoming,
                     'pending_refunds' => $refunds,
+                    'pending_orders' => $unpaid,
                     'wallet_balance' => $wallet,
                 ],
             ], 422);

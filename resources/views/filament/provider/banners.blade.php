@@ -2,7 +2,8 @@
     $provider = \App\Filament\Provider\Support\ProviderAccess::provider();
     $status = $provider?->status?->value;
     // The first day after sign-up the banner starts with "your account was created", then says it is under review.
-    $fresh = $status === 'pending' && $provider->created_at?->gt(now()->subDay());
+    // Not sent for approval yet: the banner asks for the steps, never says "under review".
+    $fresh = $status === 'pending' && $provider->isDraft();
     // What the owner has to do now: the banner names that one task and links to it, instead of repeating
     // the same general instructions on every page.
     $next = $provider && in_array($status, ['pending', 'rejected'], true)

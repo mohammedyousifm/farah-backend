@@ -39,6 +39,7 @@ return [
             'intro' => 'The account cannot be deleted right now.',
             'upcoming_bookings' => '{1} You have a paid upcoming booking: attend it or request a refund first.|[2,*] You have :count paid upcoming bookings: attend them or request refunds first.',
             'pending_refunds' => '{1} You have a refund request under review: wait until it is finished.|[2,*] You have :count refund requests under review: wait until they are finished.',
+            'pending_orders' => 'You have an order waiting for payment: pay it or wait until its time runs out.',
             'wallet_balance' => 'Your wallet holds SAR :amount: use it for a booking, or contact support.',
         ],
     ],

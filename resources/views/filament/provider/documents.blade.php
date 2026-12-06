@@ -16,7 +16,8 @@
                                     @if ($row['state'] === 'done' && $row['doc']->reviewed_at)
                                         {{ __('provider.documents.approved_at', ['date' => $row['doc']->reviewed_at->translatedFormat('j F Y')]) }}
                                     @elseif ($row['state'] === 'waiting')
-                                        {{ __('provider.documents.sent_at', ['date' => $row['doc']->created_at->translatedFormat('j F Y')]) }}
+                                        {{-- Before the request is sent nothing is "under review" yet: it is only attached. --}}
+                                        {{ __($draft ? 'provider.documents.attached_at' : 'provider.documents.sent_at', ['date' => $row['doc']->created_at->translatedFormat('j F Y')]) }}
                                     @endif
                                 </div>
                             @endif
@@ -30,7 +31,7 @@
                             @if ($row['doc']?->panelUrl())
                                 <a class="farah-doc-link" href="{{ $row['doc']->panelUrl() }}" target="_blank" rel="noopener">{{ __('provider.actions.open_file') }}</a>
                             @endif
-                            @if ($canManage && $row['doc'] && $row['state'] !== 'done')
+                            @if ($canManage && $row['doc'] && $row['state'] !== 'done' && ! ($underReview && $row['state'] === 'waiting'))
                                 <button type="button" class="farah-doc-link is-danger" wire:click="remove({{ $row['doc']->id }})"
                                     wire:confirm="{{ __('provider.documents.remove_hint') }}">{{ __('filament-actions::delete.single.label') }}</button>
                             @endif

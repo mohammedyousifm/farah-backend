@@ -215,16 +215,16 @@ class PaymentService
             WebhookEvent::create([
                 'gateway' => $gateway,
                 'event_id' => 'invalid:'.Str::uuid(), // never collides with (or blocks) the genuine event id
-                'type' => Str::limit((string) ($data['type'] ?? ''), 60) ?: null,
+                'type' => Str::limit(is_scalar($data['type'] ?? null) ? (string) $data['type'] : '', 60) ?: null,
                 'payload' => [],
                 'signature_valid' => false,
-                'error' => 'invalid signature (claimed id: '.Str::limit((string) ($data['event_id'] ?? '-'), 100).')',
+                'error' => 'invalid signature (claimed id: '.Str::limit(is_scalar($data['event_id'] ?? null) ? (string) $data['event_id'] : '-', 100).')',
             ]);
 
             throw new BusinessException('Invalid signature', 'invalid_signature', 401);
         }
 
-        if (! $data['event_id']) {
+        if (! is_scalar($data['event_id'] ?? null) || ! $data['event_id']) {
             throw new BusinessException('Missing event id', 'invalid_webhook', 400);
         }
 

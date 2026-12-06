@@ -3,10 +3,12 @@
 namespace App\Filament\Provider\Resources\Documents\Pages;
 
 use App\Enums\DocumentStatus;
+use App\Enums\ProviderStatus;
 use App\Exceptions\BusinessException;
 use App\Filament\Provider\Resources\Documents\DocumentResource;
 use App\Filament\Provider\Support\ProviderAccess;
 use App\Filament\Provider\Widgets\OnboardingWidget;
+use App\Models\Provider;
 use App\Models\ProviderDocument;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\Page;
@@ -88,11 +90,25 @@ class ManageDocuments extends Page
     public function remove(int $id): void
     {
         abort_unless(DocumentResource::canManage(), 403);
-        $document = ProviderAccess::provider()->documents()->whereKey($id)->where('status', '!=', DocumentStatus::Approved)->first();
+        $provider = ProviderAccess::provider();
+        $document = $provider->documents()->whereKey($id)->where('status', '!=', DocumentStatus::Approved)->first();
+        // The request is with the Farah team: a document under review stays in it (it can be replaced, and a
+        // refused one can still be removed).
+        if ($document && $document->status === DocumentStatus::Pending && static::underReview($provider)) {
+            Notification::make()->warning()->title(__('provider.documents.locked_in_review'))->send();
+
+            return;
+        }
         if ($document) {
             DocumentResource::remove($document);
             Notification::make()->success()->title(__('store.documents.deleted'))->send();
         }
+    }
+
+    /** Sent for approval and not decided yet. */
+    public static function underReview(?Provider $provider): bool
+    {
+        return $provider !== null && $provider->status === ProviderStatus::Pending && ! $provider->isDraft();
     }
 
     protected function getViewData(): array
@@ -106,6 +122,8 @@ class ManageDocuments extends Page
             // Documents attached earlier that no row asks for any more: still listed, so nothing disappears.
             'others' => $provider->documents()->with('sector')->whereNotIn('id', $shown)->latest('id')->get(),
             'canManage' => DocumentResource::canManage(),
+            'underReview' => static::underReview($provider),
+            'draft' => (bool) $provider?->isDraft(),
         ];
     }
 }
