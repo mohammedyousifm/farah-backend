@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\BookingStatus;
 use App\Exports\InvoicePdf;
 use App\Models\Booking;
 use App\Models\Order;
@@ -137,12 +138,17 @@ class InvoiceService
                 'quantity' => (int) $booking->slots,
                 'unit_price' => (float) $booking->unit_price,
                 'total' => (float) $booking->total,
+                // Given back after the invoice was issued: the line stays (the invoice is a record) and is marked.
+                'cancelled' => $booking->status === BookingStatus::Cancelled,
             ])->values()->all(),
             'discount' => (float) $order->discount,
             'net' => $net,
             'vat_rate' => $taxed && $net > 0 ? (int) round($vat / $net * 100) : 0,
             'vat_amount' => $vat,
             'refunded_amount' => (float) $order->refunded_amount,
+            // What the customer has in fact paid once refunds are taken off, and the VAT inside that amount.
+            'total_after_refund' => $after = round(max(0, $total - (float) $order->refunded_amount), 2),
+            'vat_after_refund' => $total > 0 ? round($vat * $after / $total, 2) : 0.0,
             'qr' => $taxed ? $this->qrPayload($order) : null,
             'pdf_url' => $this->pdfUrl($order),
         ];

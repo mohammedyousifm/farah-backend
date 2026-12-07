@@ -81,7 +81,7 @@
         <tbody>
             @foreach ($invoice['lines'] as $line)
                 <tr>
-                    <td>{{ $line['description'] }}</td>
+                    <td>{{ $line['description'] }}@if ($line['cancelled']) <span class="muted">({{ __('invoice.line_cancelled') }})</span>@endif</td>
                     <td><bdo dir="ltr">{{ $when($line['starts_at']) }} – {{ $line['ends_at'] ? \Illuminate\Support\Carbon::parse($line['ends_at'])->timezone(config('farah.timezone'))->format('H:i') : '' }}</bdo></td>
                     <td class="num">{{ $line['quantity'] }}</td>
                     <td class="num">{{ $money($line['unit_price']) }}</td>
@@ -111,6 +111,10 @@
                     <tr class="grand"><td>{{ $taxed ? __('invoice.total_with_vat') : __('invoice.total') }}</td><td class="num">{{ $money($invoice['total']) }}</td></tr>
                     @if ($invoice['refunded_amount'] > 0)
                         <tr><td>{{ __('invoice.refunded') }}</td><td class="num">− {{ $money($invoice['refunded_amount']) }}</td></tr>
+                        <tr class="grand"><td>{{ __('invoice.total_after_refund') }}</td><td class="num">{{ $money($invoice['total_after_refund']) }}</td></tr>
+                        @if ($taxed)
+                            <tr><td>{{ __('invoice.vat_after_refund') }}</td><td class="num">{{ $money($invoice['vat_after_refund']) }}</td></tr>
+                        @endif
                     @endif
                 </table>
             </td>

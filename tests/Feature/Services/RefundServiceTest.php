@@ -14,6 +14,7 @@ use App\Models\Venue;
 use App\Services\CheckInService;
 use App\Services\Integrations\Contracts\PaymentGateway;
 use App\Services\Integrations\Drivers\FakePaymentGateway;
+use App\Services\InvoiceService;
 use App\Services\LedgerService;
 use App\Services\OrderService;
 use App\Services\RefundService;
@@ -74,6 +75,13 @@ class RefundServiceTest extends ServiceTestCase
         $order->refresh();
         $this->assertSame(OrderStatus::PartiallyRefunded, $order->status);
         $this->assertEquals(100.0, $order->refunded_amount);
+
+        // The invoice keeps all three lines, marks the one given back and says what was in fact paid.
+        $invoice = app(InvoiceService::class)->details($order->fresh());
+        $this->assertSame([false, true, false], array_column($invoice['lines'], 'cancelled'));
+        $this->assertEquals(200.0, $invoice['total_after_refund']);
+        $this->assertEqualsWithDelta($invoice['vat_amount'] * 2 / 3, $invoice['vat_after_refund'], 0.01);
+        $this->assertStringContainsString('%PDF', substr(app(InvoiceService::class)->pdf($order->fresh()), 0, 8));
         $this->assertEquals(10.0, $refund->fresh()->commission_reversed);
         $this->assertSame(BookingStatus::Cancelled, $returned->fresh()->status);
         $this->assertSame(BookingStatus::Confirmed, $kept->fresh()->status);
