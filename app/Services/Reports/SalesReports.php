@@ -92,7 +92,7 @@ trait SalesReports
             ->join('activities', 'activities.id', '=', 'bookings.activity_id')
             ->join('sectors', 'sectors.id', '=', 'activities.sector_id')
             ->leftJoin('categories', 'categories.id', '=', 'activities.category_id')
-            ->whereIn('orders.status', Order::PAID_STATUSES)
+            ->whereIn('orders.status', Order::PAID_STATUSES)->where('orders.channel', 'online')
             ->whereIn('bookings.status', KpiService::PLAYABLE)
             ->whereBetween('orders.confirmed_at', [$from, $to])
             ->when($f['provider_id'] ?? null, fn (Builder $q, $id) => $q->where('orders.provider_id', $id))

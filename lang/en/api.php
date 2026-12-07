@@ -67,6 +67,9 @@ return [
     'orders' => [
         'not_your_venue' => 'This venue does not belong to your account.',
         'offline_created' => 'Booking recorded and confirmed.',
+        'offline_cancelled' => 'Booking cancelled; the time is free again.',
+        'offline_not_cancellable' => 'Only a confirmed walk-in booking can be cancelled this way.',
+        'offline_attended' => 'A booking whose customer has checked in cannot be cancelled.',
         'withdrawn' => 'The order was withdrawn and the time is free again.',
         'not_pending' => 'This order is not waiting for payment. A paid order is returned through a refund request.',
     ],

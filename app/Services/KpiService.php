@@ -73,7 +73,7 @@ class KpiService
         // One pass over the paid orders of the range. "refunded" is the money given back on the orders counted
         // here: the same figure as the sales report. A payment taken twice or for a slot already gone was never a
         // sale, so returning it is not a "refund rate".
-        $paid = Order::whereIn('status', Order::PAID_STATUSES)->whereBetween('confirmed_at', [$from, $to])
+        $paid = Order::whereIn('status', Order::PAID_STATUSES)->where('channel', 'online')->whereBetween('confirmed_at', [$from, $to])
             ->selectRaw('COUNT(*) AS orders, SUM(total) AS gmv, SUM(refunded_amount) AS refunded')
             ->toBase()
             ->first();
@@ -148,7 +148,7 @@ class KpiService
     /** Daily GMV and commission between two dates (days on the business clock). */
     public function salesSeries(CarbonInterface $from, CarbonInterface $to): array
     {
-        $rows = Order::whereIn('status', Order::PAID_STATUSES)
+        $rows = Order::whereIn('status', Order::PAID_STATUSES)->where('channel', 'online')
             ->whereBetween('confirmed_at', self::utc($from, $to))
             ->selectRaw(self::localDate('confirmed_at').' as d, SUM(total) as gmv, SUM(commission_amount) as commission, COUNT(*) as orders')
             ->groupBy('d')
@@ -180,7 +180,7 @@ class KpiService
             ->join('orders', 'orders.id', '=', 'bookings.order_id')
             ->join('activities', 'activities.id', '=', 'bookings.activity_id')
             ->join('sectors', 'sectors.id', '=', 'activities.sector_id')
-            ->whereIn('orders.status', Order::PAID_STATUSES)
+            ->whereIn('orders.status', Order::PAID_STATUSES)->where('orders.channel', 'online')
             ->whereIn('bookings.status', self::PLAYABLE)
             ->whereBetween('orders.confirmed_at', self::utc($from, $to))
             ->groupBy('sectors.id', $column)

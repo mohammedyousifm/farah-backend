@@ -8,6 +8,7 @@ use App\Filament\Provider\Support\ProviderAccess;
 use App\Filament\Support\Fmt;
 use App\Models\Booking;
 use App\Models\Order;
+use App\Models\Refund;
 use App\Services\AvailabilityService;
 use App\Services\LedgerService;
 use Carbon\CarbonImmutable;
@@ -54,7 +55,7 @@ class ProviderStatsWidget extends StatsOverviewWidget
         ];
 
         $monthStart = now()->startOfMonth();
-        $paid = fn () => $provider->orders()->whereIn('status', Order::STANDING_STATUSES);
+        $paid = fn () => $provider->orders()->whereIn('status', Order::STANDING_STATUSES)->where('channel', 'online');
         // This month's paid orders, counted and summed in one pass.
         $month = ProviderAccess::allows('orders.view') || ProviderAccess::allows('finance.view')
             ? $paid()->where('confirmed_at', '>=', $monthStart)->toBase()
@@ -79,7 +80,7 @@ class ProviderStatsWidget extends StatsOverviewWidget
             $stats[] = Stat::make(__('provider.dashboard.revenue_month'), Fmt::sar($month->total ?? 0))
                 ->description(__('provider.dashboard.net').': '.Fmt::sar(($month->net ?? 0)
                     // minus what refunds took back from this month's orders
-                    - \App\Models\Refund::where('status', 'processed')->whereIn('order_id', $paid()->where('confirmed_at', '>=', $monthStart)->select('id'))->sum('provider_debit')))
+                    - Refund::where('status', 'processed')->whereIn('order_id', $paid()->where('confirmed_at', '>=', $monthStart)->select('id'))->sum('provider_debit')))
                 ->icon('heroicon-o-banknotes')->color('success');
             $stats[] = Stat::make(__('provider.balances.available'), Fmt::sar($balances['available']))
                 ->description(__('provider.balances.available_hint'))->icon('heroicon-o-wallet')->color('success');

@@ -302,9 +302,10 @@ class ProviderApiTest extends ApiTestCase
         $this->assertNull($order->user_id);
         $this->assertSame(2, BookingSlot::where('resource_id', $table->id)->count());
 
-        // Offline sale: no sale entry, only the commission owed by the provider.
-        $this->assertSame(0, LedgerEntry::where('order_id', $order->id)->where('type', 'sale')->count());
-        $this->assertEquals(-20.0, (float) LedgerEntry::where('order_id', $order->id)->where('account', 'provider')->sum('amount'));
+        // The store's own sale: it only marks the time as taken. No commission, nothing in the books, no invoice.
+        $this->assertSame(0, LedgerEntry::where('order_id', $order->id)->count());
+        $this->assertEquals(0.0, $order->commission_amount);
+        $this->assertNull($order->invoice_number);
 
         // The same table cannot be sold twice, at the counter or in the app.
         $this->postJson('/api/v1/provider/orders/offline', $this->line($venue, 1, null, $table->id) + ['payment_method' => 'pos', 'customer' => ['name' => 'x']])
@@ -330,17 +331,26 @@ class ProviderApiTest extends ApiTestCase
         $this->getJson("/api/v1/provider/orders?q={$code}")->assertOk()->assertJsonCount(1, 'data');
         $this->getJson("/api/v1/provider/orders?venue_id={$branch->id}")->assertOk()->assertJsonCount(0, 'data');
         $this->getJson("/api/v1/provider/orders/{$order->id}")->assertOk()
-            ->assertJsonPath('data.provider_net', 180)
+            ->assertJsonPath('data.provider_net', 200)
             ->assertJsonPath('data.bookings.0.status.value', 'checked_in');
-        $this->getJson('/api/v1/provider/finance/balances')->assertOk()->assertJsonPath('data.pending', -20);
-        $this->getJson('/api/v1/provider/finance/ledger')->assertOk()->assertJsonCount(1, 'data');
+        $this->getJson('/api/v1/provider/finance/balances')->assertOk()->assertJsonPath('data.pending', 0);
+        $this->getJson('/api/v1/provider/finance/ledger')->assertOk()->assertJsonCount(0, 'data');
 
         $this->getJson('/api/v1/provider/dashboard')->assertOk()
             ->assertJsonPath('data.venues.total', 2)
             ->assertJsonPath('data.venues.by_status.published', 2)
             ->assertJsonPath('data.bookings.this_month', 1)
-            ->assertJsonPath('data.orders.this_month', 1)
-            ->assertJsonPath('data.sales.this_month', 200);
+            // A counter booking shows in the schedule, not in the store's sales through the platform.
+            ->assertJsonPath('data.orders.this_month', 0)
+            ->assertJsonPath('data.sales.this_month', 0);
+
+        // The store can take it back: the time is free again. A second try is refused.
+        $other = $this->postJson('/api/v1/provider/orders/offline', $this->line($venue, 1, $this->slot(3, '18:00')) + ['payment_method' => 'cash', 'customer' => ['name' => 'خطأ']])
+            ->assertCreated()->json('data.id');
+        $held = BookingSlot::count();
+        $this->postJson("/api/v1/provider/orders/{$other}/cancel-offline")->assertOk()->assertJsonPath('data.status.value', 'cancelled');
+        $this->assertSame($held - 1, BookingSlot::count());
+        $this->postJson("/api/v1/provider/orders/{$other}/cancel-offline")->assertStatus(422)->assertJsonPath('code', 'not_cancellable');
     }
 
     public function test_check_in_refuses_unpaid_cancelled_and_finished_bookings(): void

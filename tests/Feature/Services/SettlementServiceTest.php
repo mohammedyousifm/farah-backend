@@ -66,19 +66,19 @@ class SettlementServiceTest extends ServiceTestCase
         $this->assertEquals(270.0, $this->settlements()->generate($provider, now(), null, false)->net_amount);
     }
 
-    public function test_counter_booking_commission_is_deducted_from_the_next_settlement(): void
+    public function test_a_counter_booking_changes_nothing_in_the_next_settlement(): void
     {
         $provider = $this->provider();
         $venue = $this->venue($provider);
         $this->paidOrder($venue, 2); // +180 net
-        app(OrderService::class)->createOffline($provider, [$this->line($venue, 1, $this->slot(2))], ['name' => 'Walk-in'], 'cash', $provider->owner); // owes 10
+        app(OrderService::class)->createOffline($provider, [$this->line($venue, 1, $this->slot(2))], ['name' => 'Walk-in'], 'cash', $provider->owner); // the store's own sale
 
         $this->travel(14)->days();
         $settlement = $this->settlements()->generate($provider, now(), null, false);
 
         $this->assertEquals(200.0, $settlement->gross_amount); // cash sales never pass through the platform
-        $this->assertEquals(30.0, $settlement->commission_amount);
-        $this->assertEquals(170.0, $settlement->net_amount);
+        $this->assertEquals(20.0, $settlement->commission_amount);
+        $this->assertEquals(180.0, $settlement->net_amount);
     }
 
     public function test_minimum_amount_and_no_double_settling(): void

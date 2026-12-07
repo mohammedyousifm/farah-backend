@@ -69,6 +69,17 @@ class OrderController extends ProviderController
         ], 201);
     }
 
+    /** Take back a counter booking this store recorded: its time is free again. Never for a booking paid in the app. */
+    public function cancelOffline(Request $request, int $order, OrderService $orders): JsonResponse
+    {
+        $model = $this->provider($request)->orders()->findOrFail($order);
+
+        return response()->json([
+            'message' => __('api.orders.offline_cancelled'),
+            'data' => new OrderResource($orders->cancelOffline($model)->load(self::RELATIONS)),
+        ]);
+    }
+
     /** Scan / type a booking code on arrival. Optional venue_id guards against a code of another branch. */
     public function checkIn(CheckInRequest $request, CheckInService $checkIn): JsonResponse
     {

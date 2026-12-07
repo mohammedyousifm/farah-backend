@@ -71,7 +71,7 @@ class ReportService
 
         return DB::table('orders')
             ->leftJoinSub($bookings, 'ob', 'ob.order_id', '=', 'orders.id')
-            ->whereIn('orders.status', Order::PAID_STATUSES)
+            ->whereIn('orders.status', Order::PAID_STATUSES)->where('orders.channel', 'online')
             ->whereBetween('orders.confirmed_at', [$from, $to])
             ->when($f['provider_id'] ?? null, fn (Builder $q, $id) => $q->where('orders.provider_id', $id))
             ->when($f['venue_id'] ?? null, fn (Builder $q, $id) => $q->where('orders.venue_id', $id))

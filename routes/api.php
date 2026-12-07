@@ -166,6 +166,7 @@ Route::prefix('v1')->name('api.v1.')->middleware('throttle:api')->group(function
             Route::get('orders', [Provider\OrderController::class, 'index'])->middleware('provider:orders.view')->name('orders.index');
             Route::get('orders/{order}', [Provider\OrderController::class, 'show'])->whereNumber('order')->middleware('provider:orders.view')->name('orders.show');
             Route::post('orders/offline', [Provider\OrderController::class, 'offline'])->middleware('provider:orders.offline')->name('orders.offline');
+            Route::post('orders/{order}/cancel-offline', [Provider\OrderController::class, 'cancelOffline'])->whereNumber('order')->middleware(['provider:orders.offline', 'throttle:actions'])->name('orders.cancel-offline');
             Route::post('bookings/check-in', [Provider\OrderController::class, 'checkIn'])->middleware('provider:bookings.checkin')->name('bookings.check-in');
 
             // Team

@@ -125,7 +125,12 @@ class OrderService
                 $this->reserveAgain($locked);
             }
 
-            $commission = $this->commissions->calculate($locked, now());
+            // A counter booking is the store's own sale: it only marks the time as taken here. No commission,
+            // nothing in the books and no platform invoice.
+            $counter = $locked->channel === 'offline';
+            $commission = $counter
+                ? ['rule' => null, 'rate' => 0.0, 'fixed' => 0.0, 'amount' => 0.0]
+                : $this->commissions->calculate($locked, now());
 
             $locked->update([
                 'status' => OrderStatus::Confirmed,
@@ -143,8 +148,10 @@ class OrderService
 
             $locked->bookings()->update(['status' => BookingStatus::Confirmed, 'cancelled_at' => null]);
 
-            $this->ledger->recordOrder($locked);
-            app(InvoiceService::class)->issue($locked);
+            if (! $counter) {
+                $this->ledger->recordOrder($locked);
+                app(InvoiceService::class)->issue($locked);
+            }
 
             return $locked;
         });
@@ -153,7 +160,9 @@ class OrderService
             return $order->fresh(['bookings']);
         }
 
-        $this->syncAccounting($confirmed);
+        if ($confirmed->channel !== 'offline') {
+            $this->syncAccounting($confirmed);
+        }
 
         $params = ['number' => $confirmed->number, 'venue' => $confirmed->venue->name_ar];
         if ($confirmed->user) {
@@ -168,6 +177,30 @@ class OrderService
         }
 
         return $confirmed->fresh(['bookings']);
+    }
+
+    /**
+     * The store takes back a counter booking it recorded (the customer left, or it was typed by mistake): the
+     * time goes back on sale at once. Only for counter bookings nobody has checked in to; a booking paid in the
+     * app is never cancelled this way (that is a refund).
+     */
+    public function cancelOffline(Order $order): Order
+    {
+        DB::transaction(function () use ($order) {
+            $locked = Order::whereKey($order->id)->lockForUpdate()->firstOrFail();
+
+            if ($locked->channel !== 'offline' || $locked->status !== OrderStatus::Confirmed) {
+                throw new BusinessException(__('api.orders.offline_not_cancellable'), 'not_cancellable');
+            }
+            if ($locked->bookings->contains(fn (Booking $b) => in_array($b->status, [BookingStatus::CheckedIn, BookingStatus::Completed], true))) {
+                throw new BusinessException(__('api.orders.offline_attended'), 'not_cancellable');
+            }
+
+            $this->releaseBookings($locked->bookings);
+            $locked->update(['status' => OrderStatus::Cancelled, 'cancelled_at' => now(), 'cancel_reason' => 'provider_cancelled']);
+        });
+
+        return $order->fresh(['bookings']);
     }
 
     /**

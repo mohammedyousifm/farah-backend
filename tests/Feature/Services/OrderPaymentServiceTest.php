@@ -371,10 +371,9 @@ class OrderPaymentServiceTest extends ServiceTestCase
         $this->assertSame('offline', $order->channel);
         $this->assertSame(BookingStatus::Confirmed, $order->bookings->first()->status);
         $this->assertSame(2, BookingSlot::count());
-        $this->assertEquals(20.0, $order->commission_amount);
-        // Paid to the provider directly: only the commission it owes is recorded.
-        $this->assertSame(0, LedgerEntry::where('order_id', $order->id)->where('type', 'sale')->count());
-        $this->assertEquals(-20.0, $this->ledgerSum($order, 'provider'));
+        // Paid to the provider directly: no commission and nothing in the books.
+        $this->assertEquals(0.0, $order->commission_amount);
+        $this->assertSame(0, LedgerEntry::where('order_id', $order->id)->count());
 
         // An hour that is completely over stays closed, and another provider cannot book here.
         $this->assertBusiness('slot_in_past', fn () => $service->createOffline($provider, [$this->line($venue, 1, $this->slot(0, '19:00'))], [], 'cash', $provider->owner));

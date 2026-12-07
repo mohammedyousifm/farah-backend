@@ -43,7 +43,7 @@ trait PeopleReports
     public function providers(CarbonInterface $from, CarbonInterface $to, array $f): array
     {
         $sales = DB::table('orders')
-            ->whereIn('status', Order::PAID_STATUSES)
+            ->whereIn('status', Order::PAID_STATUSES)->where('channel', 'online')
             ->whereBetween('confirmed_at', [$from, $to])
             ->selectRaw('provider_id, COUNT(*) as orders, SUM(total) as gross, SUM(commission_amount) as commission')
             ->groupBy('provider_id');

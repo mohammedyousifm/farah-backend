@@ -25,7 +25,7 @@ class DashboardController extends ProviderController
         $canFinance = $member->allows('finance.view');
         $canOrders = $member->allows('orders.view');
 
-        $paid = fn () => $provider->orders()->whereIn('status', Order::STANDING_STATUSES);
+        $paid = fn () => $provider->orders()->whereIn('status', Order::STANDING_STATUSES)->where('channel', 'online');
         $venuesByStatus = $provider->venues()->selectRaw('status, COUNT(*) as total')->groupBy('status')->pluck('total', 'status');
 
         // "Today" and "this month" are calendar periods in the business timezone (the columns hold UTC).
