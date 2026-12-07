@@ -24,6 +24,7 @@ use Filament\Schemas\Components\Tabs;
 use Filament\Schemas\Components\Tabs\Tab;
 use Filament\Schemas\Components\Text;
 use Filament\Schemas\Components\Utilities\Set;
+use Filament\Schemas\Components\View;
 use Filament\Schemas\Schema;
 use Illuminate\Support\Facades\Storage;
 
@@ -124,6 +125,8 @@ class VenueForm
                         ->afterStateUpdated(fn (?string $state, Set $set) => VenueForm::fillFromMapsLink($state, $set)),
                     TextInput::make('address')->label(__('provider.fields.address'))->maxLength(255)->columnSpanFull()
                         ->default(fn () => $fromLink()['address'] ?? null),
+                    // The point can also be chosen on a map: a press or a drag of the pin fills the two fields below.
+                    View::make('filament.provider.map-picker')->columnSpanFull(),
                     // Needed before the store can be sent for review (VenueService::submit): said under the field,
                     // not only in a toast that disappears.
                     TextInput::make('lat')->label(__('provider.fields.lat'))->numeric()->minValue(-90)->maxValue(90)

@@ -14,6 +14,7 @@ use App\Models\User;
 use App\Models\WebhookEvent;
 use App\Notifications\SystemNotification;
 use App\Services\Integrations\Contracts\ChecksPaymentOutcome;
+use App\Services\Integrations\Contracts\ClosesCheckout;
 use App\Services\Integrations\Contracts\PaymentGateway;
 use App\Services\Integrations\IntegrationLogger;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -134,9 +135,52 @@ class PaymentService
     public function void(iterable $payments, string $reason): int
     {
         $ids = collect($payments)->pluck('id');
+        if ($ids->isEmpty()) {
+            return 0;
+        }
 
-        return $ids->isEmpty() ? 0 : Payment::whereIn('id', $ids)->where('status', PaymentStatus::Initiated)
+        $open = Payment::whereIn('id', $ids)->where('status', PaymentStatus::Initiated)->get();
+        $count = Payment::whereIn('id', $open->pluck('id'))->where('status', PaymentStatus::Initiated)
             ->update(['status' => PaymentStatus::Failed, 'failure_reason' => $reason]);
+        $this->closeAtGateway($open);
+
+        return $count;
+    }
+
+    /**
+     * Close the gateway's own page of checkouts that were just closed here, so a card cannot be charged for
+     * something already paid or given up. Done after the surrounding transaction commits and never fatal: a
+     * page the gateway could not close is still covered by markPaid(), which returns the money at once.
+     *
+     * @param  iterable<Payment>  $payments
+     */
+    public function closeAtGateway(iterable $payments): void
+    {
+        $gateway = $this->gateway;
+        if (! $gateway instanceof ClosesCheckout) {
+            return;
+        }
+
+        $mine = collect($payments)
+            ->filter(fn (Payment $p) => $p->gateway === config('farah.integrations.payment.driver') && filled($p->gateway_payment_id))
+            ->values();
+        if ($mine->isEmpty()) {
+            return;
+        }
+
+        DB::afterCommit(function () use ($mine, $gateway) {
+            foreach ($mine as $payment) {
+                try {
+                    IntegrationLogger::call('payment', 'close_checkout', ['reference' => $payment->reference], function () use ($gateway, $payment) {
+                        $gateway->closeCheckout($payment);
+
+                        return ['closed' => true];
+                    });
+                } catch (\Throwable $e) {
+                    report($e);
+                }
+            }
+        });
     }
 
     /** Scheduler: checkouts opened and left (order paid another way, expired, or a plan page closed). */

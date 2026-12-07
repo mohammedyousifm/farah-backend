@@ -5,6 +5,7 @@ namespace Tests\Feature\Api;
 use App\Enums\UserType;
 use App\Models\Order;
 use App\Models\Review;
+use App\Services\VenueService;
 use App\Support\ArabicSearch;
 use Laravel\Sanctum\Sanctum;
 
@@ -67,5 +68,20 @@ class QaRoundDecemberTest extends ApiTestCase
         }
         $this->getJson('/api/v1/venues?q='.urlencode('كارتنج'))->assertOk()->assertJsonCount(0, 'data');
         $this->assertNull(ArabicSearch::loose('billiards'));
+    }
+
+    public function test_a_closed_day_keeps_its_hours_for_when_it_reopens(): void
+    {
+        $venue = $this->venue($this->provider());
+        $service = app(VenueService::class);
+        $service->syncHours($venue, [['weekday' => 2, 'opens_at' => '16:00', 'closes_at' => '02:00', 'is_closed' => false]]);
+
+        $service->syncHours($venue, [['weekday' => 2, 'is_closed' => true]]);
+        $day = $venue->hours()->where('weekday', 2)->firstOrFail();
+        $this->assertFalse($day->isOpen());
+        $this->assertSame('16:00', $day->opens());
+
+        $service->syncHours($venue, [['weekday' => 2, 'opens_at' => $day->opens(), 'closes_at' => $day->closes(), 'is_closed' => false]]);
+        $this->assertTrue($venue->hours()->where('weekday', 2)->firstOrFail()->isOpen());
     }
 }

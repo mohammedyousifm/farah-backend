@@ -193,9 +193,16 @@ class OrderService
 
             // Its checkout page is closed too, so the payments list shows no attempt left "started" for ever.
             // (A capture the gateway reports later is still handled by PaymentService::markPaid.)
-            Payment::where('status', PaymentStatus::Initiated)
+            $open = Payment::where('status', PaymentStatus::Initiated)
                 ->where(fn ($q) => $q->where('id', $locked->payment_id ?? 0)->orWhereJsonContains('payload->order_ids', (int) $locked->id))
+                ->get();
+            Payment::whereIn('id', $open->pluck('id'))->where('status', PaymentStatus::Initiated)
                 ->update(['status' => PaymentStatus::Failed, 'failure_reason' => $byCustomer ? 'order_withdrawn' : 'order_expired']);
+            // Withdrawn before the window ended: the gateway's page is still open, so it is closed there too.
+            // (After a timeout the page has already expired on its own.)
+            if ($byCustomer) {
+                app(PaymentService::class)->closeAtGateway($open);
+            }
 
             return true;
         });

@@ -12,10 +12,12 @@ use Filament\Actions\Action;
 use Filament\Forms\Components\TimePicker;
 use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
+use Filament\Schemas\Components\Actions;
 use Filament\Schemas\Components\Fieldset;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Text;
 use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\Utilities\Set;
 use Illuminate\Support\HtmlString;
 
 /** Weekly working hours of a store: the editor, its state, the action that saves them and how they are shown. */
@@ -27,7 +29,21 @@ class VenueHours
      */
     public static function components(): array
     {
-        $rows = [Text::make(__('provider.venues.hours_hint'))];
+        $rows = [
+            Text::make(__('provider.venues.hours_hint')),
+            // Most stores keep the same hours all week: type them once on the first day, then copy.
+            Actions::make([
+                Action::make('copyHours')->label(__('provider.venues.copy_hours'))->icon('heroicon-o-document-duplicate')->color('gray')->link()
+                    ->action(function (Get $get, Set $set) {
+                        $first = (array) $get('hours.0');
+                        foreach (range(1, 6) as $day) {
+                            $set("hours.{$day}.is_closed", (bool) ($first['is_closed'] ?? false));
+                            $set("hours.{$day}.opens_at", $first['opens_at'] ?? null);
+                            $set("hours.{$day}.closes_at", $first['closes_at'] ?? null);
+                        }
+                    }),
+            ]),
+        ];
 
         foreach (range(0, 6) as $day) {
             $rows[] = Fieldset::make(__("provider.days.{$day}"))->statePath("hours.{$day}")->columns(3)->schema([
@@ -57,8 +73,9 @@ class VenueHours
             $row = $stored->get($day);
 
             return [$day => [
-                'opens_at' => $row?->opens(),
-                'closes_at' => $row?->closes(),
+                // A day that never had hours opens with the usual ones, ready for the moment it is reopened.
+                'opens_at' => $row?->opens() ?? '10:00',
+                'closes_at' => $row?->closes() ?? '00:00',
                 'is_closed' => ! $row || ! $row->isOpen(),
             ]];
         })->all();

@@ -9,6 +9,7 @@ use App\Models\Payment;
 use App\Models\WebhookEvent;
 use App\Services\Integrations\Contracts\PaymentGateway;
 use App\Services\Integrations\Drivers\MoyasarPaymentGateway;
+use App\Services\OrderService;
 use App\Services\PaymentService;
 use App\Services\RefundService;
 use Illuminate\Http\Client\Request;
@@ -210,5 +211,32 @@ class MoyasarGatewayTest extends ServiceTestCase
         Http::assertSent(fn (Request $request) => $request['amount'] === 2550);
 
         $this->assertSame('failed', app(PaymentGateway::class)->refund($payment, 500)['status']);
+    }
+
+    public function test_a_checkout_closed_here_is_cancelled_at_moyasar_too(): void
+    {
+        $this->fakeInvoice();
+        [$order, $payment] = $this->checkout($this->customer(), $this->venue($this->provider()), 1);
+        Http::fake(['api.moyasar.com/v1/invoices/inv-uuid-1/cancel' => Http::response(['id' => 'inv-uuid-1', 'status' => 'canceled'])]);
+
+        // Paid another way (wallet, a newer checkout): the old page must stop taking money.
+        $this->assertSame(1, app(PaymentService::class)->void([$payment], PaymentService::VOID_ALREADY_PAID));
+
+        $this->assertSame(PaymentStatus::Failed, $payment->fresh()->status);
+        Http::assertSent(fn (Request $request) => $request->method() === 'PUT'
+            && $request->url() === 'https://api.moyasar.com/v1/invoices/inv-uuid-1/cancel');
+    }
+
+    public function test_withdrawing_an_order_cancels_its_invoice_and_survives_moyasar_being_down(): void
+    {
+        $this->fakeInvoice();
+        [$order, $payment] = $this->checkout($this->customer(), $this->venue($this->provider()), 1);
+        Http::fake(['api.moyasar.com/v1/invoices/inv-uuid-1/cancel' => Http::response(['message' => 'down'], 503)]);
+
+        $this->assertTrue(app(OrderService::class)->expire($order, true));
+
+        $this->assertSame(OrderStatus::Cancelled, $order->fresh()->status);
+        $this->assertSame(PaymentStatus::Failed, $payment->fresh()->status);
+        Http::assertSent(fn (Request $request) => $request->method() === 'PUT' && str_ends_with($request->url(), '/invoices/inv-uuid-1/cancel'));
     }
 }

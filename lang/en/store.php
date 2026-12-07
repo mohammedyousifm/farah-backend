@@ -23,7 +23,7 @@ return [
     'venue' => [
         'phone' => 'Store phone',
         'phone_hint' => 'The number customers call: a mobile (05XXXXXXXX), a landline (011XXXXXXX) or a unified number (9200XXXXX).',
-        'point_hint' => 'The map point is required before the store is sent for review. Paste a Google Maps link above to fill it, or type it.',
+        'point_hint' => 'The map point is required before the store is sent for review. Paste a Google Maps link or pick the place on the map above to fill it.',
         'no_location' => 'Set the store location first: open "Edit", then "Location", and paste a valid Google Maps link or type the coordinates.',
         'edit_published_hint' => 'Your store is live and stays visible and bookable while and after you edit it. A change of name, city, address or map point is saved at once and reported to the Farah team.',
         'edit_rejected_hint' => 'After saving, the store is sent to the Farah team for review again.',

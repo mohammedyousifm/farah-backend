@@ -108,11 +108,12 @@ class VenueService
             }
             $closed = (bool) ($row['is_closed'] ?? false) || empty($row['opens_at']) || empty($row['closes_at']);
 
-            $venue->hours()->updateOrCreate(['weekday' => $weekday], [
-                'opens_at' => $closed ? null : $row['opens_at'],
-                'closes_at' => $closed ? null : $row['closes_at'],
-                'is_closed' => $closed,
-            ]);
+            // A closed day keeps the hours it had (or the ones sent with it), so reopening it brings them back.
+            $times = ! empty($row['opens_at']) && ! empty($row['closes_at'])
+                ? ['opens_at' => $row['opens_at'], 'closes_at' => $row['closes_at']]
+                : [];
+
+            $venue->hours()->updateOrCreate(['weekday' => $weekday], ['is_closed' => $closed] + $times);
         }
 
         $venue->unsetRelation('hours');

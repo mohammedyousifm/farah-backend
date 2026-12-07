@@ -5,6 +5,7 @@ namespace App\Services\Integrations\Drivers;
 use App\Models\Payment;
 use App\Models\Setting;
 use App\Services\Integrations\Contracts\ChecksPaymentOutcome;
+use App\Services\Integrations\Contracts\ClosesCheckout;
 use App\Services\Integrations\Contracts\PaymentGateway;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Support\Facades\Http;
@@ -21,7 +22,7 @@ use Illuminate\Support\Facades\Http;
  * - A declined card is not the end of a checkout: the payer can try again on the same page, so only "paid"
  *   changes anything here. Unpaid checkouts are closed by the scheduler (PaymentService::closeAbandoned).
  */
-class MoyasarPaymentGateway implements ChecksPaymentOutcome, PaymentGateway
+class MoyasarPaymentGateway implements ChecksPaymentOutcome, ClosesCheckout, PaymentGateway
 {
     public const NAME = 'moyasar';
 
@@ -134,6 +135,16 @@ class MoyasarPaymentGateway implements ChecksPaymentOutcome, PaymentGateway
         $paid = collect($invoice['payments'] ?? [])->first(fn ($attempt) => is_array($attempt) && ($attempt['status'] ?? null) === 'paid');
 
         return $paid ? ['event_id' => null, 'type' => 'payment_paid'] + $this->normalise($paid + ['invoice_id' => $invoice['id'] ?? null]) : null;
+    }
+
+    /** Cancels the invoice, so its page takes no more money. Only an unpaid checkout still holds an invoice id. */
+    public function closeCheckout(Payment $payment): void
+    {
+        if (blank($payment->gateway_payment_id)) {
+            return;
+        }
+
+        $this->http()->timeout(10)->put('invoices/'.rawurlencode((string) $payment->gateway_payment_id).'/cancel')->throw();
     }
 
     /** Not guessable from the reference alone, and unchanged by whatever Moyasar adds to the return link. */
