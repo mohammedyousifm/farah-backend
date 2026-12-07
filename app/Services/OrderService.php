@@ -174,30 +174,35 @@ class OrderService
      * The payment window of an unpaid order ended: release it and free its slots (row-locked against a
      * concurrent payment). Nobody cancels an order by hand. False when it was paid or released meanwhile.
      */
-    public function expire(Order $order): bool
+    public function expire(Order $order, bool $byCustomer = false): bool
     {
-        $expired = DB::transaction(function () use ($order) {
+        $expired = DB::transaction(function () use ($order, $byCustomer) {
             $locked = Order::whereKey($order->id)->lockForUpdate()->firstOrFail();
 
             if ($locked->status !== OrderStatus::PendingPayment) {
                 return false;
             }
 
-            $this->releaseBookings($locked->bookings, BookingStatus::Expired);
-            $locked->update(['status' => OrderStatus::Expired, 'cancelled_at' => now(), 'cancel_reason' => 'payment_timeout']);
+            // The customer stepping back before paying frees the slot at once, exactly as the timeout would.
+            $this->releaseBookings($locked->bookings, $byCustomer ? BookingStatus::Cancelled : BookingStatus::Expired);
+            $locked->update([
+                'status' => $byCustomer ? OrderStatus::Cancelled : OrderStatus::Expired,
+                'cancelled_at' => now(),
+                'cancel_reason' => $byCustomer ? 'customer_withdrew' : 'payment_timeout',
+            ]);
 
             // Its checkout page is closed too, so the payments list shows no attempt left "started" for ever.
             // (A capture the gateway reports later is still handled by PaymentService::markPaid.)
             Payment::where('status', PaymentStatus::Initiated)
                 ->where(fn ($q) => $q->where('id', $locked->payment_id ?? 0)->orWhereJsonContains('payload->order_ids', (int) $locked->id))
-                ->update(['status' => PaymentStatus::Failed, 'failure_reason' => 'order_expired']);
+                ->update(['status' => PaymentStatus::Failed, 'failure_reason' => $byCustomer ? 'order_withdrawn' : 'order_expired']);
 
             return true;
         });
 
         $order->refresh();
 
-        if ($expired && $order->user) {
+        if ($expired && ! $byCustomer && $order->user) {
             SystemNotification::send($order->user, 'order_expired', ['number' => $order->number], ['order_id' => $order->id]);
         }
 

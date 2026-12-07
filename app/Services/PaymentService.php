@@ -196,6 +196,22 @@ class PaymentService
      * The signature is verified before the event id is claimed, so a forged
      * request can never "use up" the id of a genuine event.
      */
+    /** The bank refused a card on a checkout that can still be paid: keep the reason, tell the customer. */
+    private function noteDeclined(string $reference, ?string $reason): void
+    {
+        $payment = Payment::where('reference', $reference)->where('status', PaymentStatus::Initiated)->first();
+        if (! $payment) {
+            return;
+        }
+
+        $payment->update(['failure_reason' => Str::limit('declined: '.($reason ?: 'card refused'), 180, '')]);
+
+        $order = $payment->orders()->first();
+        if ($payment->user && $order) {
+            SystemNotification::send($payment->user, 'payment_declined', ['number' => $order->number], ['order_id' => $order->id]);
+        }
+    }
+
     public function handleWebhook(string $rawBody, ?string $signature): bool
     {
         $payload = json_decode($rawBody, true);
@@ -251,6 +267,14 @@ class PaymentService
         // An event this platform does not act on (a declined attempt on a page that can be tried again, the
         // gateway's own notices): acknowledged and kept, nothing changes.
         if ($data['status'] === 'ignored') {
+            $event->update(['processed_at' => now()]);
+
+            return true;
+        }
+
+        // A declined attempt on a page that is still open: noted on the checkout, the customer is told.
+        if ($data['status'] === 'declined') {
+            $this->noteDeclined((string) $data['payment_reference'], $data['failure_reason'] ?? null);
             $event->update(['processed_at' => now()]);
 
             return true;

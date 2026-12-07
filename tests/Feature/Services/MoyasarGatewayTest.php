@@ -137,8 +137,10 @@ class MoyasarGatewayTest extends ServiceTestCase
         $this->fakeInvoice();
         [$order, $payment] = $this->checkout($this->customer(), $this->venue($this->provider()), 1);
 
-        $this->assertTrue($this->webhook('payment_failed', $this->moyasarPayment($payment, ['status' => 'failed'])));
+        $this->assertTrue($this->webhook('payment_failed', $this->moyasarPayment($payment, ['status' => 'failed', 'source' => ['type' => 'creditcard', 'company' => 'mada', 'message' => 'INSUFFICIENT FUNDS']])));
         $this->assertSame(PaymentStatus::Initiated, $payment->fresh()->status);
+        // The refusal is kept on the checkout and the customer is told why the order still waits.
+        $this->assertSame('declined: INSUFFICIENT FUNDS', $payment->fresh()->failure_reason);
 
         // The verification notice Moyasar sends to a new webhook address is acknowledged and kept (with its code).
         $this->assertTrue($this->webhook('webhook_verification', ['webhook_id' => 'wh-1', 'verification_code' => '482913'], 'evt-verify'));

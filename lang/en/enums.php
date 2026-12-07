@@ -79,7 +79,7 @@ return [
         'adjustment' => 'Adjustment',
     ],
     'plan_feature' => [
-        'search_boost' => 'Top of the general search',
+        'search_boost' => 'Priority at the top of search results',
         'home_featured' => 'Featured on the home pages',
         'home_slider' => 'In the moving home banners',
         'recommended' => 'In the recommendations',

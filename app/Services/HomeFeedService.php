@@ -124,7 +124,8 @@ class HomeFeedService
             'manual' => $query->whereIn('id', $section->items->where('link_type', 'venue')->pluck('link_value')),
             'featured' => $query->where(fn ($q) => $q->where('is_featured', true)->orWhereIn('venues.provider_id', $planned))
                 ->orderByDesc('rating_avg'),
-            'top_rated' => $query->orderByDesc('rating_avg')->orderByDesc('rating_count'),
+            // Only stores customers have rated: an unrated store is not "top rated".
+            'top_rated' => $query->where('rating_count', '>', 0)->orderByDesc('rating_avg')->orderByDesc('rating_count'),
             'popular' => $query->withCount('orders')->orderByDesc('orders_count'),
             'category' => $offering('category_id', $params['category_id'] ?? null),
             'sector' => $offering('sector_id', $params['sector_id'] ?? null),
@@ -185,6 +186,12 @@ class HomeFeedService
 
     private function manual(HomeSection $section): Collection
     {
-        return $section->items->map(fn (HomeSectionItem $item) => $item);
+        // An item that opens a store is shown only while customers can open that store.
+        $linked = $section->items->where('link_type', 'venue')->pluck('link_value')->filter()->map(fn ($id) => (int) $id);
+        $open = $linked->isEmpty() ? collect() : Venue::visible()->whereIn('id', $linked)->pluck('id');
+
+        return $section->items
+            ->filter(fn (HomeSectionItem $item) => $item->link_type !== 'venue' || $open->contains((int) $item->link_value))
+            ->values();
     }
 }

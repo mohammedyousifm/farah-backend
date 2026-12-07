@@ -7,6 +7,7 @@ use App\Filament\Pages\Auth\EditProfile;
 use App\Filament\Pages\Auth\Login;
 use App\Filament\Pages\Auth\RequestPasswordReset;
 use App\Filament\Pages\Auth\ResetPassword;
+use App\Filament\Provider\Pages\Auth\EmailVerificationPrompt;
 use App\Filament\Provider\Pages\Auth\RegisterProvider;
 use App\Filament\Provider\Pages\Dashboard;
 use App\Filament\Provider\Pages\EditProviderProfile;
@@ -55,7 +56,7 @@ class ProviderPanelProvider extends PanelProvider
             // Same answer for every address, registered or not (AUTH-ADMIN-005); new passwords not echoed back.
             ->passwordReset(RequestPasswordReset::class, ResetPassword::class)
             // A new provider confirms the e-mail address before the dashboard opens (link sent through the queue).
-            ->emailVerification(\App\Filament\Provider\Pages\Auth\EmailVerificationPrompt::class) // + correct a mistyped address, sign out (PRV1-23)
+            ->emailVerification(EmailVerificationPrompt::class) // + correct a mistyped address, sign out (PRV1-23)
             // "My account" in the user menu: the signed-in person's own name, email and password.
             ->profile(EditProfile::class, isSimple: false)
             // Two-step login: each person switches on a code by SMS, by e-mail, or both, from "My account".
@@ -111,7 +112,7 @@ class ProviderPanelProvider extends PanelProvider
                     ->sort(2)
                     ->url(fn () => VenueResource::activitiesUrl() ?? '#')
                     ->isActiveWhen(fn () => request()->routeIs('filament.provider.resources.venues.view') && request()->query('relation') === '0')
-                    ->visible(fn () => VenueResource::activitiesUrl() !== null && ProviderAccess::canView('venues')),
+                    ->visible(fn () => VenueResource::activitiesUrl() !== null && ProviderAccess::canView('venues', 'venues.manage')),
                 NavigationItem::make('profile')
                     ->label(fn () => __('provider.profile.title'))
                     ->icon('heroicon-o-identification')

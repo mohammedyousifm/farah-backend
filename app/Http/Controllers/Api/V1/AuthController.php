@@ -37,6 +37,7 @@ class AuthController extends Controller
     {
         $identifier = OtpService::normalize($request->identifier);
         $this->refuseUnverifiedEmail($identifier);
+        $this->refuseStaff($identifier);
 
         // Codes really sent to this number / e-mail lately. Refused requests ("wait a minute", bad input) and
         // attempts to verify are not counted, so a customer who mistypes is never locked out of asking again.
@@ -65,10 +66,21 @@ class AuthController extends Controller
         ]);
     }
 
+    /** The Farah team signs in to the admin panel (password + second step), never to the customer app. */
+    private function refuseStaff(string $identifier): void
+    {
+        $column = str_contains($identifier, '@') ? 'email' : 'phone';
+
+        if (User::where($column, $identifier)->where('type', UserType::Admin)->exists()) {
+            throw new BusinessException(__('api.auth.staff_not_allowed'), 'staff_not_allowed', 403);
+        }
+    }
+
     public function verifyOtp(VerifyOtpRequest $request): JsonResponse
     {
         $identifier = OtpService::normalize($request->identifier);
         $this->refuseUnverifiedEmail($identifier);
+        $this->refuseStaff($identifier);
         $this->otp->verify($identifier, $request->code);
 
         $isEmail = str_contains($identifier, '@');

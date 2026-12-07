@@ -2,7 +2,11 @@
 
 namespace App\Notifications;
 
+use App\Enums\UserType;
+use App\Filament\Provider\Resources\Orders\OrderResource;
+use App\Models\Order;
 use App\Services\Integrations\Contracts\PushSender;
+use Filament\Actions\Action;
 use Illuminate\Bus\Queueable;
 use Illuminate\Notifications\Notification;
 
@@ -41,7 +45,7 @@ class SystemNotification extends Notification
             'title' => __("notifications.{$this->key}.title", $this->params, $locale = $notifiable->locale ?? 'ar'),
             'body' => __("notifications.{$this->key}.body", $this->params, $locale),
             'duration' => 'persistent',
-            'actions' => [],
+            'actions' => $this->panelActions($notifiable),
             'icon' => 'heroicon-o-bell',
             'iconColor' => 'primary',
             'status' => null,
@@ -52,6 +56,35 @@ class SystemNotification extends Notification
     }
 
     /** Store in-app and push to devices. */
+    /**
+     * In the provider panel's bell a notification about an order opens that order. (The customer app reads
+     * `data` and opens its own screens; the admin bell has its own links.)
+     */
+    private function panelActions(object $notifiable): array
+    {
+        $orderId = $this->data['order_id'] ?? null;
+        if (! $orderId || ($notifiable->type ?? null) !== UserType::Provider) {
+            return [];
+        }
+
+        try {
+            $order = Order::with('provider')->find($orderId);
+            if (! $order?->provider) {
+                return [];
+            }
+
+            return [Action::make('open')
+                ->label(__('provider.nav.open_order', [], $notifiable->locale ?? 'ar'))
+                ->url(OrderResource::getUrl('view', ['record' => $order->id], panel: 'provider', tenant: $order->provider))
+                ->markAsRead()
+                ->toArray()];
+        } catch (\Throwable $e) {
+            report($e);
+
+            return [];
+        }
+    }
+
     public static function send(object $user, string $key, array $params = [], array $data = []): void
     {
         $notification = new self($key, $params, $data);

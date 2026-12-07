@@ -2,12 +2,14 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Exceptions\BusinessException;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\Customer\RefundRequest;
 use App\Http\Resources\OrderResource;
 use App\Http\Resources\RefundResource;
 use App\Models\Order;
 use App\Models\Review;
+use App\Services\OrderService;
 use App\Services\RefundService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -71,6 +73,21 @@ class OrderController extends Controller
         $refund = $refunds->request($model, $request->user(), $items, $request->input('reason'));
 
         return response()->json(['message' => __('api.refunds.requested'), 'data' => new RefundResource($refund)], 201);
+    }
+
+    /**
+     * The customer steps back from an order that is not paid yet: the held time is freed at once (instead of
+     * staying held until the payment window ends). A paid order is never touched here: that is a refund request.
+     */
+    public function withdraw(Request $request, int $order, OrderService $orders): JsonResponse
+    {
+        $model = $this->find($request, $order);
+
+        if (! $orders->expire($model, byCustomer: true)) {
+            throw new BusinessException(__('api.orders.not_pending'), 'order_not_pending', 409);
+        }
+
+        return response()->json(['message' => __('api.orders.withdrawn')]);
     }
 
     private function find(Request $request, int $id): Order

@@ -34,6 +34,7 @@ return [
     ],
     'auth' => [
         'logged_out' => 'Logged out.',
+        'staff_not_allowed' => 'This account belongs to the Farah team and signs in from the admin panel only.',
         'deleted' => 'Account deleted.',
         'delete_blocked' => [
             'intro' => 'The account cannot be deleted right now.',
@@ -66,6 +67,8 @@ return [
     'orders' => [
         'not_your_venue' => 'This venue does not belong to your account.',
         'offline_created' => 'Booking recorded and confirmed.',
+        'withdrawn' => 'The order was withdrawn and the time is free again.',
+        'not_pending' => 'This order is not waiting for payment. A paid order is returned through a refund request.',
     ],
     'payments' => [
         'paid_elsewhere' => 'This order is already paid. Nothing was charged from this page.',

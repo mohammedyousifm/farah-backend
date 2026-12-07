@@ -28,17 +28,31 @@ class ArabicSearch
         $text = preg_replace('/[\x{064B}-\x{065F}\x{0670}]/u', '', $text) ?? $text;
         $words = array_slice(array_values(array_filter(preg_split('/\s+/u', trim(mb_strtolower($text))) ?: [], fn (string $word) => $word !== '')), 0, self::MAX_WORDS);
 
-        return array_map(fn (string $word) => array_values(array_unique([
-            strtr($word, self::FOLD),
-            strtr($word, ['ى' => 'ا'] + self::FOLD),
-        ])), $words);
+        return array_map(function (string $word) {
+            $folded = strtr($word, self::FOLD);
+            // «البلياردو» is looked for as «بلياردو» too: names are stored with and without the article.
+            $bare = mb_strlen($folded) > 4 && str_starts_with($folded, 'ال') ? mb_substr($folded, 2) : $folded;
+
+            return array_values(array_unique([$folded, strtr($word, ['ى' => 'ا'] + self::FOLD), $bare]));
+        }, $words);
+    }
+
+    /**
+     * A word without its «ي» and «و», for borrowed names people spell both ways («بولنج» / «بولينج»,
+     * «كارتينج» / «كارتنج»). Null when too little is left to mean anything.
+     */
+    public static function loose(string $spelling): ?string
+    {
+        $loose = str_replace(['ي', 'و'], '', $spelling);
+
+        return $loose !== $spelling && mb_strlen($loose) >= 4 ? $loose : null;
     }
 
     /** SQL expression for a column folded like the words. $column is a column name from the code, never user input. */
-    public static function column(string $column): string
+    public static function column(string $column, bool $loose = false): string
     {
         $sql = "REPLACE({$column}, ' ', '')";
-        foreach (self::FOLD as $from => $to) {
+        foreach (self::FOLD + ($loose ? ['ي' => '', 'و' => ''] : []) as $from => $to) {
             $sql = "REPLACE({$sql}, '{$from}', '{$to}')";
         }
 

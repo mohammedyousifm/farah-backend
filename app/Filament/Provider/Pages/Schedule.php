@@ -2,6 +2,7 @@
 
 namespace App\Filament\Provider\Pages;
 
+use App\Enums\BookingStatus;
 use App\Filament\Provider\ProviderNavGroup;
 use App\Filament\Provider\Resources\Orders\OrderResource;
 use App\Filament\Provider\Resources\Venues\VenueResource;
@@ -9,7 +10,6 @@ use App\Filament\Provider\Support\ProviderAccess;
 use App\Filament\Support\Act;
 use App\Filament\Support\Fmt;
 use App\Filament\Support\SaudiInput;
-use App\Enums\BookingStatus;
 use App\Models\Activity;
 use App\Models\Booking;
 use App\Models\BookingSlot;
@@ -357,7 +357,7 @@ class Schedule extends Page
 
                 return [
                     Radio::make('mode')->label(__('provider.schedule.what'))->options($modes)->default(array_key_first($modes))->inline()->live()->required(),
-                    TextInput::make('slots')->label(__('provider.fields.slots'))->integer()->required()->minValue(1)->maxValue(48)
+                    TextInput::make('slots')->label(__('provider.fields.slots'))->integer()->required()->minValue(1)->maxValue(48)->live(debounce: 400)
                         ->default($activity?->min_slots ?? 1)
                         ->helperText($activity ? __('provider.schedule.slots_hint', [
                             'minutes' => $activity->slot_minutes, 'price' => Fmt::sar($activity->slotPrice()),
@@ -370,6 +370,8 @@ class Schedule extends Page
                     Select::make('payment_method')->label(__('provider.fields.payment_method'))
                         ->options(collect(['cash', 'transfer', 'pos'])->mapWithKeys(fn ($m) => [$m => __("provider.orders.payment_methods.{$m}")]))
                         ->default('cash')
+                        // What the customer pays at the counter, and that Farah's commission on it is settled later.
+                        ->helperText(fn (Get $get) => $activity ? __('provider.schedule.offline_total', ['total' => Fmt::sar(max(1, (int) $get('slots')) * $activity->slotPrice())]) : null)
                         ->visible(fn (Get $get) => $get('mode') === 'book')->required(fn (Get $get) => $get('mode') === 'book'),
                     Textarea::make('customer.notes')->label(__('provider.fields.notes'))->rows(2)->maxLength(1000)
                         ->visible(fn (Get $get) => $get('mode') === 'book'),

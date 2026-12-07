@@ -46,7 +46,10 @@ class VenueResource extends VenueCardResource
             'media' => VenueMediaResource::collection($this->whenLoaded('media')),
             'hours' => $this->week(),
             'activities' => ActivityResource::collection($this->whenLoaded('activities',
-                fn () => $isProvider ? $this->activities : $this->activities->where('is_active', true)->values())),
+                fn () => $isProvider ? $this->activities : $this->activities->where('is_active', true)
+                    // An activity with no table (lane, room) to book is not offered yet.
+                    ->filter(fn ($activity) => ! $activity->relationLoaded('resources') || $activity->resources->where('is_active', true)->isNotEmpty())
+                    ->values())),
             // Provider-only moderation info.
             'rejection_reason' => $this->when($isProvider, $this->rejection_reason),
             'submitted_at' => $this->when($isProvider, $this->submitted_at?->toIso8601String()),

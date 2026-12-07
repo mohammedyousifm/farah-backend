@@ -81,6 +81,7 @@ Route::prefix('v1')->name('api.v1.')->middleware('throttle:api')->group(function
         Route::get('wallet', [WalletController::class, 'show'])->name('wallet.show');
         Route::get('invoices', [InvoiceController::class, 'index'])->name('invoices.index');
         Route::get('invoices/{order}', [InvoiceController::class, 'show'])->whereNumber('order')->name('invoices.show');
+        Route::post('orders/{order}/withdraw', [OrderController::class, 'withdraw'])->whereNumber('order')->middleware('throttle:actions')->name('orders.withdraw');
         Route::get('orders/{order}/refund-quote', [OrderController::class, 'refundQuote'])->whereNumber('order')->name('orders.refund-quote');
         Route::post('orders/{order}/refund', [OrderController::class, 'refund'])->whereNumber('order')->middleware('throttle:actions')->name('orders.refund');
         Route::get('payments/{reference}', [PaymentController::class, 'show'])->name('payments.show');

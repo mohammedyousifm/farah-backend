@@ -130,7 +130,8 @@ class InvoiceService
                 'phone' => $order->customer_phone ?: $order->user?->phone,
             ],
             'lines' => $order->bookings->map(fn (Booking $booking) => [
-                'description' => collect([$booking->activity?->tr('name') ?? $booking->name, $booking->resource?->tr('name')])->filter()->unique()->implode(' · '),
+                // The place is named as part of what was bought (where the hour is spent), never as the seller.
+                'description' => collect([$order->venue?->tr('name'), $booking->activity?->tr('name') ?? $booking->name, $booking->resource?->tr('name')])->filter()->unique()->implode(' · '),
                 'starts_at' => $booking->starts_at?->toIso8601String(),
                 'ends_at' => $booking->ends_at?->toIso8601String(),
                 'quantity' => (int) $booking->slots,

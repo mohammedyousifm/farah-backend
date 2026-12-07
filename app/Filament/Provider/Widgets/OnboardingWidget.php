@@ -289,6 +289,7 @@ class OnboardingWidget extends Widget
                 $venue = $provider->venues()->latest('id')->first();
                 $canManage = ProviderAccess::canManage('venues', 'venues.manage');
                 $tab = fn (string $relation) => $venue && $canManage ? VenueResource::getUrl('view', ['record' => $venue, 'relation' => $relation]) : null;
+                $located = $venue !== null && $venue->lat !== null && $venue->lng !== null;
                 $activities = $venue ? $venue->activities()->where('is_active', true)->count() : 0;
                 $resources = $venue ? $venue->resources()->where('activities.is_active', true)->where('resources.is_active', true)->count() : 0;
 
@@ -296,9 +297,18 @@ class OnboardingWidget extends Widget
                     [
                         'key' => 'venue',
                         'label' => __('provider.onboarding.account_venue'),
-                        'done' => $venue !== null,
-                        'detail' => $store['venue']['detail'],
-                        'url' => $store['venue']['url'],
+                        // The store step is complete only when the store can really be sent: it has a place on the
+                        // map and at least one open day (the same two things VenueService::submit refuses without).
+                        'done' => $venue !== null && $located && $store['hours']['done'],
+                        'detail' => match (true) {
+                            $venue === null => $store['venue']['detail'],
+                            ! $located => __('provider.onboarding.venue_no_location'),
+                            ! $store['hours']['done'] => __('provider.onboarding.venue_no_hours'),
+                            default => $store['venue']['detail'],
+                        },
+                        'url' => $venue && $canManage && ! ($located && $store['hours']['done'])
+                            ? VenueResource::getUrl('edit', ['record' => $venue])
+                            : $store['venue']['url'],
                     ],
                     [
                         'key' => 'activities',

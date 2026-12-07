@@ -108,4 +108,15 @@ class Review extends Model
     {
         return $this->belongsTo(Order::class);
     }
+
+    /** Plain text only: a reply (or a comment) is shown to customers as written, so tags never reach them. */
+    public function setProviderReplyAttribute(?string $value): void
+    {
+        $this->attributes['provider_reply'] = $value === null ? null : trim(strip_tags($value));
+    }
+
+    public function setCommentAttribute(?string $value): void
+    {
+        $this->attributes['comment'] = $value === null ? null : trim(strip_tags($value));
+    }
 }

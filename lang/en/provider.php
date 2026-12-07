@@ -6,6 +6,7 @@ return [
     'saved' => 'Saved',
 
     'nav' => [
+        'open_order' => 'Open order',
         'venues' => '2. Store (what customers see)',
         'activities' => 'Activities & games',
         'bookings' => 'Bookings',
@@ -119,6 +120,8 @@ return [
         'venue_ready' => 'Your venue is submitted. Customers will see it as soon as the Farah team approves it.',
         'step_venue' => 'Add your store: what customers see (name, logo, photos, location)',
         'venue_todo' => 'No venue added yet.',
+        'venue_no_location' => 'Set the store location on the map to complete it.',
+        'venue_no_hours' => 'Open at least one day in the working hours to complete the store.',
         'step_hours' => 'Set the working hours',
         'hours_count' => '{1} 1 working day a week|[2,*] :count working days a week',
         'hours_todo' => 'Set the working days and hours so customers know which times are available.',
@@ -387,6 +390,7 @@ return [
         'book' => 'Book for a walk-in customer',
         'block' => 'Block the slot',
         'confirm' => 'Confirm',
+        'offline_total' => 'The customer pays you :total. Farah commission applies to this booking and is deducted at settlement.',
         'slots_hint' => 'Consecutive slots starting at this time. One slot is :minutes min for :price. Customer bookings take :min to :max slots.',
         'block_reason_placeholder' => 'Maintenance, private use...',
         'booked_done' => 'Booking recorded and confirmed',

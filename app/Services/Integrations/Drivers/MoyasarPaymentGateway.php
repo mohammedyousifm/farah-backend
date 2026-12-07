@@ -98,6 +98,15 @@ class MoyasarPaymentGateway implements ChecksPaymentOutcome, PaymentGateway
         $data = is_array($payload['data'] ?? null) ? $payload['data'] : [];
         $ignored = ['event_id' => $payload['id'] ?? null, 'type' => $type, 'status' => 'ignored'] + self::blank();
 
+        // A declined attempt: the page stays open for another try, so nothing is closed. It is only noted on
+        // the checkout it belongs to, so the app can say why the order is still waiting.
+        if ($type === 'payment_failed' && is_scalar($data['invoice_id'] ?? null)) {
+            $ours = Payment::where('gateway', self::NAME)->where('gateway_payment_id', (string) $data['invoice_id'])->value('reference');
+            $reason = is_array($data['source'] ?? null) && is_scalar($data['source']['message'] ?? null) ? (string) $data['source']['message'] : null;
+
+            return $ours ? ['status' => 'declined', 'payment_reference' => $ours, 'failure_reason' => $reason] + $ignored : $ignored;
+        }
+
         if ($type !== 'payment_paid' || empty($data['id'])) {
             return $ignored;
         }

@@ -9,6 +9,7 @@ return [
     'wallet_compensation' => ['title' => 'Compensation received', 'body' => 'SAR :amount was added to your Farah wallet as compensation. We are sorry for what happened.'],
     'wallet_reward' => ['title' => 'Reward received', 'body' => 'SAR :amount was added to your Farah wallet. Enjoy your next booking!'],
     'refund_rejected' => ['title' => 'Refund request declined', 'body' => 'The refund request for order :number was reviewed and declined. Reason: :reason'],
+    'payment_declined' => ['title' => 'Payment not completed', 'body' => 'The bank declined the card for order :number. Try another card before the payment time runs out.'],
     'order_expired' => ['title' => 'Payment time ran out', 'body' => 'The payment time for order :number ran out and the slot was released. You can book again any time.'],
     'duplicate_payment_refunded' => ['title' => 'A double payment was returned', 'body' => 'Order :number was paid twice, so the extra SAR :amount went back to the same payment method. Your booking stays confirmed; the money may take a few working days to show.'],
     'subscription_queued' => ['title' => 'Plan payment received', 'body' => 'The :plan plan starts on :from, when your current plan ends, and runs until :date. No day of your current plan is lost.'],

@@ -37,8 +37,8 @@ class CustomerLocationTest extends ApiTestCase
     public function test_saved_location_lists_the_nearest_first_in_search_and_home(): void
     {
         $far = City::where('id', '!=', $this->city->id)->whereNotNull('lat')->firstOrFail();
-        $near = $this->venue($this->provider(), ['lat' => $far->lat, 'lng' => $far->lng]);
-        $away = $this->venue($this->provider(null, 'Other'), ['lat' => $this->city->lat, 'lng' => $this->city->lng, 'is_featured' => true, 'rating_avg' => 5]);
+        $near = $this->venue($this->provider(), ['lat' => $far->lat, 'lng' => $far->lng, 'rating_avg' => 3, 'rating_count' => 1]);
+        $away = $this->venue($this->provider(null, 'Other'), ['lat' => $this->city->lat, 'lng' => $this->city->lng, 'is_featured' => true, 'rating_avg' => 5, 'rating_count' => 1]);
         HomeSection::create(['title_ar' => 'الأعلى تقييمًا', 'type' => 'venues', 'layout' => 'carousel', 'source' => 'top_rated', 'sort_order' => 1]);
 
         Sanctum::actingAs($this->customer('+966501111111', ['lat' => $far->lat, 'lng' => $far->lng]));
@@ -50,7 +50,7 @@ class CustomerLocationTest extends ApiTestCase
 
         // Home: a row keeps its own order (best rated first) among the venues near the customer; the one in
         // another city, hundreds of km away, is left out however well rated.
-        $best = $this->venue($this->provider(null, 'Best'), ['lat' => $far->lat + 0.05, 'lng' => $far->lng, 'rating_avg' => 4.9]);
+        $best = $this->venue($this->provider(null, 'Best'), ['lat' => $far->lat + 0.05, 'lng' => $far->lng, 'rating_avg' => 4.9, 'rating_count' => 1]);
         $this->getJson('/api/v1/home')->assertOk()
             ->assertJsonCount(2, 'data.0.items')
             ->assertJsonPath('data.0.items.0.id', $best->id)

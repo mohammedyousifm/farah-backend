@@ -13,5 +13,7 @@
     "Whoops!": "عذراً،",
     "Regards,": "مع تحيات،",
     "If you're having trouble clicking the \":actionText\" button, copy and paste the URL below\ninto your web browser:": "إذا لم يعمل الزر «:actionText» فانسخ الرابط التالي والصقه في المتصفح:",
-    "All rights reserved.": "جميع الحقوق محفوظة."
+    "All rights reserved.": "جميع الحقوق محفوظة.",
+    "(and :count more error)": "(وخطأ آخر)",
+    "(and :count more errors)": "(و:count أخطاء أخرى)"
 }

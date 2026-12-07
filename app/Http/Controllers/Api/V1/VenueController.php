@@ -7,7 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\Customer\AvailabilityRequest;
 use App\Http\Requests\Api\Customer\VenueIndexRequest;
 use App\Http\Resources\ProviderProfileResource;
-use App\Http\Resources\ReviewResource;
+use App\Http\Resources\PublicReviewResource;
 use App\Http\Resources\VenueCardResource;
 use App\Http\Resources\VenueResource;
 use App\Models\Activity;
@@ -41,6 +41,9 @@ class VenueController extends Controller
                     foreach ($columns as $column) {
                         foreach ($spellings as $spelling) {
                             $any->orWhereRaw(ArabicSearch::column($column).' like ?', [Like::contains($spelling)]);
+                        }
+                        if (($loose = ArabicSearch::loose(end($spellings))) !== null) {
+                            $any->orWhereRaw(ArabicSearch::column($column, true).' like ?', [Like::contains($loose)]);
                         }
                     }
                 });
@@ -110,7 +113,7 @@ class VenueController extends Controller
         $model = Venue::visible()->findOrFail($venue);
         $reviews = $model->reviews()->published()->with('user')->latest()->paginate(20);
 
-        return ReviewResource::collection($reviews)->additional(['meta' => [
+        return PublicReviewResource::collection($reviews)->additional(['meta' => [
             'rating_avg' => $model->rating_avg,
             'rating_count' => $model->rating_count,
             'distribution' => $model->reviews()->published()

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\ImageShrinker;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
@@ -37,6 +38,16 @@ class VenueMedia extends Model
     protected $table = 'venue_media';
 
     protected $guarded = ['id'];
+
+    /** A photo added to the gallery (from the panel or the provider app) is brought down to phone size. */
+    protected static function booted(): void
+    {
+        static::created(function (self $media): void {
+            if ($media->type === 'image' && filled($media->path)) {
+                ImageShrinker::shrink('public', $media->path);
+            }
+        });
+    }
 
     public function venue(): BelongsTo
     {
