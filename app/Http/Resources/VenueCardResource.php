@@ -31,7 +31,7 @@ class VenueCardResource extends JsonResource
             'currency' => config('farah.currency'),
             'is_featured' => (bool) $this->is_featured,            'rating_avg' => $this->rating_avg,
             'rating_count' => $this->rating_count,
-            'address' => $this->address,
+            'address' => $this->localizedAddress(),
             'lat' => $this->lat,
             'lng' => $this->lng,
             'distance_km' => isset($this->distance_km) ? round((float) $this->distance_km, 1) : null,

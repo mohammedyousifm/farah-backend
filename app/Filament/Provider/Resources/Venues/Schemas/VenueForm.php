@@ -125,6 +125,9 @@ class VenueForm
                         ->afterStateUpdated(fn (?string $state, Set $set) => VenueForm::fillFromMapsLink($state, $set)),
                     TextInput::make('address')->label(__('provider.fields.address'))->maxLength(255)->columnSpanFull()
                         ->default(fn () => $fromLink()['address'] ?? null),
+                    // Shown to customers who use the app in English; without it they see the Arabic address.
+                    TextInput::make('address_en')->label(__('provider.fields.address_en'))->maxLength(255)->columnSpanFull()
+                        ->extraInputAttributes(['dir' => 'ltr'])->helperText(__('provider.venues.english_hint')),
                     // The point can also be chosen on a map: a press or a drag of the pin fills the two fields below.
                     View::make('filament.provider.map-picker')->columnSpanFull(),
                     // Needed before the store can be sent for review (VenueService::submit): said under the field,

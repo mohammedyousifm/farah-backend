@@ -554,6 +554,7 @@ return [
         'activity' => 'النشاط',
         'activity_type' => 'نوع النشاط',
         'address' => 'العنوان',
+        'address_en' => 'العنوان بالإنجليزية',
         'adjustments_amount' => 'التسويات اليدوية',
         'advance_booking_days' => 'الحجز المسبق (أيام)',
         'amount' => 'المبلغ',

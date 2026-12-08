@@ -126,7 +126,7 @@ class VenueController extends Controller
         $model = Venue::visible()->findOrFail($venue);
 
         return VenueCardResource::collection(
-            $recommendations->forUser($request->user('sanctum'), min($request->integer('limit', 10) ?: 10, 30), $model->city_id, $model)
+            $recommendations->similarTo($model, $request->user('sanctum'), min($request->integer('limit', 10) ?: 10, 30))
         );
     }
 

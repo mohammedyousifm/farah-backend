@@ -5,6 +5,7 @@ namespace Tests\Feature\Api;
 use App\Enums\UserType;
 use App\Models\Order;
 use App\Models\Review;
+use App\Models\Sector;
 use App\Services\VenueService;
 use App\Support\ArabicSearch;
 use Laravel\Sanctum\Sanctum;
@@ -83,5 +84,29 @@ class QaRoundDecemberTest extends ApiTestCase
 
         $service->syncHours($venue, [['weekday' => 2, 'opens_at' => $day->opens(), 'closes_at' => $day->closes(), 'is_closed' => false]]);
         $this->assertTrue($venue->hours()->where('weekday', 2)->firstOrFail()->isOpen());
+    }
+
+    public function test_similar_stores_offer_the_same_kind_of_activity_and_nothing_else(): void
+    {
+        $provider = $this->provider();
+        $venue = $this->venue($provider);
+        $like = $this->venue($provider, ['name_ar' => 'صالة مشابهة']);
+        $other = $this->venue($provider, ['name_ar' => 'نشاط آخر']);
+        $sector = Sector::create(['slug' => 'other-kind', 'name_ar' => 'نوع آخر', 'name_en' => 'Other kind', 'is_active' => true]);
+        $other->activities()->update(['sector_id' => $sector->id, 'category_id' => null]);
+
+        $ids = collect($this->getJson("/api/v1/venues/{$venue->id}/similar")->assertOk()->json('data'))->pluck('id');
+
+        $this->assertTrue($ids->contains($like->id));
+        $this->assertFalse($ids->contains($other->id));
+        $this->assertFalse($ids->contains($venue->id));
+    }
+
+    public function test_an_english_reader_gets_the_english_address_when_the_store_typed_one(): void
+    {
+        $venue = $this->venue($this->provider(), ['address' => 'طريق الملك فهد', 'address_en' => 'King Fahd Road']);
+
+        $this->getJson("/api/v1/venues/{$venue->id}", ['Accept-Language' => 'en'])->assertOk()->assertJsonPath('data.address', 'King Fahd Road');
+        $this->getJson("/api/v1/venues/{$venue->id}", ['Accept-Language' => 'ar'])->assertOk()->assertJsonPath('data.address', 'طريق الملك فهد');
     }
 }

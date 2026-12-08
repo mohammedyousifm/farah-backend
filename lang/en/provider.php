@@ -554,6 +554,7 @@ return [
         'activity' => 'Activity',
         'activity_type' => 'Activity type',
         'address' => 'Address',
+        'address_en' => 'Address in English',
         'adjustments_amount' => 'Adjustments',
         'advance_booking_days' => 'Advance booking (days)',
         'amount' => 'Amount',

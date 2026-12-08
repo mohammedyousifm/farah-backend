@@ -319,6 +319,6 @@ class VenueListingTest extends ApiTestCase
 
         $this->assertSame($same->id, $ids->first());
         $this->assertNotContains($venue->id, $ids);
-        $this->assertContains($different->id, $ids); // lower score (latest rule only), still listed
+        $this->assertNotContains($different->id, $ids); // another kind of activity is not "similar"
     }
 }

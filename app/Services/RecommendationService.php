@@ -66,6 +66,30 @@ class RecommendationService
             ->sortBy(fn (Venue $v) => array_search($v->id, $ids))->values();
     }
 
+    /**
+     * Stores like this one: they offer an activity of the same type or category. The same city comes first, then
+     * the best rated. Nothing unrelated is added to fill the list: a store with no like shows none.
+     *
+     * @return Collection<int, Venue>
+     */
+    public function similarTo(Venue $venue, ?User $user, int $limit = 10): Collection
+    {
+        $own = $venue->activities()->where('is_active', true)->get(['sector_id', 'category_id']);
+        $sectors = $own->pluck('sector_id')->filter()->unique()->values()->all();
+        $categories = $own->pluck('category_id')->filter()->unique()->values()->all();
+        if ($sectors === [] && $categories === []) {
+            return new Collection;
+        }
+
+        return $this->cards($this->base(), $user)
+            ->whereKeyNot($venue->id)
+            ->whereHas('activities', fn ($q) => $q->where('is_active', true)
+                ->where(fn ($w) => $w->whereIn('sector_id', $sectors)->orWhereIn('category_id', $categories)))
+            ->orderByRaw('city_id = ? desc', [$venue->city_id])
+            ->orderByDesc('rating_avg')->orderByDesc('rating_count')->latest('published_at')
+            ->limit($limit)->get();
+    }
+
     /** Eager loads what a venue card shows, including the user's favourite flag. */
     public function cards(Builder $query, ?User $user): Builder
     {

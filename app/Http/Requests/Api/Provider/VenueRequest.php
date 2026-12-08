@@ -25,6 +25,7 @@ class VenueRequest extends ApiRequest
             'description_ar' => ['nullable', 'string', 'max:20000'],
             'description_en' => ['nullable', 'string', 'max:20000'],
             'address' => ['nullable', 'string', 'max:255'],
+            'address_en' => ['nullable', 'string', 'max:255'],
             'lat' => ['nullable', 'numeric', 'between:-90,90'],
             'lng' => ['nullable', 'numeric', 'between:-180,180'],
             'phone' => ['nullable', 'string', 'max:20'],

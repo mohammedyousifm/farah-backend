@@ -32,6 +32,7 @@ use Illuminate\Support\Facades\Storage;
  * @property string|null $description_en
  * @property string|null $cover_image
  * @property string|null $address
+ * @property string|null $address_en
  * @property float|null $lat
  * @property float|null $lng
  * @property string|null $phone
@@ -123,6 +124,12 @@ class Venue extends Model
     use Auditable, Localized, SoftDeletes;
 
     protected $guarded = ['id'];
+
+    /** The address in the reader's language: the English one for English readers when the store typed it. */
+    public function localizedAddress(): ?string
+    {
+        return app()->getLocale() === 'en' && filled($this->address_en) ? $this->address_en : $this->address;
+    }
 
     protected function casts(): array
     {

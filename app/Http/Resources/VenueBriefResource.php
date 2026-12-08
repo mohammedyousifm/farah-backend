@@ -21,7 +21,7 @@ class VenueBriefResource extends JsonResource
             'slug' => $this->slug,
             'name' => $this->tr('name'),
             'cover_url' => Thumb::url($this->cover_image),
-            'address' => $this->address,
+            'address' => $this->localizedAddress(),
             'lat' => $this->lat,
             'lng' => $this->lng,
             'city' => $this->whenLoaded('city', fn () => $this->city ? ['id' => $this->city->id, 'name' => $this->city->tr('name')] : null),
