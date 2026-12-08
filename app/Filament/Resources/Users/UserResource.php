@@ -12,6 +12,8 @@ use App\Filament\Resources\Users\RelationManagers\OrdersRelationManager;
 use App\Filament\Support\Act;
 use App\Filament\Support\Fmt;
 use App\Models\User;
+use App\Support\ArabicSearch;
+use App\Support\PhoneSearch;
 use Filament\Actions\Action;
 use Filament\Actions\ViewAction;
 use Filament\Infolists\Components\IconEntry;
@@ -72,7 +74,7 @@ class UserResource extends Resource
     {
         return [
             Act::withReason('suspend', __('admin.actions.suspend'), function (User $user, string $reason) {
-                $user->update(['status' => UserStatus::Suspended]);
+                $user->update(['status' => UserStatus::Suspended, 'status_reason' => $reason]);
                 $user->tokens()->delete();
                 $user->deviceTokens()->delete(); // no more push notifications to a suspended account
             }, 'danger', 'heroicon-o-no-symbol')
@@ -80,7 +82,7 @@ class UserResource extends Resource
             Action::make('activate')->label(__('admin.actions.activate'))->icon('heroicon-o-check-circle')->color('success')
                 ->visible(fn (User $record) => static::canManage() && $record->status === UserStatus::Suspended)
                 ->requiresConfirmation()
-                ->action(fn (User $record) => Act::run(fn () => $record->update(['status' => UserStatus::Active]))),
+                ->action(fn (User $record) => Act::run(fn () => $record->update(['status' => UserStatus::Active, 'status_reason' => null]))),
         ];
     }
 
@@ -94,7 +96,9 @@ class UserResource extends Resource
                 TextEntry::make('phone')->label(__('admin.fields.phone'))->placeholder('-')->formatStateUsing(fn ($state) => Fmt::phone($state))->copyable()->copyableState(fn ($record) => $record->phone),
                 TextEntry::make('email')->label(__('admin.fields.email'))->placeholder('-')->copyable(),
                 TextEntry::make('city.name_ar')->formatStateUsing(Fmt::localized('city.name'))->label(__('admin.fields.city'))->placeholder('-'),
-                TextEntry::make('gender')->label(__('admin.fields.gender'))->placeholder('-'),
+                TextEntry::make('gender')->label(__('admin.fields.gender'))->placeholder('-')->formatStateUsing(fn ($state) => Fmt::label('genders', $state)),
+                TextEntry::make('status_reason')->label(__('admin.fields.status_reason'))->color('danger')->columnSpanFull()
+                    ->visible(fn ($record) => filled($record->status_reason)),
                 TextEntry::make('birth_date')->label(__('admin.fields.birth_date'))->date()->placeholder('-'),
                 TextEntry::make('locale')->label(__('admin.fields.locale'))->placeholder('-')->formatStateUsing(fn ($state) => Fmt::label('locales', $state)),
                 IconEntry::make('marketing_consent')->label(__('admin.fields.marketing_consent'))->boolean(),
@@ -113,10 +117,11 @@ class UserResource extends Resource
             ->modifyQueryUsing(fn (Builder $query) => $query->with('city')->withCount('orders'))
             ->defaultSort('created_at', 'desc')
             ->columns([
-                TextColumn::make('name')->label(__('admin.fields.name'))->searchable()->weight('bold'),
+                TextColumn::make('name')->label(__('admin.fields.name'))->weight('bold')->sortable()
+                    ->searchable(query: fn (Builder $query, string $search) => ArabicSearch::whereName($query, 'name', $search)),
                 TextColumn::make('phone')->label(__('admin.fields.phone'))->placeholder('-')
                     // Found however it is typed: 05…, ٠٥…, +966… (stored as +9665…).
-                    ->searchable(query: fn (Builder $query, string $search) => \App\Support\PhoneSearch::where($query, 'phone', $search))->formatStateUsing(fn ($state) => Fmt::phone($state)),
+                    ->searchable(query: fn (Builder $query, string $search) => PhoneSearch::where($query, 'phone', $search))->formatStateUsing(fn ($state) => Fmt::phone($state)),
                 TextColumn::make('email')->label(__('admin.fields.email'))->searchable()->placeholder('-')->toggleable(),
                 TextColumn::make('type')->label(__('admin.fields.type'))->badge(),
                 TextColumn::make('city.name_ar')->formatStateUsing(Fmt::localized('city.name'))->label(__('admin.fields.city'))->placeholder('-')->toggleable(),

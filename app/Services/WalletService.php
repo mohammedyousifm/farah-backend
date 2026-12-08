@@ -7,6 +7,7 @@ use App\Enums\PaymentStatus;
 use App\Enums\UserType;
 use App\Enums\WalletTransactionType;
 use App\Exceptions\BusinessException;
+use App\Models\AuditLog;
 use App\Models\Complaint;
 use App\Models\Order;
 use App\Models\Payment;
@@ -93,6 +94,9 @@ class WalletService
             ]);
         });
 
+        AuditLog::record('wallet.granted', $user, [], array_filter([
+            'amount' => $amount, 'type' => $type->value, 'note' => Str::limit($note, 200), 'complaint_id' => $complaint?->id,
+        ]));
         SystemNotification::send($user, 'wallet_'.$type->value, ['amount' => number_format($amount, 2)], ['wallet' => true]);
 
         return $transaction;

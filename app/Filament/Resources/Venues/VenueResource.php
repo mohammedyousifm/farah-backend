@@ -162,6 +162,9 @@ class VenueResource extends Resource
                     TextEntry::make('city.'.Fmt::col('name'))->label(__('admin.fields.city'))->placeholder('-'),
                     TextEntry::make('address')->label(__('admin.fields.address'))->placeholder('-')
                         ->url(fn (Venue $r) => $r->lat && $r->lng ? "https://www.google.com/maps?q={$r->lat},{$r->lng}" : null, true),
+                    TextEntry::make('address_en')->label(__('admin.fields.address_en'))->placeholder('-'),
+                    TextEntry::make('coordinates')->label(__('admin.fields.coordinates'))->placeholder(__('admin.venues.no_location'))->copyable()
+                        ->state(fn (Venue $r) => $r->lat && $r->lng ? "{$r->lat}, {$r->lng}" : null),
                     TextEntry::make('phone')->label(__('admin.fields.phone'))->formatStateUsing(fn ($state) => Fmt::phone($state))->placeholder('-'),
                     TextEntry::make('audience')->label(__('admin.fields.audience'))->formatStateUsing(fn ($state) => Fmt::label('venues.audiences', $state)),
                     TextEntry::make('min_age')->label(__('admin.fields.min_age'))->placeholder('-'),

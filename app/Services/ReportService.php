@@ -95,7 +95,9 @@ class ReportService
     private function salesMetrics(): string
     {
         return 'COUNT(orders.id) as orders, COALESCE(SUM(ob.qty), 0) as bookings, COALESCE(SUM(ob.hours), 0) as hours, SUM(orders.total) as gross, '
-            .'SUM(orders.refunded_amount) as refunded, SUM(orders.vat_amount) as vat, '
+            .'SUM(orders.refunded_amount) as refunded, '
+            // VAT of what was kept: the share of the order's VAT that the refund did not give back.
+            .'SUM(CASE WHEN orders.total > 0 THEN ROUND(orders.vat_amount * (orders.total - orders.refunded_amount) / orders.total, 2) ELSE 0 END) as vat, '
             // After refunds: what the platform and the provider really keep, so net sales = commission + provider share.
             ."SUM(orders.commission_amount - COALESCE((SELECT SUM(r.commission_reversed) FROM refunds r WHERE r.order_id = orders.id AND r.status = 'processed'), 0)) as commission, "
             ."SUM(orders.provider_net - COALESCE((SELECT SUM(r.provider_debit) FROM refunds r WHERE r.order_id = orders.id AND r.status = 'processed'), 0)) as provider_net";

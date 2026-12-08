@@ -2,7 +2,6 @@
 
 namespace App\Filament\Resources\Providers;
 
-use App\Models\Bank;
 use App\Enums\InternalRating;
 use App\Enums\ProviderStatus;
 use App\Enums\ProviderType;
@@ -22,6 +21,7 @@ use App\Filament\Resources\Providers\RelationManagers\VenuesRelationManager;
 use App\Filament\Support\Fmt;
 use App\Filament\Support\SaudiInput;
 use App\Filament\Support\Upload;
+use App\Models\Bank;
 use App\Models\City;
 use App\Models\Provider;
 use App\Models\User;
@@ -210,8 +210,8 @@ class ProviderResource extends Resource
                 Tab::make(__('admin.tabs.legal'))->icon('heroicon-o-scale')->columns(3)->schema([
                     TextEntry::make('cr_number')->label(__('admin.fields.cr_number'))->placeholder('-')->copyable()
                         // The same register number on another live business is said here, before anything is approved (ADM1-15).
-                        ->helperText(fn ($record) => ($other = \App\Rules\CommercialRegister::holder($record->cr_number, $record->id)) ? __('store.validation.cr_duplicate_admin', ['name' => $other->name_ar, 'id' => $other->id]) : null)
-                        ->color(fn ($record) => \App\Rules\CommercialRegister::holder($record->cr_number, $record->id) ? 'danger' : null),
+                        ->helperText(fn ($record) => ($other = CommercialRegister::holder($record->cr_number, $record->id)) ? __('store.validation.cr_duplicate_admin', ['name' => $other->name_ar, 'id' => $other->id]) : null)
+                        ->color(fn ($record) => CommercialRegister::holder($record->cr_number, $record->id) ? 'danger' : null),
                     TextEntry::make('legal_name')->label(__('admin.fields.legal_name'))->placeholder('-'),
                     TextEntry::make('vat_number')->label(__('admin.fields.vat_number'))->placeholder('-'),
                 ]),
@@ -253,7 +253,8 @@ class ProviderResource extends Resource
                         ->where('name_ar', 'like', Like::contains($search))->orWhere('name_en', 'like', Like::contains($search))
                         ->orWhere('cr_number', 'like', Like::contains(PhoneSearch::latinDigits($search)))
                         ->orWhere('phone', 'like', PhoneSearch::pattern($search))->orWhere('email', 'like', Like::contains($search))))
-                    ->description(fn (Provider $r) => $r->name_en),
+                    // Two requests with the same name are told apart by the register number and the owner's mobile.
+                    ->description(fn (Provider $r) => collect([$r->name_en, $r->cr_number, Fmt::phone($r->phone)])->filter()->implode(' · ')),
                 TextColumn::make('type')->label(__('admin.fields.provider_type'))->badge(),
                 TextColumn::make('status')->label(__('admin.fields.status'))->badge()
                     ->formatStateUsing(fn ($state, Provider $r) => $r->isDraft() ? __('admin.providers.draft') : $state->getLabel())

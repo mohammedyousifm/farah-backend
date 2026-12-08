@@ -47,8 +47,6 @@ class AdminPanelProvider extends PanelProvider
             ->paginationPageOptions([10, 25, 50, 100])
             ->defaultPaginationPageOption(25)
             // Coming back to a list finds it as it was left: same search, filters and sort.
-            ->persistSearchInSession()
-            ->persistFiltersInSession()
             ->persistSortInSession()
             ->striped());
     }

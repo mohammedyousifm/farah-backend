@@ -5,6 +5,7 @@ namespace App\Services\Reports;
 use App\Enums\DisputeStatus;
 use App\Enums\RefundStatus;
 use App\Enums\SettlementStatus;
+use App\Filament\Support\Fmt;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
@@ -19,6 +20,7 @@ trait FinanceReports
             ->join('providers', 'providers.id', '=', 'ledger_entries.provider_id')
             ->leftJoin('orders', 'orders.id', '=', 'ledger_entries.order_id')
             ->where('ledger_entries.account', 'platform')
+            ->where(fn (Builder $q) => $q->whereNull('orders.channel')->orWhere('orders.channel', 'online'))
             ->whereBetween('ledger_entries.created_at', [$from, $to])
             ->when($f['provider_id'] ?? null, fn (Builder $q, $id) => $q->where('ledger_entries.provider_id', $id))
             ->when($f['venue_id'] ?? null, fn (Builder $q, $id) => $q->where('orders.venue_id', $id))
@@ -115,7 +117,7 @@ trait FinanceReports
                 'provider' => $r->provider,
                 'amount' => $this->money($r->amount),
                 'status' => RefundStatus::tryFrom($r->status)?->getLabel() ?? $r->status,
-                'reason' => (string) $r->reason,
+                'reason' => (string) Fmt::label('reasons', $r->reason),
                 'date' => $this->local($r->created_at),
             ]);
 
@@ -131,7 +133,7 @@ trait FinanceReports
                 'provider' => $r->provider,
                 'amount' => $this->money($r->amount),
                 'status' => DisputeStatus::tryFrom($r->status)?->getLabel() ?? $r->status,
-                'reason' => (string) $r->reason,
+                'reason' => (string) Fmt::label('reasons', $r->reason),
                 'date' => $this->local($r->created_at),
             ]);
 

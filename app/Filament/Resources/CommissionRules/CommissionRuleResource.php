@@ -12,6 +12,7 @@ use App\Models\CommissionRule;
 use App\Models\Provider;
 use App\Models\Sector;
 use App\Services\CommissionService;
+use App\Support\LocalTime;
 use Filament\Actions\Action;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\Select;
@@ -96,15 +97,16 @@ class CommissionRuleResource extends Resource
             Select::make('type')->label(__('admin.fields.commission_type'))->options(static::typeOptions())
                 ->default('percentage')->required()->live(),
             TextInput::make('rate')->label(__('admin.fields.rate'))->numeric()->minValue(0)->maxValue(100)->suffix('%')
+                ->rule('decimal:0,2')->helperText(__('admin.hints.rate_decimals'))
                 ->default(0)->visible($showRate)->required($showRate),
             TextInput::make('fixed_amount')->label(__('admin.fields.fixed_amount'))->numeric()->minValue(0)->suffix(__('admin.currency'))
                 ->default(0)->visible($showFixed)->required($showFixed),
             DateTimePicker::make('effective_from')->label(__('admin.fields.effective_from'))->default(now())->required()->seconds(false)
                 ->when($current?->effective_from, fn (DateTimePicker $c) => $c
                     // The picker works on the business clock (Riyadh): its limits are given on that clock too.
-                    ->minDate(\App\Support\LocalTime::format($current->effective_from, 'Y-m-d H:i:s'))
-                    ->after(\App\Support\LocalTime::format($current->effective_from, 'Y-m-d H:i:s'))
-                    ->helperText(__('admin.hints.commission_after', ['date' => \App\Support\LocalTime::format($current->effective_from)]))),
+                    ->minDate(LocalTime::format($current->effective_from, 'Y-m-d H:i:s'))
+                    ->after(LocalTime::format($current->effective_from, 'Y-m-d H:i:s'))
+                    ->helperText(__('admin.hints.commission_after', ['date' => LocalTime::format($current->effective_from)]))),
             Textarea::make('notes')->label(__('admin.fields.notes'))->rows(2)->columnSpanFull(),
         ];
     }
@@ -142,7 +144,7 @@ class CommissionRuleResource extends Resource
                 TextColumn::make('effective_from')->label(__('admin.fields.effective_from'))->dateTime()->sortable(),
                 TextColumn::make('effective_to')->label(__('admin.fields.effective_to'))->dateTime()->placeholder('-'),
                 IconColumn::make('is_current')->label(__('admin.fields.is_current'))->boolean()
-                    ->state(fn (CommissionRule $r) => $r->is_active && $r->effective_to === null),
+                    ->state(fn (CommissionRule $r) => $r->is_active && $r->effective_from <= now() && ($r->effective_to === null || $r->effective_to > now())),
                 IconColumn::make('is_active')->label(__('admin.fields.is_active'))->boolean(),
                 TextColumn::make('creator.name')->label(__('admin.fields.created_by'))->placeholder('-')->toggleable(isToggledHiddenByDefault: true),
             ])

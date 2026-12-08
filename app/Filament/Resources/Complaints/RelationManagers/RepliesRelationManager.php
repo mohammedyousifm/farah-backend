@@ -16,6 +16,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Livewire\Attributes\On;
 
 /** The complaint thread: customer messages, public admin replies and internal notes. */
 class RepliesRelationManager extends RelationManager
@@ -60,7 +61,15 @@ class RepliesRelationManager extends RelationManager
                         Act::run(fn () => app(ComplaintService::class)->reply(
                             $complaint, auth()->user(), $data['body'], (bool) ($data['is_internal'] ?? false),
                         ), __('admin.complaints.reply_sent'));
+                        $this->dispatch('complaint-replied');
                     }),
             ]);
+    }
+
+    /** The page above changed the complaint (closed, resolved, reopened): show the buttons of the new state. */
+    #[On('complaint-changed')]
+    public function reloadOwner(): void
+    {
+        $this->getOwnerRecord()->refresh();
     }
 }

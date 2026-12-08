@@ -127,6 +127,12 @@ class ProviderService
         foreach ($provider->venues()->where('status', VenueStatus::PendingReview)->get() as $venue) {
             app(VenueService::class)->approve($venue, $by);
         }
+
+        // ...and so do its activities of the approved types that were still waiting for a review.
+        $approvedTypes = $provider->sectors()->wherePivot('status', 'approved')->pluck('sectors.id');
+        Activity::whereIn('venue_id', $provider->venues()->select('id'))->where('review_status', Activity::PENDING)
+            ->whereIn('sector_id', $approvedTypes)->get()
+            ->each(fn (Activity $activity) => app(VenueService::class)->approveActivity($activity, $by));
     }
 
     /**

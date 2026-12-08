@@ -37,6 +37,7 @@ return [
     'sector_request_rejected' => ['title' => 'Activity type request declined', 'body' => ':name. Reason: :reason'],
     'complaint_replied' => ['title' => 'Reply to your complaint', 'body' => 'Complaint :number has a new reply.'],
     'dispute_resolved' => ['title' => 'Dispute resolved', 'body' => 'Dispute :number was closed.'],
+    'complaint_closed' => ['title' => 'Complaint closed', 'body' => 'Complaint :number was closed. Send a new complaint from the app if you need more help.'],
     'complaint_resolved' => ['title' => 'Complaint resolved', 'body' => 'Complaint :number was resolved. Reply in the app if you need more help.'],
     'team_invited' => ['title' => 'You joined a team', 'body' => 'You were added to :provider as :role. Sign in with your phone number to start.'],
     'review_prompt' => ['title' => 'How was your visit?', 'body' => 'Your booking at :venue has ended. Rate your visit in under a minute.'],

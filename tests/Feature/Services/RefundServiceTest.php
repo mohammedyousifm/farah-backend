@@ -6,6 +6,7 @@ use App\Enums\BookingStatus;
 use App\Enums\OrderStatus;
 use App\Enums\PaymentStatus;
 use App\Enums\RefundStatus;
+use App\Exceptions\BusinessException;
 use App\Models\BookingSlot;
 use App\Models\LedgerEntry;
 use App\Models\Order;
@@ -257,18 +258,22 @@ class RefundServiceTest extends ServiceTestCase
         $this->assertSame(0, BookingSlot::count());
     }
 
-    public function test_offline_order_refund_only_reverses_commission(): void
+    /** A counter booking was paid at the store: Farah holds nothing for it, so the admin cannot "refund" it. */
+    public function test_counter_booking_cannot_be_refunded(): void
     {
         $provider = $this->provider();
         $venue = $this->venue($provider);
         $order = app(OrderService::class)->createOffline($provider, [$this->line($venue, 2)], ['name' => 'Walk-in'], 'cash', $provider->owner);
 
-        $this->refunds()->createByAdmin($order, 200, null, 'returned', $this->admin());
+        try {
+            $this->refunds()->createByAdmin($order, 200, null, 'returned', $this->admin());
+            $this->fail('A counter booking was refunded.');
+        } catch (BusinessException $e) {
+            $this->assertSame('offline_order', $e->errorCode);
+        }
 
-        $this->assertSame(0, LedgerEntry::where('order_id', $order->id)->where('type', 'refund')->count());
-        $this->assertEquals(0.0, $this->ledgerSum($order, 'provider'));
-        $this->assertEquals(0.0, $this->ledgerSum($order, 'platform'));
-        $this->assertSame(OrderStatus::Refunded, $order->fresh()->status);
-        $this->assertSame(0, BookingSlot::count());
+        $this->assertSame(0, Refund::where('order_id', $order->id)->count());
+        $this->assertSame(OrderStatus::Confirmed, $order->fresh()->status);
+        $this->assertEquals(0.0, (float) $order->fresh()->refunded_amount);
     }
 }

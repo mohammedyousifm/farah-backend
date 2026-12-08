@@ -15,12 +15,14 @@ use Filament\Actions\EditAction;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Filament\Tables\Columns\ImageColumn;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Columns\ToggleColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Model;
 
@@ -59,6 +61,7 @@ class ItemsRelationManager extends RelationManager
                 ->options(fn (Get $get) => static::linkOptions((string) $get('link_type'))),
             TextInput::make('link_value')->label(__('admin.fields.url'))->url()->rule('url:http,https')->required()->maxLength(255)
                 ->visible(fn (Get $get) => $get('link_type') === 'url'),
+            Toggle::make('is_active')->label(__('admin.fields.is_active'))->default(true)->helperText(__('admin.hints.banner_active')),
         ]);
     }
 
@@ -80,6 +83,20 @@ class ItemsRelationManager extends RelationManager
         };
     }
 
+    /** The name of what an item opens (a store, a category ...), not its number. */
+    public static function linkName(HomeSectionItem $item): ?string
+    {
+        $id = (int) $item->link_value;
+
+        return match ($item->link_type) {
+            'venue' => Venue::find($id)?->tr('name'),
+            'category' => Category::find($id)?->tr('name'),
+            'sector' => Sector::find($id)?->tr('name'),
+            'provider' => Provider::find($id)?->name_ar,
+            default => null,
+        } ?? $item->link_value;
+    }
+
     public function table(Table $table): Table
     {
         return $table
@@ -93,7 +110,10 @@ class ItemsRelationManager extends RelationManager
                     ->formatStateUsing(fn ($state) => __("admin.media_types.{$state}")),
                 TextColumn::make('link_type')->label(__('admin.fields.link_type'))
                     ->formatStateUsing(fn ($state) => __("admin.link_types.{$state}")),
-                TextColumn::make('link_value')->label(__('admin.fields.link_target'))->placeholder('-')->limit(40),
+                TextColumn::make('link_value')->label(__('admin.fields.link_target'))->placeholder('-')->limit(40)
+                    ->formatStateUsing(fn ($state, HomeSectionItem $r) => static::linkName($r))
+                    ->description(fn (HomeSectionItem $r) => $r->link_type === 'venue' && ! Venue::visible()->whereKey((int) $r->link_value)->exists() ? __('admin.hints.banner_store_hidden') : null),
+                ToggleColumn::make('is_active')->label(__('admin.fields.is_active'))->disabled(fn () => ! static::userCan('manage')),
             ])
             ->headerActions([
                 CreateAction::make()->mutateDataUsing(fn (array $data) => $data + [

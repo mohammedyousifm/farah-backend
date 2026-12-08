@@ -16,13 +16,17 @@ use App\Filament\Resources\Providers\ProviderResource;
 use App\Filament\Resources\Venues\VenueResource;
 use App\Filament\Support\Fmt;
 use App\Models\Order;
+use App\Services\InvoiceService;
 use App\Support\Like;
+use App\Support\LocalTime;
+use App\Support\PhoneSearch;
 use Filament\Actions\ViewAction;
 use Filament\Forms\Components\DatePicker;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
+use Filament\Tables\Columns\Summarizers\Sum;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
@@ -106,7 +110,7 @@ class OrderResource extends Resource
                 TextEntry::make('confirmed_at')->label(__('admin.fields.confirmed_at'))->dateTime()->placeholder('-'),
                 TextEntry::make('expires_at')->label(__('admin.fields.expires_at'))->dateTime()->placeholder('-'),
                 TextEntry::make('cancelled_at')->label(__('admin.fields.cancelled_at'))->dateTime()->placeholder('-')
-                    ->helperText(fn (Order $r) => $r->cancel_reason),
+                    ->helperText(fn (Order $r) => Fmt::label('reasons', $r->cancel_reason)),
                 TextEntry::make('creator.name')->label(__('admin.fields.created_by'))->placeholder('-'),
                 TextEntry::make('notes')->label(__('admin.fields.notes'))->placeholder('-')->columnSpanFull(),
             ]),
@@ -135,7 +139,7 @@ class OrderResource extends Resource
                 // The tax invoice: its number, issue time (Saudi time) and the PDF itself.
                 TextEntry::make('invoice_number')->label(__('admin.orders.invoice_number'))->placeholder('-')->copyable()
                     ->helperText(fn (Order $record) => $record->invoice_issued_at?->timezone(config('farah.timezone'))->format('Y-m-d H:i'))
-                    ->url(fn (Order $record) => $record->invoice_number ? app(\App\Services\InvoiceService::class)->pdfUrl($record) : null, shouldOpenInNewTab: true)
+                    ->url(fn (Order $record) => $record->invoice_number ? app(InvoiceService::class)->pdfUrl($record) : null, shouldOpenInNewTab: true)
                     ->color('primary'),
             ]),
             Section::make(__('admin.orders.payment'))->columnSpan(1)->schema([
@@ -166,13 +170,15 @@ class OrderResource extends Resource
                     ->description(fn (Order $r) => Fmt::phone($r->user?->phone ?? $r->customer_phone))
                     ->searchable(query: fn (Builder $query, string $search) => $query->where(fn ($q) => $q
                         ->where('customer_name', 'like', Like::contains($search))
-                        ->orWhere('customer_phone', 'like', \App\Support\PhoneSearch::pattern($search))
-                        ->orWhereHas('user', fn ($u) => $u->where('name', 'like', Like::contains($search))->orWhere('phone', 'like', \App\Support\PhoneSearch::pattern($search))))),
+                        ->orWhere('customer_phone', 'like', PhoneSearch::pattern($search))
+                        ->orWhereHas('user', fn ($u) => $u->where('name', 'like', Like::contains($search))->orWhere('phone', 'like', PhoneSearch::pattern($search))))),
                 TextColumn::make('venue.name_ar')->formatStateUsing(Fmt::localized('venue.name'))->label(__('admin.fields.venue'))->limit(30)
                     ->searchable(query: fn (Builder $query, string $search) => $query->whereHas('venue', fn ($v) => $v->where('name_ar', 'like', Like::contains($search))->orWhere('name_en', 'like', Like::contains($search)))),
                 TextColumn::make('provider.name_ar')->formatStateUsing(Fmt::localized('provider.name'))->label(__('admin.fields.provider'))->limit(25)->toggleable(),
-                TextColumn::make('total')->label(__('admin.fields.total'))->formatStateUsing(static::money())->sortable(),
-                TextColumn::make('commission_amount')->label(__('admin.fields.commission'))->formatStateUsing(static::money())->sortable()->toggleable(),
+                TextColumn::make('total')->label(__('admin.fields.total'))->formatStateUsing(static::money())->sortable()
+                    ->summarize(Sum::make()->label('')->formatStateUsing(static::money())),
+                TextColumn::make('commission_amount')->label(__('admin.fields.commission'))->formatStateUsing(static::money())->sortable()->toggleable()
+                    ->summarize(Sum::make()->label('')->formatStateUsing(static::money())),
                 TextColumn::make('status')->label(__('admin.fields.status'))->badge(),
                 TextColumn::make('channel')->label(__('admin.fields.channel'))->badge()->color('gray')
                     ->formatStateUsing(fn ($state) => __("admin.orders.channels.{$state}")),
@@ -194,8 +200,8 @@ class OrderResource extends Resource
                         DatePicker::make('until')->label(__('admin.fields.to')),
                     ])
                     ->query(fn (Builder $query, array $data) => $query
-                        ->when($data['from'] ?? null, fn ($q, $d) => $q->where('created_at', '>=', \App\Support\LocalTime::startOfDay($d)))
-                        ->when($data['until'] ?? null, fn ($q, $d) => $q->where('created_at', '<=', \App\Support\LocalTime::endOfDay($d))))
+                        ->when($data['from'] ?? null, fn ($q, $d) => $q->where('created_at', '>=', LocalTime::startOfDay($d)))
+                        ->when($data['until'] ?? null, fn ($q, $d) => $q->where('created_at', '<=', LocalTime::endOfDay($d))))
                     ->indicateUsing(fn (array $data) => array_values(array_filter([
                         ($data['from'] ?? null) ? __('admin.fields.from').': '.$data['from'] : null,
                         ($data['until'] ?? null) ? __('admin.fields.to').': '.$data['until'] : null,

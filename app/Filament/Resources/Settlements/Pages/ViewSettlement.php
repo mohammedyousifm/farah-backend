@@ -47,7 +47,7 @@ class ViewSettlement extends ViewRecord
                             'max' => __('admin.settlements.receipt_size'),
                         ])
                         // The uploader's own "wrong type" line lists raw MIME types in broken Arabic: replace it.
-                        ->extraAlpineAttributes(['x-init' => 'const t = setInterval(() => { const root = $el.querySelector(".filepond--root"); const pond = root && window.FilePond && window.FilePond.find(root); if (pond) { pond.setOptions({ labelFileTypeNotAllowed: '.json_encode(__('admin.settlements.receipt_type_short'), JSON_UNESCAPED_UNICODE | JSON_HEX_QUOT | JSON_HEX_APOS).', fileValidateTypeLabelExpectedTypes: '.json_encode(__('admin.settlements.receipt_types_list'), JSON_UNESCAPED_UNICODE | JSON_HEX_QUOT | JSON_HEX_APOS).' }); clearInterval(t) } }, 200); setTimeout(() => clearInterval(t), 15000)']),
+                        ->extraAlpineAttributes(['x-init' => 'let t = setInterval(function () { var root = $el.querySelector(\'.filepond--root\'); var pond = root ? (window.FilePond ? window.FilePond.find(root) : null) : null; if (pond) { pond.setOptions({ labelFileTypeNotAllowed: \''.addslashes(__('admin.settlements.receipt_type_short')).'\', fileValidateTypeLabelExpectedTypes: \''.addslashes(__('admin.settlements.receipt_types_list')).'\' }); clearInterval(t); } }, 200); setTimeout(function () { clearInterval(t); }, 15000)']),
                 ])
                 ->action(fn (array $data) => Act::run(fn () => $this->service()->markPaid(
                     $s, auth()->user(), $data['reference'], $data['receipt'] ?? null,

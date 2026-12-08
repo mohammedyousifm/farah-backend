@@ -462,6 +462,10 @@ class RefundService
 
     private function assertRefundable(Order $order): void
     {
+        // A counter booking was paid at the store: Farah holds no money for it, so there is nothing to give back.
+        if ($order->channel === 'offline') {
+            throw new BusinessException(__('api.refunds.offline_order'), 'offline_order');
+        }
         if (! $order->isStanding()) {
             throw new BusinessException(__('api.refunds.order_not_refundable'), 'order_not_refundable');
         }

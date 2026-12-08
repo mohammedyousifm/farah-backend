@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\Auditable;
 use App\Models\Concerns\Localized;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -43,11 +44,17 @@ use Illuminate\Support\Facades\Storage;
  */
 class HomeSectionItem extends Model
 {
+    use Auditable;
     use Localized;
 
     public const LINK_TYPES = ['none', 'venue', 'category', 'sector', 'provider', 'url'];
 
     protected $guarded = ['id'];
+
+    protected function casts(): array
+    {
+        return ['is_active' => 'boolean'];
+    }
 
     public function section(): BelongsTo
     {

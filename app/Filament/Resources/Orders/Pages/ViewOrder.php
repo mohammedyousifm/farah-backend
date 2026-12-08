@@ -20,7 +20,7 @@ class ViewOrder extends ViewRecord
     {
         return [
             Action::make('refund')->label(__('admin.actions.refund'))->icon('heroicon-o-arrow-uturn-left')->color('danger')
-                ->visible(fn (Order $record) => Act::can('refunds.manage') && $record->isPaid() && $record->refundableAmount() > 0)
+                ->visible(fn (Order $record) => Act::can('refunds.manage') && $record->channel !== 'offline' && $record->isPaid() && $record->refundableAmount() > 0)
                 ->modalDescription(fn (Order $record) => __('admin.orders.refund_hint', ['max' => number_format($record->refundableAmount(), 2)]))
                 ->fillForm(fn (Order $record) => ['amount' => $record->refundableAmount()])
                 ->schema(fn (Order $record) => [

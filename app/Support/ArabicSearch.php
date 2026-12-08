@@ -2,6 +2,8 @@
 
 namespace App\Support;
 
+use Illuminate\Database\Eloquent\Builder;
+
 /**
  * Search the way people type Arabic: «جده» finds «جدة», «الملقى» finds «الملقا», «احمد» finds «أحمد»,
  * and «بلاي ستيشن» finds «بلايستيشن» (and the other way round).
@@ -57,5 +59,20 @@ class ArabicSearch
         }
 
         return $sql;
+    }
+
+    /**
+     * Adds "the name holds every typed word, in any spelling" to a query (admin lists): «ساره» finds «سارة».
+     * $column is a column name from the code, never user input.
+     */
+    public static function whereName(Builder $query, string $column, string $term): Builder
+    {
+        foreach (self::words($term) as $spellings) {
+            $query->where(fn ($q) => collect($spellings)->each(fn (string $spelling) => $q->orWhereRaw(
+                'LOWER('.self::column($column).') LIKE ?', [Like::contains($spelling)],
+            )));
+        }
+
+        return $query;
     }
 }

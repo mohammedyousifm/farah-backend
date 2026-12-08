@@ -191,7 +191,7 @@ class HomeFeedService
         $open = $linked->isEmpty() ? collect() : Venue::visible()->whereIn('id', $linked)->pluck('id');
 
         return $section->items
-            ->filter(fn (HomeSectionItem $item) => $item->link_type !== 'venue' || $open->contains((int) $item->link_value))
+            ->filter(fn (HomeSectionItem $item) => $item->is_active !== false && ($item->link_type !== 'venue' || $open->contains((int) $item->link_value)))
             ->values();
     }
 }

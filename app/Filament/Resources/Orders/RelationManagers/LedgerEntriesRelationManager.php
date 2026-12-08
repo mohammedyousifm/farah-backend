@@ -16,7 +16,7 @@ class LedgerEntriesRelationManager extends RelationManager
 
     protected static string $relationship = 'ledgerEntries';
 
-    protected static string $permissionModule = 'orders';
+    protected static string $permissionModule = 'ledger';
 
     public function isReadOnly(): bool
     {

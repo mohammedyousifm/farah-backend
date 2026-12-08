@@ -14,6 +14,7 @@ use App\Filament\Provider\Support\ProviderAccess;
 use App\Filament\Support\Fmt;
 use App\Models\Order;
 use App\Support\Like;
+use App\Support\LocalTime;
 use Filament\Actions\ViewAction;
 use Filament\Forms\Components\DatePicker;
 use Filament\Infolists\Components\TextEntry;
@@ -87,7 +88,7 @@ class OrderResource extends Resource
                 TextEntry::make('created_at')->label(__('provider.fields.created_at'))->dateTime('Y-m-d H:i'),
                 TextEntry::make('confirmed_at')->label(__('provider.fields.confirmed_at'))->dateTime('Y-m-d H:i')->placeholder('-'),
                 TextEntry::make('cancelled_at')->label(__('provider.fields.cancelled_at'))->dateTime('Y-m-d H:i')->placeholder('-')
-                    ->helperText(fn (Order $r) => $r->cancel_reason),
+                    ->helperText(fn (Order $r) => Fmt::label('reasons', $r->cancel_reason)),
                 TextEntry::make('creator.name')->label(__('provider.fields.created_by'))->placeholder('-'),
                 TextEntry::make('notes')->label(__('provider.fields.notes'))->placeholder('-')->columnSpanFull(),
             ]),
@@ -158,8 +159,8 @@ class OrderResource extends Resource
                         DatePicker::make('until')->label(__('provider.fields.until')),
                     ])
                     ->query(fn (Builder $query, array $data) => $query
-                        ->when($data['from'] ?? null, fn ($q, $d) => $q->where('created_at', '>=', \App\Support\LocalTime::startOfDay($d)))
-                        ->when($data['until'] ?? null, fn ($q, $d) => $q->where('created_at', '<=', \App\Support\LocalTime::endOfDay($d)))),
+                        ->when($data['from'] ?? null, fn ($q, $d) => $q->where('created_at', '>=', LocalTime::startOfDay($d)))
+                        ->when($data['until'] ?? null, fn ($q, $d) => $q->where('created_at', '<=', LocalTime::endOfDay($d)))),
             ])
             ->filtersFormColumns(2)
             ->recordActions([ViewAction::make()]);

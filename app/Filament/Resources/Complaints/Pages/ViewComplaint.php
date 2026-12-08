@@ -14,6 +14,7 @@ use Filament\Actions\ActionGroup;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Resources\Pages\ViewRecord;
+use Livewire\Attributes\On;
 
 /** Complaint workflow; every change goes through ComplaintService (locks, validates, audits, notifies). */
 class ViewComplaint extends ViewRecord
@@ -37,6 +38,14 @@ class ViewComplaint extends ViewRecord
     protected function runAndRefresh(callable $callback, ?string $success = null): void
     {
         Act::run($callback, $success);
+        $this->complaint()->refresh();
+        $this->dispatch('complaint-changed'); // the conversation box below follows (its reply button)
+    }
+
+    /** A reply sent from the conversation box may have moved the complaint to "in progress". */
+    #[On('complaint-replied')]
+    public function reloadComplaint(): void
+    {
         $this->complaint()->refresh();
     }
 
@@ -80,7 +89,9 @@ class ViewComplaint extends ViewRecord
                     ->visible($can)
                     ->schema([
                         Select::make('status')->label(__('admin.fields.status'))->required()
+                            // "Resolved" and "closed" have their own buttons (a resolution text, a message to the customer).
                             ->options(fn () => collect(ComplaintService::TRANSITIONS[$this->complaint()->status->value] ?? [])
+                                ->reject(fn (string $s) => in_array($s, [ComplaintStatus::Resolved->value, ComplaintStatus::Closed->value], true))
                                 ->mapWithKeys(fn (string $s) => [$s => ComplaintStatus::from($s)->getLabel()])->all()),
                     ])
                     ->action(fn (array $data) => $this->runAndRefresh(fn () => $this->service()->changeStatus(

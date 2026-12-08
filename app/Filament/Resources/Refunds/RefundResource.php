@@ -167,7 +167,7 @@ class RefundResource extends Resource
                 TextEntry::make('processed_at')->label(__('admin.fields.processed_at'))->dateTime()->placeholder('-'),
                 TextEntry::make('items_display')->label(__('admin.resources.bookings.plural'))
                     ->state(fn (Refund $r) => static::itemsSummary($r))->placeholder(__('admin.refunds.whole_order')),
-                TextEntry::make('reason')->label(__('admin.fields.reason'))->placeholder('-')->columnSpanFull(),
+                TextEntry::make('reason')->label(__('admin.fields.reason'))->placeholder('-')->columnSpanFull()->formatStateUsing(fn ($state) => Fmt::label('reasons', $state)),
                 TextEntry::make('admin_notes')->label(__('admin.fields.admin_notes'))->placeholder('-')->columnSpanFull(),
             ]),
         ]);
@@ -205,7 +205,7 @@ class RefundResource extends Resource
                 TextColumn::make('amount')->label(__('admin.fields.amount'))->formatStateUsing(fn ($state) => Fmt::sar($state))->sortable(),
                 TextColumn::make('type')->label(__('admin.fields.type'))->formatStateUsing(fn ($state) => __("admin.refunds.types.{$state}"))->badge()->color('gray'),
                 TextColumn::make('status')->label(__('admin.fields.status'))->badge(),
-                TextColumn::make('reason')->label(__('admin.fields.reason'))->limit(40)->placeholder('-')->wrap(),
+                TextColumn::make('reason')->label(__('admin.fields.reason'))->limit(40)->placeholder('-')->wrap()->formatStateUsing(fn ($state) => Fmt::label('reasons', $state)),
                 TextColumn::make('created_at')->label(__('admin.fields.created_at'))->since()->sortable(),
             ])
             ->filters([

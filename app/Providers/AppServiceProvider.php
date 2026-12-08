@@ -12,6 +12,7 @@ use App\Models\CommissionRule;
 use App\Models\Complaint;
 use App\Models\Dispute;
 use App\Models\HomeSection;
+use App\Models\HomeSectionItem;
 use App\Models\Order;
 use App\Models\Page;
 use App\Models\Plan;
@@ -56,6 +57,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Foundation\Http\Events\RequestHandled;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
@@ -123,6 +125,7 @@ class AppServiceProvider extends ServiceProvider
             'review' => Review::class,
             'commission_rule' => CommissionRule::class,
             'home_section' => HomeSection::class,
+            'home_section_item' => HomeSectionItem::class,
             'page' => Page::class,
             'recommendation_rule' => RecommendationRule::class,
             'plan' => Plan::class,
@@ -135,6 +138,14 @@ class AppServiceProvider extends ServiceProvider
         Gate::before(fn (User $user) => $user->hasRole('super_admin') ? true : null);
 
         $this->harden();
+
+        // The guest home feed is kept for three minutes; a change to what it shows starts a fresh copy at once.
+        $freshHome = fn () => Cache::forever('api.home.rev', (string) hrtime(true));
+        foreach ([HomeSection::class, HomeSectionItem::class] as $model) {
+            $model::saved($freshHome);
+            $model::deleted($freshHome);
+        }
+        Venue::updated(fn (Venue $venue) => $venue->wasChanged('status') ? $freshHome() : null);
         $this->recordSignIns();
 
         // An upload field's value is a path the browser sends back: without this a dashboard user could point their
@@ -235,6 +246,9 @@ class AppServiceProvider extends ServiceProvider
         Event::listen(Login::class, function (Login $event) use ($panel) {
             if ($panel($event->guard)) {
                 AuditLog::record('auth.login', $event->user instanceof Model ? $event->user : null, [], ['guard' => $event->guard]);
+                if ($event->user instanceof User) {
+                    $event->user->forceFill(['last_login_at' => now()])->saveQuietly();
+                }
             }
         });
         Event::listen(Failed::class, function (Failed $event) use ($panel) {

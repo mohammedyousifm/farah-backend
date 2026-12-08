@@ -10,6 +10,7 @@ use App\Models\ComplaintReply;
 use App\Models\User;
 use App\Notifications\SystemNotification;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 /**
  * Support tickets: open → in_progress → resolved → closed (resolved / closed can be re-opened).
@@ -68,6 +69,10 @@ class ComplaintService
                 AuditLog::record('complaint.status_changed', $locked, ['status' => $old], ['status' => $next->value, 'by' => $by->id]);
             }
 
+            if (! $isCustomer) {
+                AuditLog::record($internal ? 'complaint.note_added' : 'complaint.replied', $locked, [], ['by' => $by->id, 'message' => Str::limit($reply->body, 200)]);
+            }
+
             $complaint->setRawAttributes($locked->getAttributes(), true);
 
             return $reply;
@@ -93,7 +98,13 @@ class ComplaintService
 
     public function close(Complaint $complaint, User $by): Complaint
     {
-        return $this->changeStatus($complaint, ComplaintStatus::Closed, $by);
+        $complaint = $this->changeStatus($complaint, ComplaintStatus::Closed, $by);
+
+        if ($complaint->user) {
+            SystemNotification::send($complaint->user, 'complaint_closed', ['number' => $complaint->number], ['complaint_id' => $complaint->id]);
+        }
+
+        return $complaint;
     }
 
     public function changeStatus(Complaint $complaint, ComplaintStatus $to, User $by, ?string $resolution = null): Complaint

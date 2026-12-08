@@ -37,6 +37,7 @@ return [
     'sector_request_rejected' => ['title' => 'لم يتم قبول طلب نوع النشاط', 'body' => ':name. السبب: :reason'],
     'complaint_replied' => ['title' => 'رد على بلاغك', 'body' => 'تم الرد على البلاغ :number.'],
     'dispute_resolved' => ['title' => 'تم البت في النزاع', 'body' => 'تم إغلاق النزاع :number.'],
+    'complaint_closed' => ['title' => 'أُغلق البلاغ', 'body' => 'أُغلق البلاغ :number. إن احتجت مساعدة إضافية فأرسل بلاغاً جديداً من التطبيق.'],
     'complaint_resolved' => ['title' => 'تم حل البلاغ', 'body' => 'تم حل البلاغ :number. يمكنك الرد من التطبيق إن احتجت مساعدة إضافية.'],
     'team_invited' => ['title' => 'تمت إضافتك إلى فريق', 'body' => 'تمت إضافتك إلى :provider بصلاحية :role. سجّل الدخول برقم جوالك للبدء.'],
     'review_prompt' => ['title' => 'كيف كانت تجربتك؟', 'body' => 'انتهى وقت حجزك في :venue. قيّم زيارتك في أقل من دقيقة.'],

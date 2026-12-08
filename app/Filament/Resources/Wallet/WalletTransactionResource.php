@@ -10,11 +10,13 @@ use App\Filament\Resources\Wallet\Pages\ListWalletTransactions;
 use App\Filament\Support\Act;
 use App\Filament\Support\Fmt;
 use App\Models\Complaint;
+use App\Models\Setting;
 use App\Models\User;
 use App\Models\WalletTransaction;
 use App\Services\OtpService;
 use App\Services\WalletService;
-use App\Models\Setting;
+use App\Support\ArabicSearch;
+use App\Support\PhoneSearch;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Checkbox;
 use Filament\Forms\Components\Select;
@@ -150,7 +152,8 @@ class WalletTransactionResource extends Resource
             ->defaultSort('id', 'desc')
             ->columns([
                 TextColumn::make('created_at')->label(__('admin.fields.created_at'))->dateTime()->sortable(),
-                TextColumn::make('user.name')->label(__('admin.fields.customer'))->weight('bold')->searchable()
+                TextColumn::make('user.name')->label(__('admin.fields.customer'))->weight('bold')->searchable(query: fn (Builder $query, string $search) => $query->whereHas('user', fn ($u) => $u
+                    ->where(fn ($w) => ArabicSearch::whereName($w, 'name', $search)->orWhere('phone', 'like', PhoneSearch::pattern($search)))))
                     ->description(fn (WalletTransaction $record) => Fmt::phone($record->user?->phone)),
                 TextColumn::make('type')->label(__('admin.fields.type'))->badge(),
                 TextColumn::make('amount')->label(__('admin.fields.amount'))

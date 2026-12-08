@@ -83,6 +83,7 @@ class KpiService
         $refunded = (float) ($paid->refunded ?? 0);
 
         $commission = (float) LedgerEntry::where('account', 'platform')
+            ->whereNotIn('order_id', Order::where('channel', 'offline')->select('id')) // counter bookings carry no commission
             ->whereBetween('created_at', [$from, $to])
             ->sum('amount');
 
@@ -123,8 +124,11 @@ class KpiService
         $queues = [
             'providers' => Provider::where('status', ProviderStatus::Pending)->whereNotNull('submitted_at'), // sent for approval, not still being filled
             'documents' => ProviderDocument::where('status', DocumentStatus::Pending),
-            'venues' => Venue::where('status', VenueStatus::PendingReview),
-            'activities' => Activity::where('review_status', Activity::PENDING),
+            // Nothing can be decided on a store while its provider is rejected or suspended: not counted as waiting.
+            'venues' => Venue::where('status', VenueStatus::PendingReview)
+                ->whereHas('provider', fn ($p) => $p->whereIn('status', [ProviderStatus::Pending, ProviderStatus::Approved])),
+            'activities' => Activity::where('review_status', Activity::PENDING)
+                ->whereHas('venue.provider', fn ($p) => $p->whereIn('status', [ProviderStatus::Pending, ProviderStatus::Approved])),
             'sector_requests' => SectorRequest::where('status', RequestStatus::Pending),
             'refunds' => Refund::where('status', RefundStatus::Requested),
             'disputes' => Dispute::whereIn('status', ['open', 'under_review']),

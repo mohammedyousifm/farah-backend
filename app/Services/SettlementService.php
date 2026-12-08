@@ -55,7 +55,7 @@ class SettlementService
             $net = round($entries->sum('amount'), 2);
 
             if ($net <= 0 || ($enforceMinimum && $net < (float) Setting::get('settlement_min_amount'))) {
-                throw new BusinessException(__('admin.settlements.below_minimum', ['amount' => number_format($net, 2)]), 'below_minimum');
+                throw new BusinessException(__('admin.settlements.below_minimum', ['amount' => number_format($net, 2), 'min' => number_format((float) Setting::get('settlement_min_amount'), 2)]), 'below_minimum');
             }
 
             $settlement = Settlement::create([

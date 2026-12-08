@@ -107,6 +107,7 @@ return [
         'customers_only' => 'The wallet is for customer accounts only.',
     ],
     'refunds' => [
+        'offline_order' => 'This is a counter booking paid at the store, so Farah has nothing to refund. The store can cancel it from the order page.',
         'checked_in' => 'You were checked in for this booking, so it is not refundable under the policy. If something went wrong, send a complaint from the app.',
         'reduction_needs_reason' => 'Write in the notes why the amount is lower than the customer asked for.',
         'already_requested' => 'A refund request for this order is already under review.',

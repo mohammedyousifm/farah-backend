@@ -114,7 +114,7 @@ class CatalogController extends Controller
             return HomeSectionResource::collection($feed->build($user, $cityId, $point))->response($request);
         }
 
-        return $this->cached($request, 'home.'.(int) $cityId, 180, fn () => HomeSectionResource::collection($feed->build(null, $cityId)));
+        return $this->cached($request, 'home.'.Cache::get('api.home.rev', 0).'.'.(int) $cityId, 180, fn () => HomeSectionResource::collection($feed->build(null, $cityId)));
     }
 
     /** A public list rendered once per language and reused for $seconds. */

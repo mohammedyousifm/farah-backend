@@ -2,15 +2,16 @@
 
 namespace App\Filament\Resources\Providers\Pages;
 
-use App\Models\Bank;
 use App\Enums\InternalRating;
 use App\Enums\ProviderStatus;
 use App\Filament\Resources\Providers\ProviderResource;
 use App\Filament\Support\Act;
 use App\Filament\Support\SaudiInput;
+use App\Models\Bank;
 use App\Models\Provider;
 use App\Services\ProviderService;
 use App\Services\SettlementService;
+use App\Support\LocalTime;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
 use Filament\Actions\EditAction;
@@ -41,7 +42,11 @@ class ViewProvider extends ViewRecord
         return [
             Action::make('approve')->label(__('admin.actions.approve'))->icon('heroicon-o-check-badge')->color('success')
                 ->visible(fn () => $can() && ! $p->isDraft() && in_array($p->status, [ProviderStatus::Pending, ProviderStatus::Rejected], true))
-                ->modalDescription(__('admin.providers.approve_hint'))
+                ->modalDescription(fn () => trim(__('admin.providers.approve_hint').' '.collect([
+                    blank($p->iban) ? __('admin.providers.approve_no_bank') : null,
+                    $p->venues()->whereDoesntHave('media')->exists() ? __('admin.providers.approve_no_photos') : null,
+                    $p->venues()->where(fn ($v) => $v->whereNull('lat')->orWhereNull('lng'))->exists() ? __('admin.providers.approve_no_location') : null,
+                ])->filter()->implode(' ')))
                 ->schema([
                     CheckboxList::make('sector_ids')->label(__('admin.fields.approved_sectors'))
                         ->options(fn () => $p->sectors()->pluck('sectors.name_ar', 'sectors.id'))
@@ -69,7 +74,7 @@ class ViewProvider extends ViewRecord
             ActionGroup::make([
                 Action::make('generate_settlement')->label(__('admin.actions.generate_settlement'))->icon('heroicon-o-document-currency-dollar')
                     ->visible(fn () => auth()->user()?->can('settlements.manage') && $p->status === ProviderStatus::Approved)
-                    ->schema([DatePicker::make('until')->label(__('admin.fields.until'))->default(fn () => \App\Support\LocalTime::today())->required()])
+                    ->schema([DatePicker::make('until')->label(__('admin.fields.until'))->default(fn () => LocalTime::today())->required()])
                     ->action(fn (array $data) => Act::run(fn () => app(SettlementService::class)->generate($p, Carbon::parse($data['until']), auth()->user(), false))),
 
                 Act::withReason('suspend', __('admin.actions.suspend'), fn (Provider $r, string $reason) => $this->service()->suspend($r, auth()->user(), $reason), 'danger', 'heroicon-o-pause-circle')
