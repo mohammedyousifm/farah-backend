@@ -30,17 +30,25 @@ class ImageShrinker
             if (max($width, $height) <= $maxSide || $width * $height > 60_000_000) {
                 return false;
             }
+            $ratio = $maxSide / max($width, $height);
+            // Running out of memory cannot be caught, so the room is checked first: the file itself, the opened
+            // picture (about 5 bytes a pixel) and the smaller copy. A photo there is no room for stays as it is.
+            $needed = (int) (filesize($file) + $width * $height * 5 * (1 + $ratio * $ratio) + 16 * 1024 * 1024);
+            if (! self::room($needed)) {
+                return false;
+            }
 
             $source = @imagecreatefromstring((string) file_get_contents($file));
             if (! $source) {
                 return false;
             }
-            $ratio = $maxSide / max($width, $height);
             $target = imagescale($source, max(1, (int) round($width * $ratio)), max(1, (int) round($height * $ratio)), IMG_BICUBIC);
             if (! $target) {
                 return false;
             }
             imagesavealpha($target, true);
+
+            unset($source); // the full-size picture is no longer needed
 
             $temp = $file.'.tmp';
             $saved = match ($type) {
@@ -48,6 +56,7 @@ class ImageShrinker
                 IMAGETYPE_PNG => imagepng($target, $temp, 8),
                 default => imagewebp($target, $temp, 84),
             };
+            unset($target);
 
             return $saved && filesize($temp) < filesize($file) ? rename($temp, $file) : (@unlink($temp) && false);
         } catch (\Throwable $e) {
@@ -55,5 +64,20 @@ class ImageShrinker
 
             return false;
         }
+    }
+
+    /** True when $bytes more fit under the memory limit, raising the limit (to 512 MB at most) when that is what it takes. */
+    private static function room(int $bytes): bool
+    {
+        $limit = ini_parse_quantity((string) ini_get('memory_limit'));
+        if ($limit <= 0) {
+            return true; // no limit
+        }
+        $wanted = memory_get_usage(true) + $bytes;
+        if ($wanted <= $limit) {
+            return true;
+        }
+
+        return $wanted <= 512 * 1024 * 1024 && @ini_set('memory_limit', '512M') !== false;
     }
 }
