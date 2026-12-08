@@ -33,6 +33,12 @@ class CategoryResource extends Resource
 
     protected static string $permissionModule = 'sectors';
 
+    /** Names and pictures shown in the app: the content team edits them too. */
+    public static function canManage(): bool
+    {
+        return (bool) (auth()->user()?->can('sectors.manage') || auth()->user()?->can('content.manage'));
+    }
+
     protected static string $langKey = 'categories';
 
     protected static string|\UnitEnum|null $navigationGroup = NavGroup::Catalog;

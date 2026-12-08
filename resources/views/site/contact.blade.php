@@ -5,7 +5,7 @@
     $channels = array_filter([
         $phoneHref ? ['icon' => 'phone', 'label' => __('site.contact.phone'), 'hint' => __('site.contact.phone_hint'), 'value' => $supportPhone, 'href' => 'tel:'.$phoneHref, 'ltr' => true] : null,
         $supportEmail ? ['icon' => 'envelope', 'label' => __('site.contact.email'), 'hint' => __('site.contact.email_hint'), 'value' => $supportEmail, 'href' => 'mailto:'.$supportEmail, 'ltr' => true] : null,
-        $phoneHref ? ['icon' => 'chat-bubble-left-right', 'label' => __('site.contact.whatsapp'), 'hint' => __('site.contact.whatsapp_hint'), 'value' => $supportPhone, 'href' => 'https://wa.me/'.ltrim($phoneHref, '+'), 'ltr' => true, 'external' => true] : null,
+        ($supportWhatsapp ?? null) ? ['icon' => 'chat-bubble-left-right', 'label' => __('site.contact.whatsapp'), 'hint' => __('site.contact.whatsapp_hint'), 'value' => $supportWhatsapp, 'href' => 'https://wa.me/'.preg_replace('/\D/', '', (string) $supportWhatsapp), 'ltr' => true, 'external' => true] : null,
     ]);
     $icon = fn (string $name) => svg('heroicon-o-'.$name, 'ico')->toHtml();
 @endphp

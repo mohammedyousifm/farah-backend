@@ -51,6 +51,7 @@ return [
         'ledger_adjustment_max' => 5000,           // SAR, largest single manual ledger adjustment (either sign)
         'settlement_two_person' => false,          // true: who created/approved a settlement cannot approve/pay it
         'support_phone' => '+966500000000',
+        'support_whatsapp' => '', // empty: WhatsApp uses the support phone
         'support_email' => 'support@farah.sa',
         'platform_name_ar' => 'فرة',
         'platform_name_en' => 'Farah',
@@ -76,10 +77,10 @@ return [
         // Each role: what its daily work needs, and nothing beyond it. A provider's bank details (IBAN) are changed
         // only by someone who may manage settlements (finance, super admin) — see ProviderResource::canEditBank().
         // Existing installs get additions through a data migration (the seeder only runs on a fresh database).
-        'operations' => ['dashboard', 'providers', 'documents', 'sectors', 'venues', 'users.view', 'reviews', 'complaints.view', 'orders.view', 'audit_logs.view', 'integrations.view'],
+        'operations' => ['dashboard', 'providers', 'documents', 'sectors', 'venues', 'users', 'reviews', 'complaints.view', 'orders.view', 'audit_logs.view', 'integrations.view'],
         'finance' => ['dashboard', 'orders', 'refunds', 'disputes', 'settlements', 'commissions', 'ledger', 'wallet', 'plans', 'reports', 'providers.view', 'users.view', 'venues.view'],
-        'content' => ['dashboard', 'content', 'notifications', 'venues.view', 'sectors.view', 'reviews.view'],
-        'support' => ['dashboard', 'complaints', 'reviews', 'disputes', 'orders.view', 'users.view', 'venues.view', 'providers.view', 'refunds.view', 'wallet'],
+        'content' => ['dashboard', 'content', 'notifications', 'venues.view', 'sectors.view', 'reviews.view', 'users.view'],
+        'support' => ['dashboard', 'complaints', 'reviews', 'disputes', 'orders.view', 'users', 'venues.view', 'providers.view', 'refunds.view', 'wallet'],
     ],
 
     // The customer wallet: refunds, compensation and rewards only (no top-up).

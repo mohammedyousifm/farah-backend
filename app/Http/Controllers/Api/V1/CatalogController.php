@@ -35,6 +35,7 @@ class CatalogController extends Controller
             'prices_include_vat' => (bool) Setting::get('prices_include_vat'),
             'support' => [
                 'phone' => Setting::get('support_phone'),
+                'whatsapp' => Setting::get('support_whatsapp') ?: Setting::get('support_phone'),
                 'email' => Setting::get('support_email'),
             ],
             'min_app_version' => [

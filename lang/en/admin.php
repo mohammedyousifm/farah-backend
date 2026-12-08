@@ -154,6 +154,7 @@ return [
         'overview' => 'Overview',
     ],
     'actions' => [
+        'notify_user' => 'Send notification',
         'wallet_grant' => 'Add wallet balance',
         'compensate' => 'Compensate the customer',
         'open_map' => 'Open on the map',
@@ -191,6 +192,7 @@ return [
         'add_option' => 'Add option',
     ],
     'fields' => [
+        'support_whatsapp' => 'Support WhatsApp',
         'phone_verified_at' => 'Phone verified',
         'cancel_reason' => 'Cancel reason',
         'suspended_with_provider' => 'Suspended with provider',
@@ -811,6 +813,7 @@ return [
             'document_expiry_warning_days' => 'Document expiry warning (days)',
             'required_document_types' => 'Documents required from every provider',
             'support_phone' => 'Support phone',
+            'support_whatsapp' => 'Support WhatsApp',
             'support_email' => 'Support email',
             'platform_name_ar' => 'Platform name (Arabic)',
             'platform_name_en' => 'Platform name (English)',
@@ -823,6 +826,7 @@ return [
             'required_document_types' => 'Shown to the provider on the “Register and documents” page with an attach button each; the account is not approved before they are. Activity licences are set on the activity type itself.',
             'maintenance_mode' => 'The app shows a maintenance message and stops bookings.',
             'settlement_two_person' => 'When on: whoever created a settlement cannot approve it and whoever approved it cannot mark it paid (super admin excepted). Leave off if one person runs finance.',
+            'support_whatsapp' => 'Leave empty to use the support phone for WhatsApp.',
             'max_pending_orders_per_customer' => 'Stops slots being held without paying. 0 = no limit.',
         ],
     ],
@@ -835,6 +839,7 @@ return [
         'system' => 'System',
     ],
     'audit_actions' => [
+        'user' => ['notified' => 'Notification to one customer'],
         'review' => ['hidden' => 'Review hidden', 'published' => 'Review published', 'reply_removed' => 'Store reply removed from a review'],
         'complaint' => ['status_changed' => 'Complaint status changed', 'replied' => 'Reply to a complaint', 'note_added' => 'Internal note on a complaint', 'assigned' => 'Complaint assigned', 'priority_changed' => 'Complaint priority changed'],
         'wallet' => ['granted' => 'Credit added to a customer wallet'],
@@ -1205,6 +1210,10 @@ return [
         'already_paid' => 'Order paid through another attempt',
     ],
     'genders' => ['male' => 'Male', 'female' => 'Female'],
+    'users' => [
+        'notify_hint' => 'Only this customer receives it in the app, and it is written to the audit log.',
+        'notify_sent' => 'The notification was sent to the customer.',
+    ],
     'session' => [
         'expired' => 'Your session ended after a period of inactivity or reached its time limit. Please sign in again.',
     ],

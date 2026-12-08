@@ -9,8 +9,8 @@ use App\Models\City;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\TextInput;
-use Filament\Notifications\Notification;
 use Filament\Forms\Components\Toggle;
+use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Tables\Columns\TextColumn;
@@ -24,6 +24,12 @@ class CityResource extends Resource
     protected static ?string $model = City::class;
 
     protected static string $permissionModule = 'sectors';
+
+    /** Names and pictures shown in the app: the content team edits them too. */
+    public static function canManage(): bool
+    {
+        return (bool) (auth()->user()?->can('sectors.manage') || auth()->user()?->can('content.manage'));
+    }
 
     protected static string $langKey = 'cities';
 

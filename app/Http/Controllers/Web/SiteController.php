@@ -22,6 +22,7 @@ abstract class SiteController extends Controller
         return view($view, $data + [
             'isRtl' => app()->getLocale() === 'ar',
             'supportPhone' => Setting::get('support_phone'),
+            'supportWhatsapp' => Setting::get('support_whatsapp') ?: Setting::get('support_phone'),
             'supportEmail' => Setting::get('support_email'),
             'footerPages' => self::publishedPages(),
         ]);

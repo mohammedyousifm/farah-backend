@@ -43,7 +43,8 @@ trait ModuleResource
             return Response::deny();
         }
 
-        return $user->can("{$module}.manage") ? Response::allow() : Response::deny();
+        // canManage(): the module's "manage" permission, unless a resource widens it (cities and categories).
+        return static::canManage() ? Response::allow() : Response::deny();
     }
 
     public static function canManage(): bool
