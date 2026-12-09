@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Enums\OrderStatus;
 use App\Enums\PlanFeature;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\Customer\AvailabilityRequest;
@@ -11,6 +12,7 @@ use App\Http\Resources\PublicReviewResource;
 use App\Http\Resources\VenueCardResource;
 use App\Http\Resources\VenueResource;
 use App\Models\Activity;
+use App\Models\Booking;
 use App\Models\Provider;
 use App\Models\Venue;
 use App\Services\AvailabilityService;
@@ -174,6 +176,28 @@ class VenueController extends Controller
             }
         }
 
+        // Times this customer holds with an order not paid yet: the app shows "complete payment" on them
+        // instead of "booked", so the customer does not take the hold for somebody else's booking.
+        $mine = [];
+        if ($customer = $request->user('sanctum')) {
+            $mine = Booking::query()
+                ->where('activity_id', $model->id)
+                ->whereHas('order', fn ($q) => $q->where('user_id', $customer->id)
+                    ->where('status', OrderStatus::PendingPayment)->where('expires_at', '>', now()))
+                ->get(['order_id', 'resource_id', 'starts_at', 'ends_at'])
+                ->map(fn ($b) => [$b->resource_id, $b->starts_at->getTimestamp(), $b->ends_at->getTimestamp(), $b->order_id])->all();
+        }
+        $unpaid = function (int $resourceId, array $slot) use ($mine): ?int {
+            foreach ($mine as [$resource, $from, $to, $orderId]) {
+                if ($resource === $resourceId && $slot['status'] === 'booked'
+                    && $slot['starts_at']->getTimestamp() >= $from && $slot['starts_at']->getTimestamp() < $to) {
+                    return $orderId;
+                }
+            }
+
+            return null;
+        };
+
         return response()->json(['data' => [
             'activity_id' => $model->id,
             'venue_id' => $model->venue_id,
@@ -196,6 +220,8 @@ class VenueController extends Controller
                     'time' => $slot['starts_at']->setTimezone($timezone)->format('H:i'),
                     'end_time' => $slot['ends_at']->setTimezone($timezone)->format('H:i'),
                     'status' => $slot['status'],
+                    // the customer's own unpaid order holding this time (null for everyone else)
+                    'unpaid_order_id' => $unpaid($row['resource']->id, $slot),
                     // true = left over from last night's opening hours (listed before today's own slots)
                     'tonight' => $slot['tonight'] ?? false,
                 ], [...array_map(fn (array $slot) => $slot + ['tonight' => true], $tonight[$row['resource']->id] ?? []), ...$row['slots']]),
