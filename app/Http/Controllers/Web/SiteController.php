@@ -13,7 +13,7 @@ use Illuminate\View\View;
 abstract class SiteController extends Controller
 {
     /** Static pages served at /{slug}, in footer order. */
-    public const PAGE_SLUGS = ['about', 'terms', 'privacy', 'refund-policy'];
+    public const PAGE_SLUGS = ['about', 'terms', 'privacy', 'refund-policy', 'delete-account'];
 
     protected function render(Request $request, string $view, array $data = []): View
     {

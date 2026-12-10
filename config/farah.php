@@ -99,6 +99,10 @@ return [
         // Fixed code accepted ONLY in local/testing so the mobile team can log in without SMS.
         // Any other environment (staging, production, ...) requires the real code.
         'dev_code' => in_array(env('APP_ENV'), ['local', 'testing'], true) ? env('OTP_DEV_CODE', '1234') : null,
+        // The app stores' reviewer cannot receive an SMS: this ONE number signs in with this fixed code and
+        // is never sent a message. Both empty = off. Give the pair to Google Play / App Store review only.
+        'review_phone' => env('OTP_REVIEW_PHONE'),
+        'review_code' => env('OTP_REVIEW_CODE'),
     ],
 
     'api' => [

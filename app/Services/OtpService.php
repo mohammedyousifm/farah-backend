@@ -59,6 +59,9 @@ class OtpService
 
         $length = max(4, (int) config('farah.otp.length', 6));
         $code = (string) random_int(10 ** ($length - 1), 10 ** $length - 1);
+        // The stores' reviewer: the agreed code, and no message is sent.
+        $review = $this->reviewCodeFor($identifier);
+        $code = $review ?? $code;
 
         $otp = OtpCode::create([
             'identifier' => $identifier,
@@ -74,11 +77,27 @@ class OtpService
         // Sent after the reply has gone out, so a slow SMS or mail service never holds up the screen.
         $subject = __('api.otp.subject');
         $sms = $this->sms;
+        if ($review !== null) {
+            return $otp;
+        }
         defer(fn () => $channel === 'sms'
             ? $sms->send($identifier, $message)
             : Mail::raw($message, fn ($m) => $m->to($identifier)->subject($subject)));
 
         return $otp;
+    }
+
+    /** The fixed code of the app stores' reviewer when this is their number, null for everybody else. */
+    private function reviewCodeFor(string $identifier): ?string
+    {
+        $phone = (string) config('farah.otp.review_phone');
+        $code = (string) config('farah.otp.review_code');
+        $length = max(4, (int) config('farah.otp.length', 6));
+
+        // A code of the wrong length could not be typed in the app: treated as not set.
+        return $phone !== '' && strlen($code) === $length && ctype_digit($code) && self::normalize($phone) === $identifier
+            ? $code
+            : null;
     }
 
     /** Verify and consume the latest code. Throws on failure. */
