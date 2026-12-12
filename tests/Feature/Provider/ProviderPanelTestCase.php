@@ -16,7 +16,7 @@ use Tests\Feature\Api\ApiTestCase;
  * Fixtures for the provider web dashboard (/provider): an approved provider with its
  * owner and one published venue (billiards, 100 SAR / hour, 3 tables, open 10:00 -> 00:00).
  *
- * Run with: DB_DATABASE=farah_test_provider php artisan test tests/Feature/Provider
+ * Run: php artisan test tests/Feature/Provider   (database farah_testing, see phpunit.xml)
  */
 abstract class ProviderPanelTestCase extends ApiTestCase
 {

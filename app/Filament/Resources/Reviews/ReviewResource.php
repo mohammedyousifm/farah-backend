@@ -9,6 +9,7 @@ use App\Filament\Support\Act;
 use App\Filament\Support\Fmt;
 use App\Models\Review;
 use App\Services\ReviewModerationService;
+use App\Support\LocalTime;
 use Filament\Actions\Action;
 use Filament\Actions\BulkAction;
 use Filament\Actions\ViewAction;
@@ -17,6 +18,7 @@ use Filament\Infolists\Components\TextEntry;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
@@ -70,7 +72,11 @@ class ReviewResource extends Resource
             TextEntry::make('provider.name_ar')->formatStateUsing(Fmt::localized('provider.name'))->label(__('admin.fields.provider')),
             TextEntry::make('comment')->label(__('admin.fields.comment'))->placeholder('-')->columnSpanFull(),
             TextEntry::make('provider_reply')->label(__('admin.fields.provider_reply'))->placeholder('-')->columnSpanFull()
-                ->helperText(fn (Review $r) => \App\Support\LocalTime::format($r->replied_at)),
+                ->helperText(fn (Review $r) => LocalTime::format($r->replied_at)),
+            TextEntry::make('report_reasons')->label(__('admin.fields.review_reports'))->columnSpanFull()
+                ->state(fn (Review $r) => $r->reports()->with('user')->latest()->get()
+                    ->map(fn ($x) => trim(($x->user->name ?? '-').': '.($x->reason ?? '-')))->all())
+                ->listWithLineBreaks()->placeholder('-'),
             TextEntry::make('created_at')->label(__('admin.fields.created_at'))->dateTime(),
         ]);
     }
@@ -80,7 +86,7 @@ class ReviewResource extends Resource
         $moderation = fn () => app(ReviewModerationService::class);
 
         return $table
-            ->modifyQueryUsing(fn (Builder $query) => $query->with(['user', 'venue', 'provider', 'order']))
+            ->modifyQueryUsing(fn (Builder $query) => $query->with(['user', 'venue', 'provider', 'order'])->withCount('reports'))
             ->defaultSort('created_at', 'desc')
             ->columns([
                 TextColumn::make('rating')->label(__('admin.fields.rating'))->formatStateUsing(fn ($state) => static::stars($state))
@@ -92,6 +98,8 @@ class ReviewResource extends Resource
                 TextColumn::make('status')->label(__('admin.fields.status'))->badge()
                     ->formatStateUsing(fn ($state) => static::statusOptions()[$state] ?? $state)
                     ->color(fn ($state) => $state === 'hidden' ? 'danger' : 'success'),
+                TextColumn::make('reports_count')->label(__('admin.fields.review_reports'))->badge()->sortable()
+                    ->color(fn ($state) => $state > 0 ? 'danger' : 'gray'),
                 TextColumn::make('provider_reply')->label(__('admin.fields.provider_reply'))->limit(40)->placeholder('-')->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('created_at')->label(__('admin.fields.created_at'))->since()->sortable(),
             ])
@@ -99,6 +107,7 @@ class ReviewResource extends Resource
                 SelectFilter::make('rating')->label(__('admin.fields.rating'))
                     ->options(collect(range(5, 1))->mapWithKeys(fn ($r) => [$r => static::stars($r)])->all()),
                 SelectFilter::make('status')->label(__('admin.fields.status'))->options(static::statusOptions()),
+                Filter::make('reported')->label(__('admin.fields.review_reported'))->query(fn (Builder $query) => $query->has('reports')),
                 SelectFilter::make('provider_id')->label(__('admin.fields.provider'))->relationship('provider', 'name_ar')->getOptionLabelFromRecordUsing(fn ($record) => Fmt::tr($record, 'name'))->searchable(),
                 SelectFilter::make('venue_id')->label(__('admin.fields.venue'))->relationship('venue', 'name_ar')->getOptionLabelFromRecordUsing(fn ($record) => Fmt::tr($record, 'name'))->searchable(),
             ])

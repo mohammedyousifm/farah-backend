@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 
 /**
@@ -102,6 +103,12 @@ class Review extends Model
     public function provider(): BelongsTo
     {
         return $this->belongsTo(Provider::class)->withTrashed();
+    }
+
+    /** Flags raised by customers who found this review offensive. */
+    public function reports(): HasMany
+    {
+        return $this->hasMany(ReviewReport::class);
     }
 
     public function order(): BelongsTo

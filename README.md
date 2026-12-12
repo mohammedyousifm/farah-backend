@@ -12,7 +12,7 @@ The provider REST endpoints (`/api/v1/provider/*`) are kept, but the web dashboa
 | Layer | Tech |
 |---|---|
 | Backend / API | Laravel 13, PHP 8.4, Sanctum tokens |
-| Database | MySQL 8 / MariaDB (`farah`, tests use `farah_test`) |
+| Database | MySQL 8 / MariaDB (`farah_main` locally, tests use `farah_testing`) |
 | Admin dashboard | Filament 5 (Livewire 4), Arabic RTL + English, `/admin` |
 | Provider dashboard | Filament 5 panel with tenancy (one tenant = one provider), `/provider` |
 | Landing page | Blade + inline CSS, `/` (`?lang=en` / `?lang=ar`) |

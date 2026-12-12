@@ -127,6 +127,7 @@ return [
         'hidden' => 'This review is hidden and cannot be answered.',
         'created' => 'Thanks for your review.',
         'replied' => 'Reply added.',
+        'reported' => 'Thank you. We received your report and will look at this review.',
     ],
     'complaints' => [
         'created' => 'We received your complaint and will get back to you soon.',

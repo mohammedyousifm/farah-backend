@@ -113,7 +113,11 @@ class VenueController extends Controller
     public function reviews(Request $request, int $venue): AnonymousResourceCollection
     {
         $model = Venue::visible()->findOrFail($venue);
-        $reviews = $model->reviews()->published()->with('user')->latest()->paginate(20);
+        // A review the signed-in reader has reported is no longer shown to them.
+        $reader = $request->user('sanctum');
+        $reviews = $model->reviews()->published()
+            ->when($reader, fn ($q) => $q->whereDoesntHave('reports', fn ($r) => $r->where('user_id', $reader->id)))
+            ->with('user')->latest()->paginate(20);
 
         return PublicReviewResource::collection($reviews)->additional(['meta' => [
             'rating_avg' => $model->rating_avg,

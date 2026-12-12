@@ -24,7 +24,7 @@ use Tests\TestCase;
  * Shared fixtures for the API tests. Uses the reference data seeder (cities,
  * sectors, commission rules) and builds providers / venues inline.
  *
- * Run: php artisan test tests/Feature/Api   (database farah_test, see phpunit.xml)
+ * Run: php artisan test tests/Feature/Api   (database farah_testing, see phpunit.xml)
  */
 abstract class ApiTestCase extends TestCase
 {

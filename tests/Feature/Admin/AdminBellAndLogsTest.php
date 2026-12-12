@@ -81,12 +81,13 @@ class AdminBellAndLogsTest extends AdminTestCase
     {
         $notice = $this->complaintNotice();
 
-        Livewire::test(AdminNotifications::class)
+        // The list is drawn only once the bell is opened.
+        Livewire::test(AdminNotifications::class)->set('isOpen', true)
             ->assertSee(__('admin.bell.open'))
             ->call('removeNotification', $notice->id);
         $this->assertNotNull($notice->fresh()?->dismissed_at); // the row is still there
 
-        Livewire::test(AdminNotifications::class)->assertDontSee('CMP-TEST-1');
+        Livewire::test(AdminNotifications::class)->set('isOpen', true)->assertDontSee('CMP-TEST-1');
 
         AdminNotifier::send(['support'], 'admin_provider_pending', ['name' => 'X'], ['provider_id' => $this->provider->id]);
         Livewire::test(AdminNotifications::class)->call('clearNotifications');

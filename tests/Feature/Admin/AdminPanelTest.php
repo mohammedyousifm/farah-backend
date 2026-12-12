@@ -16,7 +16,7 @@ use Livewire\Livewire;
  * Smoke test for the admin panel: every resource list/create page and every
  * custom page renders for a super admin; non-admins are kept out.
  *
- * Run with: DB_DATABASE=farah_test_admin php artisan test tests/Feature/Admin
+ * Run: php artisan test tests/Feature/Admin   (database farah_testing, see phpunit.xml)
  */
 class AdminPanelTest extends AdminTestCase
 {

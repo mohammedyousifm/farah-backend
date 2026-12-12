@@ -21,7 +21,7 @@ use Tests\Feature\Api\ApiTestCase;
  * Service-level tests for the money flows. Reuses the API fixtures
  * (reference data, approved provider, published venue with 100 SAR / hour tables, 10% global commission).
  *
- * Run: php artisan test tests/Feature/Services   (database farah_test)
+ * Run: php artisan test tests/Feature/Services   (database farah_testing, see phpunit.xml)
  */
 abstract class ServiceTestCase extends ApiTestCase
 {

@@ -8,6 +8,7 @@ use App\Enums\DisputeStatus;
 use App\Enums\VenueStatus;
 use App\Filament\Pages\Dashboard;
 use App\Filament\Pages\Settings;
+use App\Filament\Resources\Banks\Pages\ManageBanks;
 use App\Filament\Resources\Bookings\BookingResource;
 use App\Filament\Resources\Bookings\Pages\ListBookings;
 use App\Filament\Resources\CommissionRules\Pages\ManageCommissionRules;
@@ -44,6 +45,7 @@ use App\Filament\Widgets\OrdersBySectorChart;
 use App\Filament\Widgets\SalesChart;
 use App\Filament\Widgets\WorkQueueWidget;
 use App\Models\AuditLog;
+use App\Models\Bank;
 use App\Models\Booking;
 use App\Models\CommissionRule;
 use App\Models\Review;
@@ -53,6 +55,7 @@ use App\Models\User;
 use App\Models\WalletTransaction;
 use App\Services\KpiService;
 use App\Services\OrderService;
+use App\Services\ProviderService;
 use App\Services\ReportService;
 use Filament\Facades\Filament;
 use Livewire\Livewire;
@@ -62,7 +65,7 @@ use Spatie\Permission\Models\Permission;
  * Admin workflows on the venue-booking model: venue review, bookings, reports and the
  * actions that go through DisputeService / ComplaintService / ReviewModerationService.
  *
- * Run with: DB_DATABASE=farah_test_admin php artisan test tests/Feature/Admin
+ * Run: php artisan test tests/Feature/Admin   (database farah_testing, see phpunit.xml)
  */
 class AdminWorkflowTest extends AdminTestCase
 {
@@ -283,33 +286,33 @@ class AdminWorkflowTest extends AdminTestCase
     public function test_providers_pick_their_bank_from_the_active_banks_the_admin_keeps(): void
     {
         // Starts with the Saudi banks; the drop-down is keyed by the Arabic name, which is what the provider record keeps.
-        $options = \App\Models\Bank::options();
+        $options = Bank::options();
         $this->assertArrayHasKey('مصرف الراجحي', $options);
 
         // A bank switched off leaves the list; one the provider already has stays selectable for them.
-        \App\Models\Bank::where('name_ar', 'مصرف الراجحي')->update(['is_active' => false]);
-        $this->assertArrayNotHasKey('مصرف الراجحي', \App\Models\Bank::options());
-        $this->assertArrayHasKey('مصرف الراجحي', \App\Models\Bank::options('مصرف الراجحي'));
+        Bank::where('name_ar', 'مصرف الراجحي')->update(['is_active' => false]);
+        $this->assertArrayNotHasKey('مصرف الراجحي', Bank::options());
+        $this->assertArrayHasKey('مصرف الراجحي', Bank::options('مصرف الراجحي'));
 
         // The admin adds a bank and it shows up for providers.
-        Livewire::test(\App\Filament\Resources\Banks\Pages\ManageBanks::class)
+        Livewire::test(ManageBanks::class)
             ->assertOk()
             ->callAction('create', ['name_ar' => 'بنك التجربة', 'name_en' => 'Trial Bank', 'is_active' => true])
             ->assertHasNoActionErrors();
-        $this->assertArrayHasKey('بنك التجربة', \App\Models\Bank::options());
+        $this->assertArrayHasKey('بنك التجربة', Bank::options());
     }
 
     public function test_the_admin_chooses_which_documents_every_provider_attaches(): void
     {
         // Out of the box only the commercial register is asked for.
-        $this->assertSame(['commercial_register'], array_map(fn ($t) => $t->value, \App\Services\ProviderService::requiredDocumentTypes()));
+        $this->assertSame(['commercial_register'], array_map(fn ($t) => $t->value, ProviderService::requiredDocumentTypes()));
 
         Livewire::test(Settings::class)
             ->assertFormFieldExists('required_document_types')
             ->fillForm(['required_document_types' => ['commercial_register', 'vat_certificate']])
             ->call('save')
             ->assertHasNoFormErrors();
-        $this->assertSame(['commercial_register', 'vat_certificate'], array_map(fn ($t) => $t->value, \App\Services\ProviderService::requiredDocumentTypes()));
+        $this->assertSame(['commercial_register', 'vat_certificate'], array_map(fn ($t) => $t->value, ProviderService::requiredDocumentTypes()));
 
         // The page opens again with the saved choice, and emptying it means nothing is required (not the default).
         Livewire::test(Settings::class)
@@ -317,7 +320,7 @@ class AdminWorkflowTest extends AdminTestCase
             ->fillForm(['required_document_types' => []])
             ->call('save')
             ->assertHasNoFormErrors();
-        $this->assertSame([], \App\Services\ProviderService::requiredDocumentTypes());
+        $this->assertSame([], ProviderService::requiredDocumentTypes());
     }
 
     // ------------------------------------------------------------------ locale / search / dashboard

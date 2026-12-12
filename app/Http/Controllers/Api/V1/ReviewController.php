@@ -9,6 +9,7 @@ use App\Http\Resources\ReviewResource;
 use App\Models\Review;
 use App\Notifications\SystemNotification;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 
 class ReviewController extends Controller
 {
@@ -43,5 +44,19 @@ class ReviewController extends Controller
         }
 
         return response()->json(['message' => __('api.reviews.created'), 'data' => new ReviewResource($review->load('user'))], 201);
+    }
+
+    /**
+     * A customer flags a public review as offensive. The team sees it in the panel and decides;
+     * the reporter stops seeing that review straight away.
+     */
+    public function report(Request $request, int $review): JsonResponse
+    {
+        $data = $request->validate(['reason' => ['nullable', 'string', 'max:500']]);
+        $model = Review::published()->findOrFail($review);
+
+        $model->reports()->firstOrCreate(['user_id' => $request->user()->id], ['reason' => $data['reason'] ?? null]);
+
+        return response()->json(['message' => __('api.reviews.reported')]);
     }
 }

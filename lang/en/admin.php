@@ -292,6 +292,8 @@ return [
         'published_at' => 'Published at',
         'rating' => 'Rating',
         'reason' => 'Reason',
+        'review_reports' => 'Reports',
+        'review_reported' => 'Reported by customers',
         'received_at' => 'Received at',
         'reference' => 'Reference',
         'refund' => 'Refund',

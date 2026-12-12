@@ -88,6 +88,7 @@ Route::prefix('v1')->name('api.v1.')->middleware('throttle:api')->group(function
 
         // Reviews & complaints
         Route::post('reviews', [ReviewController::class, 'store'])->middleware('throttle:actions')->name('reviews.store');
+        Route::post('reviews/{review}/report', [ReviewController::class, 'report'])->whereNumber('review')->middleware('throttle:actions')->name('reviews.report');
         Route::get('complaints', [ComplaintController::class, 'index'])->name('complaints.index');
         Route::post('complaints', [ComplaintController::class, 'store'])->middleware('throttle:actions')->name('complaints.store');
         Route::get('complaints/{complaint}', [ComplaintController::class, 'show'])->whereNumber('complaint')->name('complaints.show');

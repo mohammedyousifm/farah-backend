@@ -292,6 +292,8 @@ return [
         'published_at' => 'تاريخ النشر',
         'rating' => 'التقييم',
         'reason' => 'السبب',
+        'review_reports' => 'البلاغات',
+        'review_reported' => 'عليها بلاغات',
         'received_at' => 'تاريخ الاستلام',
         'reference' => 'المرجع',
         'refund' => 'الاسترداد',
