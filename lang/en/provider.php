@@ -318,6 +318,7 @@ return [
         'name_hint' => 'Taken from the business name you registered. Keep it, or change it if your store is known by another trade name.',
         'logo_hint' => 'Up to 4 MB',
         'maps_link_hint' => 'Paste the Google Maps link',
+        'address_hint' => 'Filled from the link; this is what customers see in the app',
         'map_hint' => 'Press where the store is, or drag the pin',
         'map_locate' => 'My current location',
         'map_locate_failed' => 'Your location could not be read. Allow the browser to use it, or pick the place on the map.',

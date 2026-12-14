@@ -92,10 +92,6 @@
     {{-- Inline styles: the panel stylesheet does not carry utility classes for this view. --}}
     <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; margin-bottom:8px;">
         <p style="font-size:13px; color:#6b7280; margin:0;">{{ __('provider.venues.map_hint') }}</p>
-        <button type="button" x-on:click="locate()" class="fi-map-locate"
-            style="border:1px solid #d1d5db; border-radius:8px; padding:4px 12px; font-size:13px; font-weight:500; color:#374151; background:#fff; cursor:pointer;">
-            {{ __('provider.venues.map_locate') }}
-        </button>
     </div>
     <p x-show="failed" x-cloak style="font-size:13px; color:#dc2626; margin:0 0 8px;">{{ __('provider.venues.map_locate_failed') }}</p>
     {{-- The map draws itself left to right whatever the page direction; z-index keeps it under panel menus. --}}

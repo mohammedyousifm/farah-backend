@@ -16,6 +16,7 @@ use App\Services\VenueService;
 use App\Support\Geo;
 use App\Support\MapsLink;
 use Filament\Forms\Components\FileUpload;
+use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -123,19 +124,14 @@ class VenueForm
                         ->extraInputAttributes(['dir' => 'ltr'])
                         ->live(onBlur: true)
                         ->afterStateUpdated(fn (?string $state, Set $set) => VenueForm::fillFromMapsLink($state, $set)),
-                    TextInput::make('address')->label(__('provider.fields.address'))->maxLength(255)
+                    TextInput::make('address')->label(__('provider.fields.address'))->maxLength(255)->columnSpanFull()
+                        ->placeholder(__('provider.venues.address_hint'))
                         ->default(fn () => $fromLink()['address'] ?? null),
-                    // Shown to customers who use the app in English; without it they see the Arabic address.
-                    TextInput::make('address_en')->label(__('provider.fields.address_en'))->maxLength(255)
-                        ->extraInputAttributes(['dir' => 'ltr'])->placeholder(__('provider.venues.english_hint')),
                     // The point can also be chosen on a map: a press or a drag of the pin fills the two fields below.
                     View::make('filament.provider.map-picker')->columnSpanFull(),
-                    // Needed before the store can be sent for review (VenueService::submit): said under the field,
-                    // not only in a toast that disappears.
-                    TextInput::make('lat')->label(__('provider.fields.lat'))->numeric()->minValue(-90)->maxValue(90)
-                        ->default(fn () => $fromLink()['lat'] ?? null),
-                    TextInput::make('lng')->label(__('provider.fields.lng'))->numeric()->minValue(-180)->maxValue(180)
-                        ->default(fn () => $fromLink()['lng'] ?? null),
+                    // The point is not typed: it comes from the link, or from a press on the map.
+                    Hidden::make('lat')->default(fn () => $fromLink()['lat'] ?? null)->rule('nullable')->rule('numeric')->rule('between:-90,90'),
+                    Hidden::make('lng')->default(fn () => $fromLink()['lng'] ?? null)->rule('nullable')->rule('numeric')->rule('between:-180,180'),
                 ],
             ],
             'hours' => [
