@@ -32,7 +32,8 @@ class RegisterProviderRequest extends ApiRequest
             'bank_name' => ['nullable', 'string', 'max:100'],
             'iban' => ['nullable', new SaudiIban],
             'account_holder' => ['nullable', 'string', 'max:150'],
-            'sector_ids' => ['required', 'array', 'min:1'],
+            // Optional: an activity added later brings its own type.
+            'sector_ids' => ['nullable', 'array'],
             'sector_ids.*' => ['integer', 'exists:sectors,id'],
         ];
     }

@@ -11,7 +11,6 @@ use App\Filament\Support\Fmt;
 use App\Filament\Support\SaudiInput;
 use App\Models\City;
 use App\Models\Plan;
-use App\Models\Sector;
 use App\Models\User;
 use App\Rules\ArabicText;
 use App\Rules\CommercialRegister;
@@ -81,7 +80,7 @@ class RegisterProvider extends Register
 
     private const PROVIDER_FIELDS = [
         'name_ar', 'name_en', 'cr_number', 'legal_name', 'vat_number',
-        'city_id', 'sector_ids',
+        'city_id',
     ];
 
     public function getTitle(): string|Htmlable
@@ -169,12 +168,7 @@ class RegisterProvider extends Register
                 ->rule(new VatNumber)),
             Select::make('city_id')->label(__('provider.fields.city'))->required()->searchable()
                 ->options(fn () => City::where('is_active', true)->orderBy('sort_order')->pluck(Fmt::col('name'), 'id')),
-            // A searchable multi-select: type to filter, pick as many types as the store offers.
-            Select::make('sector_ids')->label(__('provider.fields.sectors'))->required()->columnSpanFull()
-                ->multiple()->searchable()->preload()
-                ->options(fn () => Sector::where('is_active', true)->orderBy('sort_order')->pluck(Fmt::col('name'), 'id'))
-                ->placeholder(__('provider.register.sectors_placeholder'))
-                ->helperText(__('provider.register.sectors_hint')),
+            // Activity types are not asked here: each activity added in the dashboard brings its own type.
         ]);
     }
 
@@ -412,7 +406,6 @@ class RegisterProvider extends Register
         $provider['type'] = ProviderType::Establishment->value;
         $provider['email'] = $user->email;
         $provider['phone'] = $user->phone;
-        $provider['sector_ids'] = array_map('intval', (array) ($provider['sector_ids'] ?? []));
 
         // Not sent to the Farah team yet: the owner completes the steps in the dashboard, then sends it for approval.
         $created = app(ProviderService::class)->register($user, array_filter($provider, fn ($v) => $v !== null && $v !== ''), submit: false);

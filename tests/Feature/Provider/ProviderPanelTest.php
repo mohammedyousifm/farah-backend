@@ -296,7 +296,7 @@ class ProviderPanelTest extends ProviderPanelTestCase
                 'name_en' => 'New Co',
                 'cr_number' => '1010101010',
                 'city_id' => City::first()->id,
-                'sector_ids' => [Sector::first()->id],
+
                 'terms' => true,
             ])
             ->call('sendCode', 'email')->set('data.email_code', '1234')->call('confirmCode', 'email')->call('sendCode', 'phone')->set('data.phone_code', '1234')->call('confirmCode', 'phone')
@@ -330,7 +330,7 @@ class ProviderPanelTest extends ProviderPanelTestCase
             'name' => 'New Owner', 'email' => 'strict.owner@example.com', 'phone' => '05512345',
             'password' => 'password1',
             'name_ar' => 'منشأة', 'cr_number' => '1010101010',
-            'city_id' => City::first()->id, 'sector_ids' => [Sector::first()->id], 'terms' => true,
+            'city_id' => City::first()->id, 'terms' => true,
         ];
         $page = Livewire::test(RegisterProvider::class);
 

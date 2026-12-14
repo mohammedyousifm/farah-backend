@@ -99,11 +99,14 @@ class ActivitiesRelationManager extends RelationManager
 
                     return Sector::where('is_active', true)->orderBy('sort_order')->get()
                         ->sortBy(fn (Sector $s) => in_array($s->id, $ready, true) ? 0 : 1, SORT_REGULAR, false)
-                        ->mapWithKeys(fn (Sector $s) => [$s->id => $s->tr('name').' · '.(in_array($s->id, $ready, true)
-                            ? __('provider.venues.sector_ready') : __('provider.venues.sector_needs_approval'))]);
+                        // Only the name, so a type is not mistaken for an activity already added. A live store is
+                        // told which types still need the team's approval; a store being set up has no such split.
+                        ->mapWithKeys(fn (Sector $s) => [$s->id => $s->tr('name').($provider?->isApproved() && ! in_array($s->id, $ready, true)
+                            ? ' · '.__('provider.venues.sector_needs_approval') : '')]);
                 })
                 ->afterStateUpdated(fn (Set $set) => $set('category_id', null))
-                ->helperText(__('provider.venues.sector_hint')),
+                ->placeholder(__('provider.venues.sector_placeholder'))
+                ->helperText(fn () => $provider?->isApproved() ? __('provider.venues.sector_hint') : null),
             Select::make('category_id')->label(__('provider.fields.category'))->searchable()
                 ->options(fn (Get $get) => Category::where('sector_id', $get('sector_id'))->where('is_active', true)
                     ->orderBy('sort_order')->pluck(Fmt::col('name'), 'id')),

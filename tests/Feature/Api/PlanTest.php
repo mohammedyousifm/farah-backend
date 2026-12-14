@@ -303,7 +303,7 @@ class PlanTest extends ProviderPanelTestCase
                 'name' => 'New Owner', 'email' => 'new.owner@example.com', 'phone' => '0551234567',
                 'password' => 'Secret-pass-123',
                 'name_ar' => 'منشأة جديدة', 'cr_number' => '1010101010',
-                'city_id' => $this->city->id, 'sector_ids' => [$this->sector->id], 'terms' => true,
+                'city_id' => $this->city->id, 'terms' => true,
             ])
             ->call('sendCode', 'email')->set('data.email_code', '1234')->call('confirmCode', 'email')->call('sendCode', 'phone')->set('data.phone_code', '1234')->call('confirmCode', 'phone')
             ->call('register')
@@ -326,7 +326,7 @@ class PlanTest extends ProviderPanelTestCase
                 'name' => 'Free Owner', 'email' => 'free.owner@example.com', 'phone' => '0551234568',
                 'password' => 'Secret-pass-123',
                 'name_ar' => 'منشأة مجانية', 'cr_number' => '1010101011',
-                'city_id' => $this->city->id, 'sector_ids' => [$this->sector->id], 'terms' => true,
+                'city_id' => $this->city->id, 'terms' => true,
             ])
             // Not confirmed yet: neither "Next" nor "Create account" goes through.
             ->call('register')->assertHasErrors(['data.email', 'data.phone'])
