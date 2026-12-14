@@ -17,7 +17,7 @@ class MapsLink
     /** Short-link hosts that are followed (only these: the request never goes anywhere else first). */
     private const SHORT_HOSTS = ['maps.app.goo.gl', 'goo.gl', 'g.co'];
 
-    /** @return array{lat: float, lng: float, address: ?string}|null */
+    /** @return array{lat: float, lng: float, address: ?string, address_en?: ?string}|null */
     public static function resolve(?string $url): ?array
     {
         $url = trim((string) $url);
@@ -33,10 +33,41 @@ class MapsLink
         $full = self::expand($url);
         $point = (self::parse($full) ?: self::fromPage($full)) ?: null;
         if ($point) {
+            // The street address of the point in both languages; the place name of the link is the fallback.
+            $point['address'] = self::addressAt($point['lat'], $point['lng'], 'ar') ?? $point['address'];
+            $point['address_en'] = self::addressAt($point['lat'], $point['lng'], 'en');
             Cache::put($key, $point, now()->addDays(30));
         }
 
         return $point;
+    }
+
+    /**
+     * "Road, district, city" of a point in Arabic or English, from OpenStreetMap (free, no key; only the two
+     * numbers are sent). Null when the service does not answer or knows nothing there.
+     */
+    public static function addressAt(float $lat, float $lng, string $language): ?string
+    {
+        try {
+            $parts = Http::timeout(5)
+                ->withHeaders(['User-Agent' => 'venue-address-lookup/1.0', 'Accept-Language' => $language])
+                ->get('https://nominatim.openstreetmap.org/reverse', [
+                    'format' => 'jsonv2', 'lat' => $lat, 'lon' => $lng, 'zoom' => 17, 'accept-language' => $language,
+                ])->json('address');
+        } catch (Throwable) {
+            return null;
+        }
+        if (! is_array($parts)) {
+            return null;
+        }
+
+        $line = array_values(array_unique(array_filter([
+            $parts['road'] ?? null,
+            $parts['suburb'] ?? $parts['neighbourhood'] ?? $parts['quarter'] ?? null,
+            $parts['city'] ?? $parts['town'] ?? $parts['village'] ?? null,
+        ])));
+
+        return $line === [] ? null : mb_substr(implode($language === 'ar' ? '، ' : ', ', $line), 0, 255);
     }
 
     /** The full Google Maps address a short link leads to (the link itself when it is already full). */

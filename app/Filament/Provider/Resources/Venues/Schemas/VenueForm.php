@@ -24,8 +24,8 @@ use Filament\Notifications\Notification;
 use Filament\Schemas\Components\Tabs;
 use Filament\Schemas\Components\Tabs\Tab;
 use Filament\Schemas\Components\Text;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
-use Filament\Schemas\Components\View;
 use Filament\Schemas\Schema;
 use Illuminate\Support\Facades\Storage;
 
@@ -50,6 +50,9 @@ class VenueForm
         $set('lng', $point['lng']);
         if ($point['address']) {
             $set('address', $point['address']);
+        }
+        if ($point['address_en'] ?? null) {
+            $set('address_en', $point['address_en']);
         }
         if ($city = Geo::nearestCity($point['lat'], $point['lng'])) {
             $set('city_id', $city->id);
@@ -119,17 +122,21 @@ class VenueForm
                     // The Google Maps link from sign-up fills the point, the address and the city; pasting
                     // another link (the store moved) fills them again. The link itself is not stored on the store.
                     TextInput::make('maps_link')->label(__('provider.fields.maps_url'))->dehydrated(false)
+                        // Without a map the link is the only way to place the store.
+                        ->required(fn (Get $get) => blank($get('lat')) || blank($get('lng')))
                         ->url()->rule('url:http,https')->rule(new GoogleMapsLink)->maxLength(500)
                         ->default($provider?->maps_url)->placeholder(__('provider.venues.maps_link_hint'))
                         ->extraInputAttributes(['dir' => 'ltr'])
                         ->live(onBlur: true)
                         ->afterStateUpdated(fn (?string $state, Set $set) => VenueForm::fillFromMapsLink($state, $set)),
-                    TextInput::make('address')->label(__('provider.fields.address'))->maxLength(255)->columnSpanFull()
+                    // Both fill themselves from the link; the owner only corrects them.
+                    TextInput::make('address')->label(__('provider.fields.address'))->maxLength(255)
                         ->placeholder(__('provider.venues.address_hint'))
                         ->default(fn () => $fromLink()['address'] ?? null),
-                    // The point can also be chosen on a map: a press or a drag of the pin fills the two fields below.
-                    View::make('filament.provider.map-picker')->columnSpanFull(),
-                    // The point is not typed: it comes from the link, or from a press on the map.
+                    TextInput::make('address_en')->label(__('provider.fields.address_en'))->maxLength(255)
+                        ->extraInputAttributes(['dir' => 'ltr'])->placeholder(__('provider.venues.address_hint'))
+                        ->default(fn () => $fromLink()['address_en'] ?? null),
+                    // The point is not typed and there is no map: it comes from the link.
                     Hidden::make('lat')->default(fn () => $fromLink()['lat'] ?? null)->rule('nullable')->rule('numeric')->rule('between:-90,90'),
                     Hidden::make('lng')->default(fn () => $fromLink()['lng'] ?? null)->rule('nullable')->rule('numeric')->rule('between:-180,180'),
                 ],

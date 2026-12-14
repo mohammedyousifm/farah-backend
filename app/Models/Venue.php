@@ -125,10 +125,23 @@ class Venue extends Model
 
     protected $guarded = ['id'];
 
-    /** The address in the reader's language: the English one for English readers when the store typed it. */
+    /**
+     * The address in the reader's language. English readers get the English address when there is one; an address
+     * written in Arabic letters is replaced for them by the city's English name (the map shows the exact place).
+     */
     public function localizedAddress(): ?string
     {
-        return app()->getLocale() === 'en' && filled($this->address_en) ? $this->address_en : $this->address;
+        if (app()->getLocale() !== 'en') {
+            return $this->address;
+        }
+        if (filled($this->address_en)) {
+            return $this->address_en;
+        }
+        if (filled($this->address) && ! preg_match('/\p{Arabic}/u', (string) $this->address)) {
+            return $this->address;
+        }
+
+        return $this->city?->name_en ?: $this->address;
     }
 
     protected function casts(): array

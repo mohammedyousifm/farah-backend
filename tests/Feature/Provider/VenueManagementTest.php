@@ -130,7 +130,7 @@ class VenueManagementTest extends ProviderPanelTestCase
         // A refresh (a new page) brings it back.
         $page = Livewire::test(CreateVenue::class)->assertSet('data.summary_ar', 'نص لم يُحفظ بعد');
 
-        $page->fillForm(['name_ar' => 'صالة', 'city_id' => $this->city->id, 'phone' => '0512223344', 'audience' => 'all',
+        $page->fillForm(['name_ar' => 'صالة', 'city_id' => $this->city->id, 'phone' => '0512223344', 'audience' => 'all', 'lat' => 24.7136, 'lng' => 46.6753,
             'advance_booking_days' => 7, 'hours' => $this->hours()])
             ->call('create')->assertHasNoFormErrors()
             // The same page sending "create" again goes to the store, not to a 403.
@@ -283,6 +283,7 @@ class VenueManagementTest extends ProviderPanelTestCase
         Livewire::test(ListVenues::class)->assertCanSeeTableRecords([$this->venue])->assertTableActionVisible('hours', $this->venue);
 
         // Details: saved through VenueService::update. A live store STAYS live (PRV1-22 / PRV2-02): the
+        $this->venue->forceFill(['lat' => 24.7136, 'lng' => 46.6753])->saveQuietly(); // a live store has its point
         // identity change (name) is only marked for the admins, the ordinary field is simply saved.
         $this->get(VenueResource::getUrl('edit', ['record' => $this->venue], tenant: $this->provider))->assertOk()
             ->assertSee(__('store.venue.edit_published_hint'));
