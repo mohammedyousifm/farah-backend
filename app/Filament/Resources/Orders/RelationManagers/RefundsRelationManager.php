@@ -41,8 +41,8 @@ class RefundsRelationManager extends RelationManager
                 TextColumn::make('amount')->label(__('admin.fields.amount'))->formatStateUsing(fn ($state) => Fmt::sar($state)),
                 TextColumn::make('commission_reversed')->label(__('admin.fields.commission_reversed'))->formatStateUsing(fn ($state) => Fmt::sar($state))->toggleable(),
                 TextColumn::make('status')->label(__('admin.fields.status'))->badge(),
-                TextColumn::make('reason')->label(__('admin.fields.reason'))->limit(40)->placeholder('-')->formatStateUsing(fn ($state) => Fmt::label('reasons', $state)),
-                TextColumn::make('reviewer.name')->label(__('admin.fields.reviewed_by'))->placeholder('-'),
+                TextColumn::make('reason')->label(__('admin.fields.reason'))->limit(40)->placeholder(fn () => __('admin.no_value'))->formatStateUsing(fn ($state) => Fmt::label('reasons', $state)),
+                TextColumn::make('reviewer.name')->label(__('admin.fields.reviewed_by'))->placeholder(fn () => __('admin.no_value')),
                 TextColumn::make('created_at')->label(__('admin.fields.created_at'))->dateTime('Y-m-d H:i'),
             ]);
     }

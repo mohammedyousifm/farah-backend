@@ -86,18 +86,18 @@ class OrderResource extends Resource
                 TextEntry::make('venue.name_ar')->formatStateUsing(Fmt::localized('venue.name'))->label(__('provider.fields.venue'))
                     ->url(fn (Order $r) => $r->venue && ! $r->venue->trashed() ? VenueResource::getUrl('view', ['record' => $r->venue_id]) : null),
                 TextEntry::make('created_at')->label(__('provider.fields.created_at'))->dateTime('Y-m-d H:i'),
-                TextEntry::make('confirmed_at')->label(__('provider.fields.confirmed_at'))->dateTime('Y-m-d H:i')->placeholder('-'),
-                TextEntry::make('cancelled_at')->label(__('provider.fields.cancelled_at'))->dateTime('Y-m-d H:i')->placeholder('-')
+                TextEntry::make('confirmed_at')->label(__('provider.fields.confirmed_at'))->dateTime('Y-m-d H:i')->placeholder(fn () => __('provider.no_value')),
+                TextEntry::make('cancelled_at')->label(__('provider.fields.cancelled_at'))->dateTime('Y-m-d H:i')->placeholder(fn () => __('provider.no_value'))
                     ->helperText(fn (Order $r) => Fmt::label('reasons', $r->cancel_reason)),
-                TextEntry::make('creator.name')->label(__('provider.fields.created_by'))->placeholder('-'),
-                TextEntry::make('notes')->label(__('provider.fields.notes'))->placeholder('-')->columnSpanFull(),
+                TextEntry::make('creator.name')->label(__('provider.fields.created_by'))->placeholder(fn () => __('provider.no_value')),
+                TextEntry::make('notes')->label(__('provider.fields.notes'))->placeholder(fn () => __('provider.no_value'))->columnSpanFull(),
             ]),
             Section::make(__('provider.fields.customer'))->columnSpan(1)->schema([
                 TextEntry::make('customer')->label(__('provider.fields.name'))->state(fn (Order $r) => $r->customerDisplayName()),
                 TextEntry::make('customer_phone_display')->label(__('provider.fields.phone'))
-                    ->state(fn (Order $r) => Fmt::phone($r->user?->phone ?? $r->customer_phone))->placeholder('-'),
+                    ->state(fn (Order $r) => Fmt::phone($r->user?->phone ?? $r->customer_phone))->placeholder(fn () => __('provider.no_value')),
                 TextEntry::make('customer_email_display')->label(__('provider.fields.email'))
-                    ->state(fn (Order $r) => $r->user?->email ?? $r->customer_email)->placeholder('-'),
+                    ->state(fn (Order $r) => $r->user?->email ?? $r->customer_email)->placeholder(fn () => __('provider.no_value')),
             ]),
             Section::make(__('provider.orders.amounts'))->columnSpan(2)->columns(4)->schema([
                 TextEntry::make('subtotal')->label(__('provider.fields.subtotal'))->formatStateUsing(static::money()),
@@ -112,10 +112,10 @@ class OrderResource extends Resource
                     ->helperText(fn (Order $record) => $record->refunded_amount > 0 ? __('provider.orders.after_refunds', ['amount' => Fmt::sar($record->providerNetAfterRefunds())]) : null),
             ]),
             Section::make(__('provider.orders.payment'))->columnSpan(1)->schema([
-                TextEntry::make('payment.reference')->label(__('provider.fields.reference'))->placeholder('-')->copyable()->fontFamily('mono'),
-                TextEntry::make('payment.method')->label(__('provider.fields.method'))->placeholder('-'),
-                TextEntry::make('payment.status')->label(__('provider.fields.payment_status'))->badge()->placeholder('-'),
-                TextEntry::make('payment.paid_at')->label(__('provider.fields.paid_at'))->dateTime('Y-m-d H:i')->placeholder('-'),
+                TextEntry::make('payment.reference')->label(__('provider.fields.reference'))->placeholder(fn () => __('provider.no_value'))->copyable()->fontFamily('mono'),
+                TextEntry::make('payment.method')->label(__('provider.fields.method'))->placeholder(fn () => __('provider.no_value')),
+                TextEntry::make('payment.status')->label(__('provider.fields.payment_status'))->badge()->placeholder(fn () => __('provider.no_value')),
+                TextEntry::make('payment.paid_at')->label(__('provider.fields.paid_at'))->dateTime('Y-m-d H:i')->placeholder(fn () => __('provider.no_value')),
             ]),
         ]);
     }

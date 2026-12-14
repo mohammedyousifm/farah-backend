@@ -76,7 +76,7 @@ class RecommendationRuleResource extends Resource
                 TextColumn::make('strategy')->label(__('admin.fields.strategy'))->badge()
                     ->formatStateUsing(fn ($state) => Fmt::label('strategies', $state)),
                 TextColumn::make('weight')->label(__('admin.fields.weight'))->sortable(),
-                TextColumn::make('params')->label(__('admin.fields.params'))->placeholder('-')
+                TextColumn::make('params')->label(__('admin.fields.params'))->placeholder(fn () => __('admin.no_value'))
                     ->state(fn (RecommendationRule $r) => collect($r->params ?? [])->map(fn ($v, $k) => $k.'='.(is_scalar($v) ? $v : json_encode($v)))->implode(', ') ?: null),
                 ToggleColumn::make('is_active')->label(__('admin.fields.is_active'))->disabled(fn () => ! static::canManage()),
             ])

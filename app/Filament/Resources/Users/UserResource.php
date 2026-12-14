@@ -93,20 +93,20 @@ class UserResource extends Resource
                 TextEntry::make('name')->label(__('admin.fields.name'))->weight('bold'),
                 TextEntry::make('type')->label(__('admin.fields.type'))->badge(),
                 TextEntry::make('status')->label(__('admin.fields.status'))->badge(),
-                TextEntry::make('phone')->label(__('admin.fields.phone'))->placeholder('-')->formatStateUsing(fn ($state) => Fmt::phone($state))->copyable()->copyableState(fn ($record) => $record->phone),
-                TextEntry::make('email')->label(__('admin.fields.email'))->placeholder('-')->copyable(),
-                TextEntry::make('city.name_ar')->formatStateUsing(Fmt::localized('city.name'))->label(__('admin.fields.city'))->placeholder('-'),
-                TextEntry::make('gender')->label(__('admin.fields.gender'))->placeholder('-')->formatStateUsing(fn ($state) => Fmt::label('genders', $state)),
+                TextEntry::make('phone')->label(__('admin.fields.phone'))->placeholder(fn () => __('admin.no_value'))->formatStateUsing(fn ($state) => Fmt::phone($state))->copyable()->copyableState(fn ($record) => $record->phone),
+                TextEntry::make('email')->label(__('admin.fields.email'))->placeholder(fn () => __('admin.no_value'))->copyable(),
+                TextEntry::make('city.name_ar')->formatStateUsing(Fmt::localized('city.name'))->label(__('admin.fields.city'))->placeholder(fn () => __('admin.no_value')),
+                TextEntry::make('gender')->label(__('admin.fields.gender'))->placeholder(fn () => __('admin.no_value'))->formatStateUsing(fn ($state) => Fmt::label('genders', $state)),
                 TextEntry::make('status_reason')->label(__('admin.fields.status_reason'))->color('danger')->columnSpanFull()
                     ->visible(fn ($record) => filled($record->status_reason)),
-                TextEntry::make('birth_date')->label(__('admin.fields.birth_date'))->date()->placeholder('-'),
-                TextEntry::make('locale')->label(__('admin.fields.locale'))->placeholder('-')->formatStateUsing(fn ($state) => Fmt::label('locales', $state)),
+                TextEntry::make('birth_date')->label(__('admin.fields.birth_date'))->date()->placeholder(fn () => __('admin.no_value')),
+                TextEntry::make('locale')->label(__('admin.fields.locale'))->placeholder(fn () => __('admin.no_value'))->formatStateUsing(fn ($state) => Fmt::label('locales', $state)),
                 IconEntry::make('marketing_consent')->label(__('admin.fields.marketing_consent'))->boolean(),
                 IconEntry::make('tracking_consent')->label(__('admin.fields.tracking_consent'))->boolean(),
-                TextEntry::make('ownedProvider.name_ar')->formatStateUsing(Fmt::localized('ownedProvider.name'))->label(__('admin.fields.provider'))->placeholder('-'),
+                TextEntry::make('ownedProvider.name_ar')->formatStateUsing(Fmt::localized('ownedProvider.name'))->label(__('admin.fields.provider'))->placeholder(fn () => __('admin.no_value')),
                 TextEntry::make('wallet_balance')->label(__('admin.fields.wallet_balance'))->formatStateUsing(fn ($state) => Fmt::sar($state))->weight('bold'),
                 TextEntry::make('created_at')->label(__('admin.fields.created_at'))->dateTime(),
-                TextEntry::make('last_login_at')->label(__('admin.fields.last_login_at'))->dateTime()->placeholder('-'),
+                TextEntry::make('last_login_at')->label(__('admin.fields.last_login_at'))->dateTime()->placeholder(fn () => __('admin.no_value')),
             ]),
         ]);
     }
@@ -119,17 +119,17 @@ class UserResource extends Resource
             ->columns([
                 TextColumn::make('name')->label(__('admin.fields.name'))->weight('bold')->sortable()
                     ->searchable(query: fn (Builder $query, string $search) => ArabicSearch::whereName($query, 'name', $search)),
-                TextColumn::make('phone')->label(__('admin.fields.phone'))->placeholder('-')
+                TextColumn::make('phone')->label(__('admin.fields.phone'))->placeholder(fn () => __('admin.no_value'))
                     // Found however it is typed: 05…, ٠٥…, +966… (stored as +9665…).
                     ->searchable(query: fn (Builder $query, string $search) => PhoneSearch::where($query, 'phone', $search))->formatStateUsing(fn ($state) => Fmt::phone($state)),
-                TextColumn::make('email')->label(__('admin.fields.email'))->searchable()->placeholder('-')->toggleable(),
+                TextColumn::make('email')->label(__('admin.fields.email'))->searchable()->placeholder(fn () => __('admin.no_value'))->toggleable(),
                 TextColumn::make('type')->label(__('admin.fields.type'))->badge(),
-                TextColumn::make('city.name_ar')->formatStateUsing(Fmt::localized('city.name'))->label(__('admin.fields.city'))->placeholder('-')->toggleable(),
+                TextColumn::make('city.name_ar')->formatStateUsing(Fmt::localized('city.name'))->label(__('admin.fields.city'))->placeholder(fn () => __('admin.no_value'))->toggleable(),
                 TextColumn::make('orders_count')->label(__('admin.resources.orders.plural'))->badge()->color('gray')->sortable(),
                 TextColumn::make('wallet_balance')->label(__('admin.fields.wallet_balance'))->formatStateUsing(fn ($state) => Fmt::sar($state))->sortable()->toggleable(),
                 TextColumn::make('status')->label(__('admin.fields.status'))->badge(),
                 TextColumn::make('created_at')->label(__('admin.fields.created_at'))->date()->sortable(),
-                TextColumn::make('last_login_at')->label(__('admin.fields.last_login_at'))->since()->placeholder('-')->sortable(),
+                TextColumn::make('last_login_at')->label(__('admin.fields.last_login_at'))->since()->placeholder(fn () => __('admin.no_value'))->sortable(),
             ])
             ->filters([
                 SelectFilter::make('status')->label(__('admin.fields.status'))->options(UserStatus::class),

@@ -2,6 +2,8 @@
 
 // Provider web dashboard (/provider).
 return [
+    // Shown where a value is missing, instead of a dash.
+    'no_value' => 'None',
     'currency' => 'SAR',
     'saved' => 'Saved',
 

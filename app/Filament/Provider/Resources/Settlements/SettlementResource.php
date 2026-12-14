@@ -63,14 +63,14 @@ class SettlementResource extends Resource
                 TextEntry::make('net_amount')->label(__('provider.fields.net_amount'))->formatStateUsing($money)->weight('bold')->color('success')->size('lg'),
             ]),
             Section::make(__('provider.settlements.payment'))->columns(3)->columnSpanFull()->schema([
-                TextEntry::make('bank_snapshot.iban')->label(__('provider.fields.iban'))->placeholder('-')->fontFamily('mono'),
-                TextEntry::make('paid_at')->label(__('provider.fields.paid_at'))->dateTime('Y-m-d H:i')->placeholder('-'),
-                TextEntry::make('payment_reference')->label(__('provider.fields.payment_reference'))->placeholder('-')->copyable(),
-                TextEntry::make('receipt_path')->label(__('provider.fields.receipt'))->placeholder('-')
+                TextEntry::make('bank_snapshot.iban')->label(__('provider.fields.iban'))->placeholder(fn () => __('provider.no_value'))->fontFamily('mono'),
+                TextEntry::make('paid_at')->label(__('provider.fields.paid_at'))->dateTime('Y-m-d H:i')->placeholder(fn () => __('provider.no_value')),
+                TextEntry::make('payment_reference')->label(__('provider.fields.payment_reference'))->placeholder(fn () => __('provider.no_value'))->copyable(),
+                TextEntry::make('receipt_path')->label(__('provider.fields.receipt'))->placeholder(fn () => __('provider.no_value'))
                     ->formatStateUsing(fn () => __('provider.actions.open_file'))
                     ->url(fn (Settlement $r) => $r->panelReceiptUrl(), true)
                     ->color('primary'),
-                TextEntry::make('notes')->label(__('provider.fields.notes'))->placeholder('-')->columnSpan(2),
+                TextEntry::make('notes')->label(__('provider.fields.notes'))->placeholder(fn () => __('provider.no_value'))->columnSpan(2),
             ]),
         ]);
     }
@@ -93,7 +93,7 @@ class SettlementResource extends Resource
                     ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('net_amount')->label(__('provider.fields.net_amount'))->formatStateUsing($money)->weight('bold'),
                 TextColumn::make('status')->label(__('provider.fields.status'))->badge(),
-                TextColumn::make('paid_at')->label(__('provider.fields.paid_at'))->date('Y-m-d')->placeholder('-'),
+                TextColumn::make('paid_at')->label(__('provider.fields.paid_at'))->date('Y-m-d')->placeholder(fn () => __('provider.no_value')),
             ])
             ->filters([
                 SelectFilter::make('status')->label(__('provider.fields.status'))->options(SettlementStatus::class),

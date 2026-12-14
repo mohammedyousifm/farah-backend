@@ -58,14 +58,14 @@ class LedgerEntryResource extends Resource
             ->columns([
                 TextColumn::make('created_at')->label(__('provider.fields.date'))->dateTime('Y-m-d H:i')->sortable(),
                 TextColumn::make('type')->label(__('provider.fields.type'))->badge(),
-                TextColumn::make('description')->label(__('provider.fields.description'))->limit(50)->placeholder('-')->wrap(),
-                TextColumn::make('order.number')->label(__('provider.fields.order'))->placeholder('-')->fontFamily('mono'),
+                TextColumn::make('description')->label(__('provider.fields.description'))->limit(50)->placeholder(fn () => __('provider.no_value'))->wrap(),
+                TextColumn::make('order.number')->label(__('provider.fields.order'))->placeholder(fn () => __('provider.no_value'))->fontFamily('mono'),
                 TextColumn::make('amount')->label(__('provider.fields.amount'))->formatStateUsing(fn ($state) => Fmt::sar($state))
                     ->color(fn ($state) => $state < 0 ? 'danger' : 'success')->weight('bold')->sortable()
                     ->summarize($sum()),
-                TextColumn::make('available_at')->label(__('provider.fields.available_at'))->dateTime('Y-m-d')->placeholder('-')
+                TextColumn::make('available_at')->label(__('provider.fields.available_at'))->dateTime('Y-m-d')->placeholder(fn () => __('provider.no_value'))
                     ->color(fn ($state) => $state && $state->isFuture() ? 'warning' : null),
-                TextColumn::make('settlement.number')->label(__('provider.fields.settlement'))->placeholder('-'),
+                TextColumn::make('settlement.number')->label(__('provider.fields.settlement'))->placeholder(fn () => __('provider.no_value')),
             ])
             ->filters([
                 SelectFilter::make('type')->label(__('provider.fields.type'))->options(LedgerType::class)->multiple(),

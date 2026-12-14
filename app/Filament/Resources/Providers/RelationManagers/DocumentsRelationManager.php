@@ -55,7 +55,7 @@ class DocumentsRelationManager extends RelationManager
         return $schema->columns(2)->components([
             Select::make('type')->label(__('admin.fields.document_type'))->options(DocumentType::class)->required(),
             Select::make('sector_id')->label(__('admin.fields.sector'))
-                ->options(fn () => $this->getOwnerRecord()->sectors()->pluck('sectors.'.Fmt::col('name'), 'sectors.id'))->placeholder('-'),
+                ->options(fn () => $this->getOwnerRecord()->sectors()->pluck('sectors.'.Fmt::col('name'), 'sectors.id'))->placeholder(fn () => __('admin.no_value')),
             TextInput::make('title')->label(__('admin.fields.title'))->maxLength(150),
             // Arabic digits are stored as 0-9, so the number is found whichever keyboard typed it.
             TextInput::make('number')->label(__('admin.fields.document_number'))->maxLength(50)
@@ -83,10 +83,10 @@ class DocumentsRelationManager extends RelationManager
             })
             ->columns([
                 TextColumn::make('type')->label(__('admin.fields.document_type'))->badge()->color('gray'),
-                TextColumn::make('number')->label(__('admin.fields.document_number'))->placeholder('-'),
-                TextColumn::make('sector.name_ar')->formatStateUsing(Fmt::localized('sector.name'))->label(__('admin.fields.sector'))->placeholder('-'),
+                TextColumn::make('number')->label(__('admin.fields.document_number'))->placeholder(fn () => __('admin.no_value')),
+                TextColumn::make('sector.name_ar')->formatStateUsing(Fmt::localized('sector.name'))->label(__('admin.fields.sector'))->placeholder(fn () => __('admin.no_value')),
                 TextColumn::make('status')->label(__('admin.fields.status'))->badge(),
-                TextColumn::make('rejection_reason')->label(__('admin.fields.status_reason'))->placeholder('-')->limit(40)->toggleable(),
+                TextColumn::make('rejection_reason')->label(__('admin.fields.status_reason'))->placeholder(fn () => __('admin.no_value'))->limit(40)->toggleable(),
                 TextColumn::make('created_at')->label(__('admin.fields.uploaded_at'))->since(),
             ])
             ->headerActions([

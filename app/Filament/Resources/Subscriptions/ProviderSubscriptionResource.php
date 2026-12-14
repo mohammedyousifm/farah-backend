@@ -102,15 +102,15 @@ class ProviderSubscriptionResource extends Resource
                         default => $record->status->getColor(),
                     }),
                 TextColumn::make('price')->label(__('admin.fields.price'))->formatStateUsing(fn ($state) => Fmt::sar($state)),
-                TextColumn::make('starts_at')->label(__('admin.fields.starts_at'))->date('Y-m-d')->placeholder('-'),
-                TextColumn::make('ends_at')->label(__('admin.fields.ends_at'))->date('Y-m-d')->placeholder('-')
+                TextColumn::make('starts_at')->label(__('admin.fields.starts_at'))->date('Y-m-d')->placeholder(fn () => __('admin.no_value')),
+                TextColumn::make('ends_at')->label(__('admin.fields.ends_at'))->date('Y-m-d')->placeholder(fn () => __('admin.no_value'))
                     ->description(fn (ProviderSubscription $record) => match (true) {
                         $record->isCurrent() => __('admin.subscriptions.days_left', ['days' => $record->daysLeft()]),
                         $record->isQueued() => __('admin.subscriptions.starts_on', ['date' => $record->starts_at->timezone(config('farah.timezone'))->format('Y-m-d')]),
                         default => null,
                     }),
-                TextColumn::make('payment_reference')->label(__('admin.fields.payment_reference'))->placeholder('-')->toggleable(),
-                TextColumn::make('note')->label(__('admin.fields.reason'))->placeholder('-')->limit(40)->toggleable(),
+                TextColumn::make('payment_reference')->label(__('admin.fields.payment_reference'))->placeholder(fn () => __('admin.no_value'))->toggleable(),
+                TextColumn::make('note')->label(__('admin.fields.reason'))->placeholder(fn () => __('admin.no_value'))->limit(40)->toggleable(),
                 TextColumn::make('created_at')->label(__('admin.fields.created_at'))->since()->sortable(),
             ])
             ->filters([

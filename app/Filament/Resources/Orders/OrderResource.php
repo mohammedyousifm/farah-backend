@@ -107,19 +107,19 @@ class OrderResource extends Resource
                 TextEntry::make('provider.name_ar')->formatStateUsing(Fmt::localized('provider.name'))->label(__('admin.fields.provider'))
                     ->url(fn (Order $r) => ProviderResource::getUrl('view', ['record' => $r->provider_id])),
                 TextEntry::make('created_at')->label(__('admin.fields.created_at'))->dateTime(),
-                TextEntry::make('confirmed_at')->label(__('admin.fields.confirmed_at'))->dateTime()->placeholder('-'),
-                TextEntry::make('expires_at')->label(__('admin.fields.expires_at'))->dateTime()->placeholder('-'),
-                TextEntry::make('cancelled_at')->label(__('admin.fields.cancelled_at'))->dateTime()->placeholder('-')
+                TextEntry::make('confirmed_at')->label(__('admin.fields.confirmed_at'))->dateTime()->placeholder(fn () => __('admin.no_value')),
+                TextEntry::make('expires_at')->label(__('admin.fields.expires_at'))->dateTime()->placeholder(fn () => __('admin.no_value')),
+                TextEntry::make('cancelled_at')->label(__('admin.fields.cancelled_at'))->dateTime()->placeholder(fn () => __('admin.no_value'))
                     ->helperText(fn (Order $r) => Fmt::label('reasons', $r->cancel_reason)),
-                TextEntry::make('creator.name')->label(__('admin.fields.created_by'))->placeholder('-'),
-                TextEntry::make('notes')->label(__('admin.fields.notes'))->placeholder('-')->columnSpanFull(),
+                TextEntry::make('creator.name')->label(__('admin.fields.created_by'))->placeholder(fn () => __('admin.no_value')),
+                TextEntry::make('notes')->label(__('admin.fields.notes'))->placeholder(fn () => __('admin.no_value'))->columnSpanFull(),
             ]),
             Section::make(__('admin.fields.customer'))->columnSpan(1)->schema([
                 TextEntry::make('customer')->label(__('admin.fields.name'))->state(fn (Order $r) => $r->customerDisplayName()),
                 TextEntry::make('customer_phone_display')->label(__('admin.fields.phone'))
-                    ->state(fn (Order $r) => Fmt::phone($r->user?->phone ?? $r->customer_phone))->placeholder('-'),
+                    ->state(fn (Order $r) => Fmt::phone($r->user?->phone ?? $r->customer_phone))->placeholder(fn () => __('admin.no_value')),
                 TextEntry::make('customer_email_display')->label(__('admin.fields.email'))
-                    ->state(fn (Order $r) => $r->user?->email ?? $r->customer_email)->placeholder('-'),
+                    ->state(fn (Order $r) => $r->user?->email ?? $r->customer_email)->placeholder(fn () => __('admin.no_value')),
             ]),
             Section::make(__('admin.orders.amounts'))->columnSpan(2)->columns(4)->schema([
                 TextEntry::make('subtotal')->label(__('admin.fields.subtotal'))->formatStateUsing(static::money()),
@@ -137,22 +137,22 @@ class OrderResource extends Resource
                     ->color(fn (Order $record) => $record->refunded_amount > 0 ? 'gray' : 'success')
                     ->helperText(fn (Order $record) => $record->refunded_amount > 0 ? __('admin.orders.after_refunds', ['amount' => Fmt::sar($record->providerNetAfterRefunds())]) : null),
                 // The tax invoice: its number, issue time (Saudi time) and the PDF itself.
-                TextEntry::make('invoice_number')->label(__('admin.orders.invoice_number'))->placeholder('-')->copyable()
+                TextEntry::make('invoice_number')->label(__('admin.orders.invoice_number'))->placeholder(fn () => __('admin.no_value'))->copyable()
                     ->helperText(fn (Order $record) => $record->invoice_issued_at?->timezone(config('farah.timezone'))->format('Y-m-d H:i'))
                     ->url(fn (Order $record) => $record->invoice_number ? app(InvoiceService::class)->pdfUrl($record) : null, shouldOpenInNewTab: true)
                     ->color('primary'),
             ]),
             Section::make(__('admin.orders.payment'))->columnSpan(1)->schema([
-                TextEntry::make('payment.reference')->label(__('admin.fields.reference'))->placeholder('-')->copyable()->fontFamily('mono')
+                TextEntry::make('payment.reference')->label(__('admin.fields.reference'))->placeholder(fn () => __('admin.no_value'))->copyable()->fontFamily('mono')
                     ->url(fn (Order $r) => $r->payment_id ? PaymentResource::getUrl('view', ['record' => $r->payment_id]) : null),
-                TextEntry::make('payment.gateway')->label(__('admin.fields.gateway'))->placeholder('-'),
-                TextEntry::make('payment.method')->label(__('admin.fields.method'))->placeholder('-')->formatStateUsing(fn ($state) => Fmt::label('payment_methods', $state)),
-                TextEntry::make('payment.status')->label(__('admin.fields.payment_status'))->badge()->placeholder('-'),
-                TextEntry::make('payment.paid_at')->label(__('admin.fields.paid_at'))->dateTime()->placeholder('-'),
+                TextEntry::make('payment.gateway')->label(__('admin.fields.gateway'))->placeholder(fn () => __('admin.no_value')),
+                TextEntry::make('payment.method')->label(__('admin.fields.method'))->placeholder(fn () => __('admin.no_value'))->formatStateUsing(fn ($state) => Fmt::label('payment_methods', $state)),
+                TextEntry::make('payment.status')->label(__('admin.fields.payment_status'))->badge()->placeholder(fn () => __('admin.no_value')),
+                TextEntry::make('payment.paid_at')->label(__('admin.fields.paid_at'))->dateTime()->placeholder(fn () => __('admin.no_value')),
             ]),
             Section::make(__('admin.orders.accounting'))->columnSpanFull()->columns(2)->collapsible()->schema([
                 TextEntry::make('accounting_ref')->label(__('admin.fields.accounting_ref'))->placeholder(__('admin.orders.not_synced')),
-                TextEntry::make('accounting_synced_at')->label(__('admin.fields.accounting_synced_at'))->dateTime()->placeholder('-'),
+                TextEntry::make('accounting_synced_at')->label(__('admin.fields.accounting_synced_at'))->dateTime()->placeholder(fn () => __('admin.no_value')),
             ]),
         ]);
     }
@@ -164,7 +164,7 @@ class OrderResource extends Resource
             ->defaultSort('created_at', 'desc')
             ->columns([
                 TextColumn::make('number')->label(__('admin.fields.number'))->searchable(['orders.number', 'orders.invoice_number'])->weight('bold')->copyable(),
-                TextColumn::make('invoice_number')->label(__('admin.orders.invoice_number'))->placeholder('-')->copyable()->toggleable(isToggledHiddenByDefault: true),
+                TextColumn::make('invoice_number')->label(__('admin.orders.invoice_number'))->placeholder(fn () => __('admin.no_value'))->copyable()->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('customer')->label(__('admin.fields.customer'))
                     ->state(fn (Order $r) => $r->customerDisplayName())
                     ->description(fn (Order $r) => Fmt::phone($r->user?->phone ?? $r->customer_phone))

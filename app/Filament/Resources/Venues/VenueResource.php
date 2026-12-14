@@ -135,7 +135,7 @@ class VenueResource extends Resource
     {
         return $schema->components([
             Section::make()->columnSpanFull()->columns(4)->schema([
-                ImageEntry::make('cover_image')->label(__('admin.fields.cover'))->hiddenLabel()->disk('public')->imageHeight(90)->placeholder('-'),
+                ImageEntry::make('cover_image')->label(__('admin.fields.cover'))->hiddenLabel()->disk('public')->imageHeight(90)->placeholder(fn () => __('admin.no_value')),
                 Grid::make(1)->columnSpan(2)->schema([
                     TextEntry::make('name_ar')->formatStateUsing(Fmt::localized('name'))->label(__('admin.fields.name'))->hiddenLabel()->weight('bold')->size('lg')->helperText(fn (Venue $r) => $r->name_en),
                     TextEntry::make('provider.name_ar')->formatStateUsing(Fmt::localized('provider.name'))->label(__('admin.fields.provider'))->hiddenLabel()->icon('heroicon-o-building-storefront')
@@ -157,17 +157,17 @@ class VenueResource extends Resource
             ]),
             Tabs::make()->columnSpanFull()->tabs([
                 Tab::make(__('admin.tabs.details'))->icon('heroicon-o-information-circle')->columns(3)->schema([
-                    TextEntry::make('sectors')->label(__('admin.fields.sectors'))->badge()->color('gray')->placeholder('-')
+                    TextEntry::make('sectors')->label(__('admin.fields.sectors'))->badge()->color('gray')->placeholder(fn () => __('admin.no_value'))
                         ->state(fn (Venue $r) => $r->activities->map(fn ($a) => $a->sector?->tr('name'))->filter()->unique()->values()->all()),
-                    TextEntry::make('city.'.Fmt::col('name'))->label(__('admin.fields.city'))->placeholder('-'),
-                    TextEntry::make('address')->label(__('admin.fields.address'))->placeholder('-')
+                    TextEntry::make('city.'.Fmt::col('name'))->label(__('admin.fields.city'))->placeholder(fn () => __('admin.no_value')),
+                    TextEntry::make('address')->label(__('admin.fields.address'))->placeholder(fn () => __('admin.no_value'))
                         ->url(fn (Venue $r) => $r->lat && $r->lng ? "https://www.google.com/maps?q={$r->lat},{$r->lng}" : null, true),
-                    TextEntry::make('address_en')->label(__('admin.fields.address_en'))->placeholder('-'),
+                    TextEntry::make('address_en')->label(__('admin.fields.address_en'))->placeholder(fn () => __('admin.no_value')),
                     TextEntry::make('coordinates')->label(__('admin.fields.coordinates'))->placeholder(__('admin.venues.no_location'))->copyable()
                         ->state(fn (Venue $r) => $r->lat && $r->lng ? "{$r->lat}, {$r->lng}" : null),
-                    TextEntry::make('phone')->label(__('admin.fields.phone'))->formatStateUsing(fn ($state) => Fmt::phone($state))->placeholder('-'),
+                    TextEntry::make('phone')->label(__('admin.fields.phone'))->formatStateUsing(fn ($state) => Fmt::phone($state))->placeholder(fn () => __('admin.no_value')),
                     TextEntry::make('audience')->label(__('admin.fields.audience'))->formatStateUsing(fn ($state) => Fmt::label('venues.audiences', $state)),
-                    TextEntry::make('min_age')->label(__('admin.fields.min_age'))->placeholder('-'),
+                    TextEntry::make('min_age')->label(__('admin.fields.min_age'))->placeholder(fn () => __('admin.no_value')),
                     TextEntry::make('min_price')->label(__('admin.fields.min_price'))->formatStateUsing(fn ($state) => Fmt::sar($state)),
                     TextEntry::make('advance_booking_days')->label(__('admin.fields.advance_booking_days')),
                     TextEntry::make('refund_policy')->label(__('admin.fields.refund_policy'))->formatStateUsing(fn ($state) => Fmt::label('venues.refund_policies', $state))
@@ -175,14 +175,14 @@ class VenueResource extends Resource
                     TextEntry::make('views_count')->label(__('admin.fields.views'))->numeric(),
                     TextEntry::make('rating_avg')->label(__('admin.fields.rating'))
                         ->formatStateUsing(fn ($state, Venue $r) => number_format((float) $state, 1).' ★ ('.$r->rating_count.')'),
-                    TextEntry::make('submitted_at')->label(__('admin.fields.submitted_at'))->dateTime()->placeholder('-'),
-                    TextEntry::make('reviewed_at')->label(__('admin.fields.reviewed_at'))->dateTime()->placeholder('-')
+                    TextEntry::make('submitted_at')->label(__('admin.fields.submitted_at'))->dateTime()->placeholder(fn () => __('admin.no_value')),
+                    TextEntry::make('reviewed_at')->label(__('admin.fields.reviewed_at'))->dateTime()->placeholder(fn () => __('admin.no_value'))
                         ->helperText(fn (Venue $r) => $r->reviewer?->name),
-                    TextEntry::make('published_at')->label(__('admin.fields.published_at'))->dateTime()->placeholder('-'),
-                    TextEntry::make('rejection_reason')->label(__('admin.fields.status_reason'))->placeholder('-')->color('danger')->columnSpanFull(),
-                    TextEntry::make('summary_ar')->formatStateUsing(Fmt::localized('summary'))->label(__('admin.fields.summary'))->placeholder('-')->columnSpanFull(),
-                    TextEntry::make('description_ar')->label(__('admin.fields.description_ar'))->placeholder('-')->columnSpanFull(),
-                    TextEntry::make('description_en')->label(__('admin.fields.description_en'))->placeholder('-')->columnSpanFull(),
+                    TextEntry::make('published_at')->label(__('admin.fields.published_at'))->dateTime()->placeholder(fn () => __('admin.no_value')),
+                    TextEntry::make('rejection_reason')->label(__('admin.fields.status_reason'))->placeholder(fn () => __('admin.no_value'))->color('danger')->columnSpanFull(),
+                    TextEntry::make('summary_ar')->formatStateUsing(Fmt::localized('summary'))->label(__('admin.fields.summary'))->placeholder(fn () => __('admin.no_value'))->columnSpanFull(),
+                    TextEntry::make('description_ar')->label(__('admin.fields.description_ar'))->placeholder(fn () => __('admin.no_value'))->columnSpanFull(),
+                    TextEntry::make('description_en')->label(__('admin.fields.description_en'))->placeholder(fn () => __('admin.no_value'))->columnSpanFull(),
                 ]),
                 Tab::make(__('admin.tabs.working_hours'))->icon('heroicon-o-clock')->schema([
                     RepeatableEntry::make('hours')->label(__('admin.tabs.working_hours'))->hiddenLabel()->grid(4)->placeholder(__('admin.venues.no_hours'))
@@ -223,7 +223,7 @@ class VenueResource extends Resource
                 TextColumn::make('provider.name_ar')->formatStateUsing(Fmt::localized('provider.name'))->label(__('admin.fields.provider'))->searchable()->limit(25),
                 TextColumn::make('sectors')->label(__('admin.fields.sectors'))->badge()->color('gray')->toggleable()
                     ->state(fn (Venue $r) => $r->activities->map(fn ($a) => $a->sector?->tr('name'))->filter()->unique()->values()->all()),
-                TextColumn::make('city.'.Fmt::col('name'))->label(__('admin.fields.city'))->placeholder('-')->toggleable(),
+                TextColumn::make('city.'.Fmt::col('name'))->label(__('admin.fields.city'))->placeholder(fn () => __('admin.no_value'))->toggleable(),
                 TextColumn::make('activities_count')->label(__('admin.fields.activities'))->badge()->color('info')->sortable()->toggleable(),
                 TextColumn::make('resources_count')->label(__('admin.fields.resources'))->badge()->color('info')->sortable()->toggleable(),
                 TextColumn::make('min_price')->label(__('admin.fields.min_price'))->formatStateUsing(fn ($state) => Fmt::sar($state))->sortable(),

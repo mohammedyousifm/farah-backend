@@ -66,17 +66,17 @@ class ReviewResource extends Resource
             TextEntry::make('status')->label(__('admin.fields.status'))->badge()
                 ->formatStateUsing(fn ($state) => static::statusOptions()[$state] ?? $state)
                 ->color(fn ($state) => $state === 'hidden' ? 'danger' : 'success'),
-            TextEntry::make('user.name')->label(__('admin.fields.customer'))->placeholder('-'),
-            TextEntry::make('order.number')->label(__('admin.fields.order'))->placeholder('-'),
+            TextEntry::make('user.name')->label(__('admin.fields.customer'))->placeholder(fn () => __('admin.no_value')),
+            TextEntry::make('order.number')->label(__('admin.fields.order'))->placeholder(fn () => __('admin.no_value')),
             TextEntry::make('venue.name_ar')->formatStateUsing(Fmt::localized('venue.name'))->label(__('admin.fields.venue')),
             TextEntry::make('provider.name_ar')->formatStateUsing(Fmt::localized('provider.name'))->label(__('admin.fields.provider')),
-            TextEntry::make('comment')->label(__('admin.fields.comment'))->placeholder('-')->columnSpanFull(),
-            TextEntry::make('provider_reply')->label(__('admin.fields.provider_reply'))->placeholder('-')->columnSpanFull()
+            TextEntry::make('comment')->label(__('admin.fields.comment'))->placeholder(fn () => __('admin.no_value'))->columnSpanFull(),
+            TextEntry::make('provider_reply')->label(__('admin.fields.provider_reply'))->placeholder(fn () => __('admin.no_value'))->columnSpanFull()
                 ->helperText(fn (Review $r) => LocalTime::format($r->replied_at)),
             TextEntry::make('report_reasons')->label(__('admin.fields.review_reports'))->columnSpanFull()
                 ->state(fn (Review $r) => $r->reports()->with('user')->latest()->get()
                     ->map(fn ($x) => trim(($x->user->name ?? '-').': '.($x->reason ?? '-')))->all())
-                ->listWithLineBreaks()->placeholder('-'),
+                ->listWithLineBreaks()->placeholder(fn () => __('admin.no_value')),
             TextEntry::make('created_at')->label(__('admin.fields.created_at'))->dateTime(),
         ]);
     }
@@ -91,16 +91,16 @@ class ReviewResource extends Resource
             ->columns([
                 TextColumn::make('rating')->label(__('admin.fields.rating'))->formatStateUsing(fn ($state) => static::stars($state))
                     ->color(fn ($state) => $state <= 2 ? 'danger' : 'warning')->sortable(),
-                TextColumn::make('comment')->label(__('admin.fields.comment'))->limit(60)->wrap()->placeholder('-')->searchable(),
+                TextColumn::make('comment')->label(__('admin.fields.comment'))->limit(60)->wrap()->placeholder(fn () => __('admin.no_value'))->searchable(),
                 TextColumn::make('venue.name_ar')->formatStateUsing(Fmt::localized('venue.name'))->label(__('admin.fields.venue'))->limit(30)->searchable(),
                 TextColumn::make('provider.name_ar')->formatStateUsing(Fmt::localized('provider.name'))->label(__('admin.fields.provider'))->limit(25)->toggleable(),
-                TextColumn::make('user.name')->label(__('admin.fields.customer'))->placeholder('-')->searchable(),
+                TextColumn::make('user.name')->label(__('admin.fields.customer'))->placeholder(fn () => __('admin.no_value'))->searchable(),
                 TextColumn::make('status')->label(__('admin.fields.status'))->badge()
                     ->formatStateUsing(fn ($state) => static::statusOptions()[$state] ?? $state)
                     ->color(fn ($state) => $state === 'hidden' ? 'danger' : 'success'),
                 TextColumn::make('reports_count')->label(__('admin.fields.review_reports'))->badge()->sortable()
                     ->color(fn ($state) => $state > 0 ? 'danger' : 'gray'),
-                TextColumn::make('provider_reply')->label(__('admin.fields.provider_reply'))->limit(40)->placeholder('-')->toggleable(isToggledHiddenByDefault: true),
+                TextColumn::make('provider_reply')->label(__('admin.fields.provider_reply'))->limit(40)->placeholder(fn () => __('admin.no_value'))->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('created_at')->label(__('admin.fields.created_at'))->since()->sortable(),
             ])
             ->filters([

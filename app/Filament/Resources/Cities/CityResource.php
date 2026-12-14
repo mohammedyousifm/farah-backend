@@ -63,7 +63,7 @@ class CityResource extends Resource
             ->columns([
                 TextColumn::make('name_ar')->label(__('admin.fields.name_ar'))->searchable(),
                 TextColumn::make('name_en')->label(__('admin.fields.name_en'))->searchable(),
-                TextColumn::make('region')->label(__('admin.fields.region'))->placeholder('-'),
+                TextColumn::make('region')->label(__('admin.fields.region'))->placeholder(fn () => __('admin.no_value')),
                 TextColumn::make('venues_count')->label(__('admin.resources.venues.plural'))->counts('venues')->badge(),
                 TextColumn::make('providers_count')->label(__('admin.resources.providers.plural'))->counts('providers')->badge()->color('gray'),
                 ToggleColumn::make('is_active')->label(__('admin.fields.is_active'))->disabled(fn () => ! static::canManage()),

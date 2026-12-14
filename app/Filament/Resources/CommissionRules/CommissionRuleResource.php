@@ -142,11 +142,11 @@ class CommissionRuleResource extends Resource
                 TextColumn::make('fixed_amount')->label(__('admin.fields.fixed_amount'))->formatStateUsing(fn ($state) => Fmt::sar($state)),
                 TextColumn::make('version')->label(__('admin.fields.version'))->badge()->color('info')->prefix('v'),
                 TextColumn::make('effective_from')->label(__('admin.fields.effective_from'))->dateTime()->sortable(),
-                TextColumn::make('effective_to')->label(__('admin.fields.effective_to'))->dateTime()->placeholder('-'),
+                TextColumn::make('effective_to')->label(__('admin.fields.effective_to'))->dateTime()->placeholder(fn () => __('admin.no_value')),
                 IconColumn::make('is_current')->label(__('admin.fields.is_current'))->boolean()
                     ->state(fn (CommissionRule $r) => $r->is_active && $r->effective_from <= now() && ($r->effective_to === null || $r->effective_to > now())),
                 IconColumn::make('is_active')->label(__('admin.fields.is_active'))->boolean(),
-                TextColumn::make('creator.name')->label(__('admin.fields.created_by'))->placeholder('-')->toggleable(isToggledHiddenByDefault: true),
+                TextColumn::make('creator.name')->label(__('admin.fields.created_by'))->placeholder(fn () => __('admin.no_value'))->toggleable(isToggledHiddenByDefault: true),
             ])
             ->filters([
                 SelectFilter::make('scope')->label(__('admin.fields.scope'))->options(static::scopeOptions()),

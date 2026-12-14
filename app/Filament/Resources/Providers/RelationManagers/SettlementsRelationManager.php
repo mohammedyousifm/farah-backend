@@ -45,7 +45,7 @@ class SettlementsRelationManager extends RelationManager
                 TextColumn::make('refunds_amount')->label(__('admin.fields.refunds_amount'))->formatStateUsing($money),
                 TextColumn::make('net_amount')->label(__('admin.fields.net_amount'))->formatStateUsing($money)->weight('bold'),
                 TextColumn::make('status')->label(__('admin.fields.status'))->badge(),
-                TextColumn::make('paid_at')->label(__('admin.fields.paid_at'))->dateTime()->placeholder('-'),
+                TextColumn::make('paid_at')->label(__('admin.fields.paid_at'))->dateTime()->placeholder(fn () => __('admin.no_value')),
             ]);
     }
 }

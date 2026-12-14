@@ -75,12 +75,12 @@ class ProviderDocumentResource extends Resource
                 ->url(fn (ProviderDocument $r) => ProviderResource::getUrl('view', ['record' => $r->provider_id])),
             TextEntry::make('type')->label(__('admin.fields.document_type'))->badge(),
             TextEntry::make('status')->label(__('admin.fields.status'))->badge(),
-            TextEntry::make('title')->label(__('admin.fields.title'))->placeholder('-'),
-            TextEntry::make('number')->label(__('admin.fields.document_number'))->placeholder('-')->copyable(),
-            TextEntry::make('sector.name_ar')->formatStateUsing(Fmt::localized('sector.name'))->label(__('admin.fields.sector'))->placeholder('-'),
-            TextEntry::make('reviewer.name')->label(__('admin.fields.reviewed_by'))->placeholder('-')
+            TextEntry::make('title')->label(__('admin.fields.title'))->placeholder(fn () => __('admin.no_value')),
+            TextEntry::make('number')->label(__('admin.fields.document_number'))->placeholder(fn () => __('admin.no_value'))->copyable(),
+            TextEntry::make('sector.name_ar')->formatStateUsing(Fmt::localized('sector.name'))->label(__('admin.fields.sector'))->placeholder(fn () => __('admin.no_value')),
+            TextEntry::make('reviewer.name')->label(__('admin.fields.reviewed_by'))->placeholder(fn () => __('admin.no_value'))
                 ->helperText(fn (ProviderDocument $r) => LocalTime::format($r->reviewed_at)),
-            TextEntry::make('rejection_reason')->label(__('admin.fields.status_reason'))->placeholder('-')->color('danger')->columnSpanFull(),
+            TextEntry::make('rejection_reason')->label(__('admin.fields.status_reason'))->placeholder(fn () => __('admin.no_value'))->color('danger')->columnSpanFull(),
             ImageEntry::make('file_path')->label(__('admin.fields.file'))->state(fn (ProviderDocument $r) => $r->panelUrl())->imageHeight(420)->columnSpanFull()
                 ->visible(fn (ProviderDocument $r) => static::isImage($r->file_path)),
             TextEntry::make('file_link')->label(__('admin.fields.file'))->columnSpanFull()
@@ -102,8 +102,8 @@ class ProviderDocumentResource extends Resource
                 TextColumn::make('provider.name_ar')->formatStateUsing(Fmt::localized('provider.name'))->label(__('admin.fields.provider'))->searchable()->weight('bold')
                     ->url(fn (ProviderDocument $r) => ProviderResource::getUrl('view', ['record' => $r->provider_id])),
                 TextColumn::make('type')->label(__('admin.fields.document_type'))->badge()->color('gray'),
-                TextColumn::make('number')->label(__('admin.fields.document_number'))->placeholder('-')->searchable()->toggleable(),
-                TextColumn::make('sector.name_ar')->formatStateUsing(Fmt::localized('sector.name'))->label(__('admin.fields.sector'))->placeholder('-')->toggleable(),
+                TextColumn::make('number')->label(__('admin.fields.document_number'))->placeholder(fn () => __('admin.no_value'))->searchable()->toggleable(),
+                TextColumn::make('sector.name_ar')->formatStateUsing(Fmt::localized('sector.name'))->label(__('admin.fields.sector'))->placeholder(fn () => __('admin.no_value'))->toggleable(),
                 TextColumn::make('status')->label(__('admin.fields.status'))->badge(),
                 TextColumn::make('created_at')->label(__('admin.fields.uploaded_at'))->since()->sortable(),
             ])

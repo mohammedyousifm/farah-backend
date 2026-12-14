@@ -43,7 +43,7 @@ class VenuesRelationManager extends RelationManager
                     ->description(fn (Venue $record) => $record->name_en),
                 TextColumn::make('sectors')->label(__('admin.fields.sectors'))->badge()->color('gray')
                     ->state(fn (Venue $record) => $record->activities->map(fn ($a) => $a->sector?->tr('name'))->filter()->unique()->values()->all()),
-                TextColumn::make('city.name_ar')->formatStateUsing(Fmt::localized('city.name'))->label(__('admin.fields.city'))->placeholder('-'),
+                TextColumn::make('city.name_ar')->formatStateUsing(Fmt::localized('city.name'))->label(__('admin.fields.city'))->placeholder(fn () => __('admin.no_value')),
                 TextColumn::make('resources_count')->label(__('admin.fields.resources'))->badge()->color('info'),
                 TextColumn::make('min_price')->label(__('admin.fields.min_price'))->formatStateUsing(fn ($state) => Fmt::sar($state)),
                 TextColumn::make('status')->label(__('admin.fields.status'))->badge(),

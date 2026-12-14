@@ -49,11 +49,11 @@ class WebhookEventResource extends Resource
             Section::make()->columnSpanFull()->columns(3)->schema([
                 TextEntry::make('gateway')->label(__('admin.fields.gateway'))->badge()->color('gray'),
                 TextEntry::make('event_id')->label(__('admin.fields.event_id'))->fontFamily('mono')->copyable(),
-                TextEntry::make('type')->label(__('admin.fields.type'))->placeholder('-'),
+                TextEntry::make('type')->label(__('admin.fields.type'))->placeholder(fn () => __('admin.no_value')),
                 IconEntry::make('signature_valid')->label(__('admin.fields.signature_valid'))->boolean(),
                 TextEntry::make('created_at')->label(__('admin.fields.received_at'))->dateTime(),
                 TextEntry::make('processed_at')->label(__('admin.fields.processed_at'))->dateTime()->placeholder(__('admin.webhooks.not_processed')),
-                TextEntry::make('error')->label(__('admin.fields.error'))->placeholder('-')->color('danger')->columnSpanFull(),
+                TextEntry::make('error')->label(__('admin.fields.error'))->placeholder(fn () => __('admin.no_value'))->color('danger')->columnSpanFull(),
                 PaymentResource::jsonEntry('payload_json', 'payload'),
             ]),
         ]);
@@ -67,10 +67,10 @@ class WebhookEventResource extends Resource
                 TextColumn::make('created_at')->label(__('admin.fields.received_at'))->dateTime('Y-m-d H:i:s')->sortable(),
                 TextColumn::make('gateway')->label(__('admin.fields.gateway'))->badge()->color('gray'),
                 TextColumn::make('event_id')->label(__('admin.fields.event_id'))->fontFamily('mono')->limit(24)->searchable(),
-                TextColumn::make('type')->label(__('admin.fields.type'))->placeholder('-')->searchable(),
+                TextColumn::make('type')->label(__('admin.fields.type'))->placeholder(fn () => __('admin.no_value'))->searchable(),
                 IconColumn::make('signature_valid')->label(__('admin.fields.signature_valid'))->boolean(),
-                TextColumn::make('processed_at')->label(__('admin.fields.processed_at'))->since()->placeholder('-'),
-                TextColumn::make('error')->label(__('admin.fields.error'))->limit(40)->placeholder('-')->color('danger'),
+                TextColumn::make('processed_at')->label(__('admin.fields.processed_at'))->since()->placeholder(fn () => __('admin.no_value')),
+                TextColumn::make('error')->label(__('admin.fields.error'))->limit(40)->placeholder(fn () => __('admin.no_value'))->color('danger'),
             ])
             ->filters([
                 SelectFilter::make('gateway')->label(__('admin.fields.gateway'))

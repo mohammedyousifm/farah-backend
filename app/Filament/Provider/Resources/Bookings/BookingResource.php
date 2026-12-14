@@ -134,7 +134,7 @@ class BookingResource extends Resource
             TextEntry::make('total')->label(__('provider.fields.total'))->formatStateUsing(fn ($state) => Fmt::sar($state))
                 ->helperText(fn (Booking $r) => __('provider.fields.unit_price').': '.Fmt::sar($r->unit_price)),
             TextEntry::make('checked_in_at')->label(__('provider.fields.checked_in_at'))
-                ->dateTime('Y-m-d H:i', timezone: AvailabilityService::timezone())->placeholder('-')
+                ->dateTime('Y-m-d H:i', timezone: AvailabilityService::timezone())->placeholder(fn () => __('provider.no_value'))
                 ->helperText(fn (Booking $r) => $r->checkedInBy?->name),
         ]);
     }

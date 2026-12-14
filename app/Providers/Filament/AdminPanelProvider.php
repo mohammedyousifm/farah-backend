@@ -115,6 +115,7 @@ class AdminPanelProvider extends PanelProvider
                     ->url(fn () => route('admin.locale', app()->getLocale() === 'ar' ? 'en' : 'ar')),
             ])
             ->renderHook(PanelsRenderHook::HEAD_END, fn () => view('filament.head'))
+            ->renderHook(PanelsRenderHook::USER_MENU_BEFORE, fn () => view('filament.theme-toggle'))
             ->renderHook(PanelsRenderHook::CONTENT_START, fn () => view('filament.scheduler-warning'))
             ->renderHook(PanelsRenderHook::SIMPLE_PAGE_END, fn () => view('filament.provider.auth-footer', ['showHome' => false]))
             ->globalSearchKeyBindings(['command+k', 'ctrl+k'])

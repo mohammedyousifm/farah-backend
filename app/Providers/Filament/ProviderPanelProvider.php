@@ -131,6 +131,7 @@ class ProviderPanelProvider extends PanelProvider
             // Separate from the admin panel's `web` guard (see config/auth.php).
             ->authGuard('provider')
             ->renderHook(PanelsRenderHook::HEAD_END, fn () => view('filament.head'))
+            ->renderHook(PanelsRenderHook::USER_MENU_BEFORE, fn () => view('filament.theme-toggle'))
             ->renderHook(PanelsRenderHook::CONTENT_START, fn () => view('filament.provider.banners'))
             ->renderHook(PanelsRenderHook::SIMPLE_PAGE_END, fn () => view('filament.provider.auth-footer'))
             ->middleware([

@@ -30,7 +30,7 @@ class LatestOrdersWidget extends TableWidget
                 TextColumn::make('number')->label(__('admin.fields.number'))->weight('bold'),
                 TextColumn::make('venue.name_ar')->formatStateUsing(Fmt::localized('venue.name'))->label(__('admin.fields.venue'))->limit(30),
                 TextColumn::make('provider.name_ar')->formatStateUsing(Fmt::localized('provider.name'))->label(__('admin.fields.provider'))->limit(25),
-                TextColumn::make('customer_name')->label(__('admin.fields.customer'))->placeholder('-'),
+                TextColumn::make('customer_name')->label(__('admin.fields.customer'))->placeholder(fn () => __('admin.no_value')),
                 TextColumn::make('channel')->label(__('admin.fields.channel'))->badge()->formatStateUsing(fn ($state) => __("admin.channels.{$state}")),
                 TextColumn::make('total')->label(__('admin.fields.total'))->formatStateUsing(fn ($state) => Fmt::sar($state)),
                 TextColumn::make('status')->label(__('admin.fields.status'))->badge(),

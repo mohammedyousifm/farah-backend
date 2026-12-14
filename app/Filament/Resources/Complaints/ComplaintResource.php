@@ -97,18 +97,18 @@ class ComplaintResource extends Resource
                     ->formatStateUsing(fn ($state) => __("admin.priorities.{$state}"))
                     ->color(fn ($state) => static::priorityColor($state)),
                 TextEntry::make('type')->label(__('admin.fields.type'))->formatStateUsing(fn ($state) => __("admin.complaint_types.{$state}")),
-                TextEntry::make('user.name')->label(__('admin.fields.customer'))->placeholder('-')
+                TextEntry::make('user.name')->label(__('admin.fields.customer'))->placeholder(fn () => __('admin.no_value'))
                     ->helperText(fn (Complaint $r) => Fmt::phone($r->user?->phone) ?? $r->user?->email),
-                TextEntry::make('provider.name_ar')->formatStateUsing(Fmt::localized('provider.name'))->label(__('admin.fields.provider'))->placeholder('-'),
-                TextEntry::make('order.number')->label(__('admin.fields.order'))->placeholder('-'),
-                TextEntry::make('venue.name_ar')->formatStateUsing(Fmt::localized('venue.name'))->label(__('admin.fields.venue'))->placeholder('-'),
+                TextEntry::make('provider.name_ar')->formatStateUsing(Fmt::localized('provider.name'))->label(__('admin.fields.provider'))->placeholder(fn () => __('admin.no_value')),
+                TextEntry::make('order.number')->label(__('admin.fields.order'))->placeholder(fn () => __('admin.no_value')),
+                TextEntry::make('venue.name_ar')->formatStateUsing(Fmt::localized('venue.name'))->label(__('admin.fields.venue'))->placeholder(fn () => __('admin.no_value')),
                 TextEntry::make('assignee.name')->label(__('admin.fields.assigned_to'))->placeholder(__('admin.complaints.unassigned')),
                 TextEntry::make('created_at')->label(__('admin.fields.created_at'))->dateTime(),
-                TextEntry::make('resolved_at')->label(__('admin.fields.resolved_at'))->dateTime()->placeholder('-'),
+                TextEntry::make('resolved_at')->label(__('admin.fields.resolved_at'))->dateTime()->placeholder(fn () => __('admin.no_value')),
             ]),
             Section::make(fn (Complaint $r) => $r->subject)->columnSpanFull()->schema([
                 TextEntry::make('body')->label(__('admin.fields.message'))->hiddenLabel()->columnSpanFull(),
-                TextEntry::make('resolution')->label(__('admin.fields.resolution'))->placeholder('-')->color('success')->columnSpanFull(),
+                TextEntry::make('resolution')->label(__('admin.fields.resolution'))->placeholder(fn () => __('admin.no_value'))->color('success')->columnSpanFull(),
             ]),
         ]);
     }
@@ -122,16 +122,16 @@ class ComplaintResource extends Resource
                 TextColumn::make('number')->label(__('admin.fields.number'))->searchable()->weight('bold'),
                 TextColumn::make('subject')->label(__('admin.fields.subject'))->searchable()->limit(40)
                     ->description(fn (Complaint $r) => __("admin.complaint_types.{$r->type}")),
-                TextColumn::make('user.name')->label(__('admin.fields.customer'))->placeholder('-')
+                TextColumn::make('user.name')->label(__('admin.fields.customer'))->placeholder(fn () => __('admin.no_value'))
                     // By the customer's name or mobile (05…, ٠٥…, +966…).
                     ->searchable(query: fn ($query, string $search) => $query->whereHas('user', fn ($u) => $u
                         ->where('name', 'like', \App\Support\Like::contains($search))->orWhere('phone', 'like', \App\Support\PhoneSearch::pattern($search)))),
-                TextColumn::make('provider.name_ar')->formatStateUsing(Fmt::localized('provider.name'))->label(__('admin.fields.provider'))->placeholder('-')->limit(25)->toggleable(),
+                TextColumn::make('provider.name_ar')->formatStateUsing(Fmt::localized('provider.name'))->label(__('admin.fields.provider'))->placeholder(fn () => __('admin.no_value'))->limit(25)->toggleable(),
                 TextColumn::make('priority')->label(__('admin.fields.priority'))->badge()
                     ->formatStateUsing(fn ($state) => __("admin.priorities.{$state}"))
                     ->color(fn ($state) => static::priorityColor($state)),
                 TextColumn::make('status')->label(__('admin.fields.status'))->badge(),
-                TextColumn::make('assignee.name')->label(__('admin.fields.assigned_to'))->placeholder('-'),
+                TextColumn::make('assignee.name')->label(__('admin.fields.assigned_to'))->placeholder(fn () => __('admin.no_value')),
                 TextColumn::make('replies_count')->label(__('admin.fields.replies'))->badge()->color('gray'),
                 TextColumn::make('created_at')->label(__('admin.fields.created_at'))->since()->sortable(),
             ])

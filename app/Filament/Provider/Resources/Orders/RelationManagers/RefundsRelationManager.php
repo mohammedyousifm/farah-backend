@@ -36,7 +36,7 @@ class RefundsRelationManager extends RelationManager
                 TextColumn::make('amount')->label(__('provider.fields.amount'))->formatStateUsing(fn ($state) => Fmt::sar($state)),
                 TextColumn::make('provider_debit')->label(__('provider.fields.provider_debit'))->formatStateUsing(fn ($state) => Fmt::sar($state)),
                 TextColumn::make('status')->label(__('provider.fields.status'))->badge(),
-                TextColumn::make('reason')->label(__('provider.fields.reason'))->limit(40)->placeholder('-'),
+                TextColumn::make('reason')->label(__('provider.fields.reason'))->limit(40)->placeholder(fn () => __('provider.no_value')),
                 TextColumn::make('created_at')->label(__('provider.fields.created_at'))->dateTime('Y-m-d H:i'),
             ]);
     }

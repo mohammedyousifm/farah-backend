@@ -4,6 +4,10 @@
 // Keys are referenced as __('admin.<group>.<key>') from app/Filament, services and views.
 
 return [
+    // Shown where a value is missing, instead of a dash.
+    'theme_light' => 'Light mode',
+    'theme_dark' => 'Dark mode',
+    'no_value' => 'None',
     'scheduler_stale' => 'Background jobs have not run for over ten minutes: unpaid orders are not expiring and bookings are not completing. Check that cron is running on the server.',
     'currency' => 'SAR',
     'done' => 'Done',

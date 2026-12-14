@@ -45,7 +45,7 @@ class ItemsRelationManager extends RelationManager
         return $schema->columns(2)->components([
             TextInput::make('title_ar')->label(__('admin.fields.title_ar'))->maxLength(255),
             TextInput::make('title_en')->label(__('admin.fields.title_en'))->maxLength(255),
-            Select::make('media_type')->label(__('admin.fields.media_type'))->live()->placeholder('-')
+            Select::make('media_type')->label(__('admin.fields.media_type'))->live()->placeholder(fn () => __('admin.no_value'))
                 ->options(collect(['image', 'video', 'gif'])->mapWithKeys(fn ($t) => [$t => __("admin.media_types.{$t}")])),
             TextInput::make('media_url')->label(__('admin.fields.media_url'))->url()->rule('url:http,https')->maxLength(255)
                 ->helperText(__('admin.hints.media_url')),
@@ -105,12 +105,12 @@ class ItemsRelationManager extends RelationManager
             ->columns([
                 ImageColumn::make('preview')->label('')->imageSize(48)
                     ->state(fn (HomeSectionItem $r) => in_array($r->media_type, ['image', 'gif'], true) ? $r->mediaSrc() : null),
-                TextColumn::make(Fmt::col('title'))->label(__('admin.fields.title'))->placeholder('-')->weight('bold'),
-                TextColumn::make('media_type')->label(__('admin.fields.media_type'))->badge()->placeholder('-')
+                TextColumn::make(Fmt::col('title'))->label(__('admin.fields.title'))->placeholder(fn () => __('admin.no_value'))->weight('bold'),
+                TextColumn::make('media_type')->label(__('admin.fields.media_type'))->badge()->placeholder(fn () => __('admin.no_value'))
                     ->formatStateUsing(fn ($state) => __("admin.media_types.{$state}")),
                 TextColumn::make('link_type')->label(__('admin.fields.link_type'))
                     ->formatStateUsing(fn ($state) => __("admin.link_types.{$state}")),
-                TextColumn::make('link_value')->label(__('admin.fields.link_target'))->placeholder('-')->limit(40)
+                TextColumn::make('link_value')->label(__('admin.fields.link_target'))->placeholder(fn () => __('admin.no_value'))->limit(40)
                     ->formatStateUsing(fn ($state, HomeSectionItem $r) => static::linkName($r))
                     ->description(fn (HomeSectionItem $r) => $r->link_type === 'venue' && ! Venue::visible()->whereKey((int) $r->link_value)->exists() ? __('admin.hints.banner_store_hidden') : null),
                 ToggleColumn::make('is_active')->label(__('admin.fields.is_active'))->disabled(fn () => ! static::userCan('manage')),

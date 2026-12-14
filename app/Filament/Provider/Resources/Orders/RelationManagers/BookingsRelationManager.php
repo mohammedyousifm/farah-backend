@@ -43,7 +43,7 @@ class BookingsRelationManager extends RelationManager
                 TextColumn::make('total')->label(__('provider.fields.total'))->formatStateUsing(fn ($state) => Fmt::sar($state)),
                 TextColumn::make('status')->label(__('provider.fields.status'))->badge(),
                 TextColumn::make('checked_in_at')->label(__('provider.fields.checked_in_at'))
-                    ->dateTime('Y-m-d H:i', timezone: AvailabilityService::timezone())->placeholder('-')
+                    ->dateTime('Y-m-d H:i', timezone: AvailabilityService::timezone())->placeholder(fn () => __('provider.no_value'))
                     ->description(fn (Booking $r) => $r->checkedInBy?->name),
             ])
             ->recordActions([BookingResource::checkInAction()]);

@@ -72,11 +72,11 @@ class AuditLogResource extends Resource
                     ->color(fn ($state) => static::actionColor($state)),
                 TextEntry::make('auditable_type')->label(__('admin.fields.subject'))
                     ->formatStateUsing(fn ($state, AuditLog $record) => (static::subjectTypes()[$state] ?? $state).' #'.$record->auditable_id)
-                    ->placeholder('-'),
+                    ->placeholder(fn () => __('admin.no_value')),
                 TextEntry::make('user.name')->label(__('admin.fields.user'))->placeholder(__('admin.audit.system')),
                 TextEntry::make('created_at')->label(__('admin.fields.created_at'))->dateTime(),
-                TextEntry::make('ip')->label(__('admin.fields.ip'))->placeholder('-'),
-                TextEntry::make('user_agent')->label(__('admin.fields.user_agent'))->placeholder('-')->columnSpan(3),
+                TextEntry::make('ip')->label(__('admin.fields.ip'))->placeholder(fn () => __('admin.no_value')),
+                TextEntry::make('user_agent')->label(__('admin.fields.user_agent'))->placeholder(fn () => __('admin.no_value'))->columnSpan(3),
             ]),
             Section::make(__('admin.audit.changes'))->columnSpanFull()->schema([
                 ViewEntry::make('diff')->label(__('admin.fields.changes'))->hiddenLabel()->view('filament.infolists.audit-diff'),
@@ -95,9 +95,9 @@ class AuditLogResource extends Resource
                 TextColumn::make('action')->label(__('admin.fields.action'))->badge()
                     ->formatStateUsing(fn ($state) => Fmt::label('audit_actions', $state))
                     ->color(fn ($state) => static::actionColor($state)),
-                TextColumn::make('auditable_type')->label(__('admin.fields.subject'))->placeholder('-')
+                TextColumn::make('auditable_type')->label(__('admin.fields.subject'))->placeholder(fn () => __('admin.no_value'))
                     ->formatStateUsing(fn ($state) => static::subjectTypes()[$state] ?? $state),
-                TextColumn::make('auditable_id')->label('#')->placeholder('-'),
+                TextColumn::make('auditable_id')->label('#')->placeholder(fn () => __('admin.no_value')),
                 TextColumn::make('changed')->label(__('admin.audit.changed_fields'))->color('gray')->limit(60)
                     ->state(fn (AuditLog $record) => collect(array_keys(($record->new_values ?: $record->old_values) ?? []))->map(fn ($k) => Fmt::label('fields', $k))->implode('، ')),
                 TextColumn::make('ip')->label(__('admin.fields.ip'))->toggleable(isToggledHiddenByDefault: true),

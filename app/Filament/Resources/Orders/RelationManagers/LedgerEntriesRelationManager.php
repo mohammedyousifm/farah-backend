@@ -42,9 +42,9 @@ class LedgerEntriesRelationManager extends RelationManager
                 TextColumn::make('type')->label(__('admin.fields.type'))->badge(),
                 TextColumn::make('amount')->label(__('admin.fields.amount'))->formatStateUsing(fn ($state) => Fmt::sar($state))
                     ->color(fn ($state) => $state < 0 ? 'danger' : 'success'),
-                TextColumn::make('description')->label(__('admin.fields.description'))->limit(50)->placeholder('-'),
-                TextColumn::make('available_at')->label(__('admin.fields.available_at'))->dateTime('Y-m-d')->placeholder('-'),
-                TextColumn::make('settlement.number')->label(__('admin.fields.settlement'))->placeholder('-'),
+                TextColumn::make('description')->label(__('admin.fields.description'))->limit(50)->placeholder(fn () => __('admin.no_value')),
+                TextColumn::make('available_at')->label(__('admin.fields.available_at'))->dateTime('Y-m-d')->placeholder(fn () => __('admin.no_value')),
+                TextColumn::make('settlement.number')->label(__('admin.fields.settlement'))->placeholder(fn () => __('admin.no_value')),
             ]);
     }
 }

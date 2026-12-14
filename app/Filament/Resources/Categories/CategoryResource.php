@@ -52,7 +52,7 @@ class CategoryResource extends Resource
         return $schema->columns(2)->components([
             Select::make('sector_id')->label(__('admin.fields.sector'))->required()->live()
                 ->options(fn () => Sector::orderBy('sort_order')->pluck('name_ar', 'id'))->searchable(),
-            Select::make('parent_id')->label(__('admin.fields.parent'))->placeholder('-')
+            Select::make('parent_id')->label(__('admin.fields.parent'))->placeholder(fn () => __('admin.no_value'))
                 ->options(fn (Get $get) => Category::where('sector_id', $get('sector_id'))->whereNull('parent_id')->pluck('name_ar', 'id')),
             TextInput::make('name_ar')->label(__('admin.fields.name_ar'))->required(),
             TextInput::make('name_en')->label(__('admin.fields.name_en'))->required()
@@ -75,7 +75,7 @@ class CategoryResource extends Resource
                 TextColumn::make('name_ar')->label(__('admin.fields.name_ar'))->searchable()->weight('bold'),
                 TextColumn::make('name_en')->label(__('admin.fields.name_en'))->searchable(),
                 TextColumn::make('sector.name_ar')->formatStateUsing(Fmt::localized('sector.name'))->label(__('admin.fields.sector'))->badge()->color('gray'),
-                TextColumn::make('parent.name_ar')->formatStateUsing(Fmt::localized('parent.name'))->label(__('admin.fields.parent'))->placeholder('-'),
+                TextColumn::make('parent.name_ar')->formatStateUsing(Fmt::localized('parent.name'))->label(__('admin.fields.parent'))->placeholder(fn () => __('admin.no_value')),
                 TextColumn::make('activities_count')->label(__('admin.fields.activities'))->counts('activities'),
                 ToggleColumn::make('is_active')->label(__('admin.fields.is_active'))->disabled(fn () => ! static::canManage()),
             ])

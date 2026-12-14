@@ -83,24 +83,24 @@ class SettlementResource extends Resource
                 TextEntry::make('net_amount')->label(__('admin.fields.net_amount'))->formatStateUsing($money)->weight('bold')->color('success')->size('lg'),
             ]),
             Section::make(__('admin.tabs.bank'))->columns(3)->schema([
-                TextEntry::make('bank_snapshot.bank_name')->label(__('admin.fields.bank_name'))->placeholder('-'),
-                TextEntry::make('bank_snapshot.account_holder')->label(__('admin.fields.account_holder'))->placeholder('-'),
+                TextEntry::make('bank_snapshot.bank_name')->label(__('admin.fields.bank_name'))->placeholder(fn () => __('admin.no_value')),
+                TextEntry::make('bank_snapshot.account_holder')->label(__('admin.fields.account_holder'))->placeholder(fn () => __('admin.no_value')),
                 TextEntry::make('bank_snapshot.iban')->label(__('admin.fields.iban'))->placeholder(__('admin.settlements.missing_iban'))
                     ->copyable()->fontFamily('mono'),
             ]),
             Section::make(__('admin.settlements.workflow'))->columns(3)->schema([
                 TextEntry::make('creator.name')->label(__('admin.fields.created_by'))->placeholder(__('admin.system')),
                 TextEntry::make('created_at')->label(__('admin.fields.created_at'))->dateTime(),
-                TextEntry::make('approver.name')->label(__('admin.fields.approved_by'))->placeholder('-')
+                TextEntry::make('approver.name')->label(__('admin.fields.approved_by'))->placeholder(fn () => __('admin.no_value'))
                     ->helperText(fn (Settlement $r) => \App\Support\LocalTime::format($r->approved_at)),
-                TextEntry::make('payer.name')->label(__('admin.fields.paid_by'))->placeholder('-')
+                TextEntry::make('payer.name')->label(__('admin.fields.paid_by'))->placeholder(fn () => __('admin.no_value'))
                     ->helperText(fn (Settlement $r) => \App\Support\LocalTime::format($r->paid_at)),
-                TextEntry::make('payment_reference')->label(__('admin.fields.payment_reference'))->placeholder('-')->copyable(),
-                TextEntry::make('receipt_path')->label(__('admin.fields.receipt'))->placeholder('-')
+                TextEntry::make('payment_reference')->label(__('admin.fields.payment_reference'))->placeholder(fn () => __('admin.no_value'))->copyable(),
+                TextEntry::make('receipt_path')->label(__('admin.fields.receipt'))->placeholder(fn () => __('admin.no_value'))
                     ->formatStateUsing(fn () => __('admin.actions.open_file'))
                     ->url(fn (Settlement $r) => $r->panelReceiptUrl(), true)
                     ->color('primary'),
-                TextEntry::make('notes')->label(__('admin.fields.notes'))->placeholder('-')->columnSpanFull(),
+                TextEntry::make('notes')->label(__('admin.fields.notes'))->placeholder(fn () => __('admin.no_value'))->columnSpanFull(),
             ]),
         ]);
     }
@@ -123,9 +123,9 @@ class SettlementResource extends Resource
                 TextColumn::make('net_amount')->label(__('admin.fields.net_amount'))->formatStateUsing(fn ($state) => Fmt::sar($state))->weight('bold')
                     ->summarize(Sum::make()->label(__('admin.fields.total'))->formatStateUsing(fn ($state) => Fmt::sar($state))),
                 TextColumn::make('status')->label(__('admin.fields.status'))->badge(),
-                TextColumn::make('payment_reference')->label(__('admin.fields.payment_reference'))->placeholder('-')->toggleable(isToggledHiddenByDefault: true),
+                TextColumn::make('payment_reference')->label(__('admin.fields.payment_reference'))->placeholder(fn () => __('admin.no_value'))->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('created_at')->label(__('admin.fields.created_at'))->date()->sortable(),
-                TextColumn::make('paid_at')->label(__('admin.fields.paid_at'))->date()->placeholder('-')->sortable(),
+                TextColumn::make('paid_at')->label(__('admin.fields.paid_at'))->date()->placeholder(fn () => __('admin.no_value'))->sortable(),
             ])
             ->filters([
                 SelectFilter::make('status')->label(__('admin.fields.status'))->options(SettlementStatus::class),

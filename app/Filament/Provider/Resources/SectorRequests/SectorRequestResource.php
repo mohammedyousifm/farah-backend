@@ -115,12 +115,12 @@ class SectorRequestResource extends Resource
             ->columns([
                 TextColumn::make(Fmt::col('name'))->label(__('provider.fields.requested_sector'))->weight('bold')
                     ->state(fn (SectorRequest $r) => Fmt::tr($r, 'name')),
-                TextColumn::make('description')->label(__('provider.fields.description'))->limit(60)->placeholder('-'),
+                TextColumn::make('description')->label(__('provider.fields.description'))->limit(60)->placeholder(fn () => __('provider.no_value')),
                 TextColumn::make('status')->label(__('provider.fields.status'))->badge()->wrap()
                     ->description(fn (SectorRequest $r) => $r->status === RequestStatus::Rejected && filled($r->admin_notes)
                         ? $r->admin_notes
                         : __('provider.sector_requests.status_text.'.$r->status->value)),
-                TextColumn::make('reviewed_at')->label(__('provider.fields.reviewed_at'))->dateTime('Y-m-d')->placeholder('-'),
+                TextColumn::make('reviewed_at')->label(__('provider.fields.reviewed_at'))->dateTime('Y-m-d')->placeholder(fn () => __('provider.no_value')),
                 TextColumn::make('created_at')->label(__('provider.fields.created_at'))->since(),
             ]);
     }

@@ -33,8 +33,8 @@ class EntriesRelationManager extends RelationManager
             ->columns([
                 TextColumn::make('created_at')->label(__('provider.fields.date'))->dateTime('Y-m-d'),
                 TextColumn::make('type')->label(__('provider.fields.type'))->badge(),
-                TextColumn::make('description')->label(__('provider.fields.description'))->limit(50)->placeholder('-'),
-                TextColumn::make('order.number')->label(__('provider.fields.order'))->placeholder('-'),
+                TextColumn::make('description')->label(__('provider.fields.description'))->limit(50)->placeholder(fn () => __('provider.no_value')),
+                TextColumn::make('order.number')->label(__('provider.fields.order'))->placeholder(fn () => __('provider.no_value')),
                 TextColumn::make('amount')->label(__('provider.fields.amount'))->formatStateUsing(fn ($state) => Fmt::sar($state))
                     ->color(fn ($state) => $state < 0 ? 'danger' : 'success')
                     ->summarize(Sum::make()->label(__('provider.fields.total'))->formatStateUsing(fn ($state) => Fmt::sar($state))),

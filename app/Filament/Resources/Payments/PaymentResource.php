@@ -59,7 +59,7 @@ class PaymentResource extends Resource
                 : null)
             ->formatStateUsing(fn (?string $state) => $state ? '<pre class="farah-json">'.e($state).'</pre>' : null)
             ->html()
-            ->placeholder('-');
+            ->placeholder(fn () => __('admin.no_value'));
     }
 
     public static function infolist(Schema $schema): Schema
@@ -72,17 +72,17 @@ class PaymentResource extends Resource
                 TextEntry::make('refunded_amount')->label(__('admin.fields.refunded_amount'))->formatStateUsing(fn ($state) => Fmt::sar($state)),
                 TextEntry::make('currency')->label(__('admin.fields.currency')),
                 TextEntry::make('gateway')->label(__('admin.fields.gateway')),
-                TextEntry::make('gateway_payment_id')->label(__('admin.fields.gateway_payment_id'))->placeholder('-')->copyable(),
-                TextEntry::make('method')->label(__('admin.fields.method'))->placeholder('-')->formatStateUsing(fn ($state) => Fmt::label('payment_methods', $state)),
-                TextEntry::make('user.name')->label(__('admin.fields.customer'))->placeholder('-'),
+                TextEntry::make('gateway_payment_id')->label(__('admin.fields.gateway_payment_id'))->placeholder(fn () => __('admin.no_value'))->copyable(),
+                TextEntry::make('method')->label(__('admin.fields.method'))->placeholder(fn () => __('admin.no_value'))->formatStateUsing(fn ($state) => Fmt::label('payment_methods', $state)),
+                TextEntry::make('user.name')->label(__('admin.fields.customer'))->placeholder(fn () => __('admin.no_value')),
                 TextEntry::make('created_at')->label(__('admin.fields.created_at'))->dateTime(),
-                TextEntry::make('paid_at')->label(__('admin.fields.paid_at'))->dateTime()->placeholder('-'),
-                TextEntry::make('failure_reason')->label(__('admin.fields.failure_reason'))->placeholder('-')->color('danger')->columnSpanFull()
+                TextEntry::make('paid_at')->label(__('admin.fields.paid_at'))->dateTime()->placeholder(fn () => __('admin.no_value')),
+                TextEntry::make('failure_reason')->label(__('admin.fields.failure_reason'))->placeholder(fn () => __('admin.no_value'))->color('danger')->columnSpanFull()
                     // Checkouts closed by the system (never attempted) read as plain words, not codes.
                     ->formatStateUsing(fn ($state) => Lang::has("admin.payments.void.{$state}") ? __("admin.payments.void.{$state}") : $state),
             ]),
             Section::make(__('admin.resources.orders.plural'))->columnSpan(1)->schema([
-                RepeatableEntry::make('orders')->label(__('admin.resources.orders.plural'))->hiddenLabel()->placeholder('-')->schema([
+                RepeatableEntry::make('orders')->label(__('admin.resources.orders.plural'))->hiddenLabel()->placeholder(fn () => __('admin.no_value'))->schema([
                     TextEntry::make('number')->label(__('admin.fields.number'))->hiddenLabel()->weight('bold')
                         ->url(fn (Order $record) => OrderResource::getUrl('view', ['record' => $record]))
                         ->helperText(fn (Order $record) => Fmt::sar($record->total).' · '.$record->status->getLabel()),
@@ -101,18 +101,18 @@ class PaymentResource extends Resource
             ->defaultSort('created_at', 'desc')
             ->columns([
                 TextColumn::make('reference')->label(__('admin.fields.reference'))->fontFamily('mono')->limit(13)->searchable(['reference', 'gateway_payment_id'])->copyable(),
-                TextColumn::make('user.name')->label(__('admin.fields.customer'))->placeholder('-')->searchable(query: fn (Builder $query, string $search) => $query->whereHas('user', fn ($u) => $u
+                TextColumn::make('user.name')->label(__('admin.fields.customer'))->placeholder(fn () => __('admin.no_value'))->searchable(query: fn (Builder $query, string $search) => $query->whereHas('user', fn ($u) => $u
                     ->where(fn ($w) => ArabicSearch::whereName($w, 'name', $search)->orWhere('phone', 'like', PhoneSearch::pattern($search))))),
                 TextColumn::make('amount')->label(__('admin.fields.amount'))->formatStateUsing(fn ($state) => Fmt::sar($state))->sortable(),
                 TextColumn::make('refunded_amount')->label(__('admin.fields.refunded_amount'))->formatStateUsing(fn ($state) => Fmt::sar($state))->toggleable(),
                 TextColumn::make('orders_count')->label(__('admin.resources.orders.plural'))->badge()->color('gray'),
                 TextColumn::make('gateway')->label(__('admin.fields.gateway'))->badge()->color('gray'),
-                TextColumn::make('method')->label(__('admin.fields.method'))->placeholder('-')->formatStateUsing(fn ($state) => Fmt::label('payment_methods', $state)),
+                TextColumn::make('method')->label(__('admin.fields.method'))->placeholder(fn () => __('admin.no_value'))->formatStateUsing(fn ($state) => Fmt::label('payment_methods', $state)),
                 TextColumn::make('status')->label(__('admin.fields.status'))->badge(),
-                TextColumn::make('failure_reason')->label(__('admin.fields.failure_reason'))->placeholder('-')->limit(45)->color('danger')->toggleable()
+                TextColumn::make('failure_reason')->label(__('admin.fields.failure_reason'))->placeholder(fn () => __('admin.no_value'))->limit(45)->color('danger')->toggleable()
                     ->formatStateUsing(fn ($state) => Fmt::label('reasons', $state)),
                 TextColumn::make('created_at')->label(__('admin.fields.created_at'))->dateTime('Y-m-d H:i')->sortable(),
-                TextColumn::make('paid_at')->label(__('admin.fields.paid_at'))->dateTime('Y-m-d H:i')->placeholder('-')->sortable()->toggleable(),
+                TextColumn::make('paid_at')->label(__('admin.fields.paid_at'))->dateTime('Y-m-d H:i')->placeholder(fn () => __('admin.no_value'))->sortable()->toggleable(),
                 TextColumn::make('created_at')->label(__('admin.fields.created_at'))->dateTime('Y-m-d H:i')->sortable()->toggleable(isToggledHiddenByDefault: true),
             ])
             ->filters([

@@ -116,11 +116,11 @@ class AdminResource extends Resource
             ->columns([
                 TextColumn::make('name')->label(__('admin.fields.name'))->searchable()->weight('bold'),
                 TextColumn::make('email')->label(__('admin.fields.email'))->searchable()->copyable(),
-                TextColumn::make('phone')->label(__('admin.fields.phone'))->placeholder('-')->formatStateUsing(fn ($state) => Fmt::phone($state))->toggleable(),
+                TextColumn::make('phone')->label(__('admin.fields.phone'))->placeholder(fn () => __('admin.no_value'))->formatStateUsing(fn ($state) => Fmt::phone($state))->toggleable(),
                 TextColumn::make('roles.name')->label(__('admin.fields.roles'))->badge()
                     ->formatStateUsing(fn ($state) => static::roleLabel((string) $state)),
                 TextColumn::make('status')->label(__('admin.fields.status'))->badge(),
-                TextColumn::make('last_login_at')->label(__('admin.fields.last_login_at'))->since()->placeholder('-'),
+                TextColumn::make('last_login_at')->label(__('admin.fields.last_login_at'))->since()->placeholder(fn () => __('admin.no_value')),
                 TextColumn::make('created_at')->label(__('admin.fields.created_at'))->date()->sortable(),
             ])
             ->filters([

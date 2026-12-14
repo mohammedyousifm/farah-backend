@@ -32,7 +32,7 @@ class VenuesTable
                 ImageColumn::make('cover_image')->label('')->disk('public')->imageSize(40)->square(),
                 TextColumn::make('name_ar')->formatStateUsing(Fmt::localized('name'))->label(__('provider.fields.name'))->searchable(['name_ar', 'name_en'])->weight('bold')->limit(40)
                     ->description(fn (Venue $r) => $r->name_en),
-                TextColumn::make('city.'.Fmt::col('name'))->label(__('provider.fields.city'))->placeholder('-')->toggleable(),
+                TextColumn::make('city.'.Fmt::col('name'))->label(__('provider.fields.city'))->placeholder(fn () => __('provider.no_value'))->toggleable(),
                 TextColumn::make('activities_count')->label(__('provider.fields.activities'))->numeric()->sortable(),
                 TextColumn::make('resources_count')->label(__('provider.fields.resources'))->numeric()->sortable(),
                 TextColumn::make('min_price')->label(__('provider.fields.min_price'))->formatStateUsing(fn ($state) => Fmt::sar($state))->sortable(),

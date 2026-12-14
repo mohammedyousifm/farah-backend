@@ -92,7 +92,7 @@ class HomeSectionResource extends Resource
             ->reorderable('sort_order', fn () => static::canManage())
             ->columns([
                 TextColumn::make('sort_order')->label('#')->width('3rem'),
-                TextColumn::make(Fmt::col('title'))->label(__('admin.fields.title'))->placeholder('-')->weight('bold')
+                TextColumn::make(Fmt::col('title'))->label(__('admin.fields.title'))->placeholder(fn () => __('admin.no_value'))->weight('bold')
                     ->searchable(['title_ar', 'title_en']),
                 TextColumn::make('type')->label(__('admin.fields.section_type'))->badge()
                     ->formatStateUsing(fn ($state) => __("admin.home_sections.types.{$state}")),
@@ -110,8 +110,8 @@ class HomeSectionResource extends Resource
                         'ended' => 'gray',
                         default => 'danger',
                     }),
-                TextColumn::make('starts_at')->label(__('admin.fields.starts_at'))->dateTime()->placeholder('-')->toggleable(),
-                TextColumn::make('ends_at')->label(__('admin.fields.ends_at'))->dateTime()->placeholder('-')->toggleable(),
+                TextColumn::make('starts_at')->label(__('admin.fields.starts_at'))->dateTime()->placeholder(fn () => __('admin.no_value'))->toggleable(),
+                TextColumn::make('ends_at')->label(__('admin.fields.ends_at'))->dateTime()->placeholder(fn () => __('admin.no_value'))->toggleable(),
                 ToggleColumn::make('is_active')->label(__('admin.fields.is_active'))->disabled(fn () => ! static::canManage()),
             ])
             ->filters([

@@ -60,14 +60,14 @@ class LedgerEntryResource extends Resource
             TextEntry::make('type')->label(__('admin.fields.type'))->badge(),
             TextEntry::make('amount')->label(__('admin.fields.amount'))->formatStateUsing(fn ($state) => Fmt::sar($state))
                 ->color(fn ($state) => $state < 0 ? 'danger' : 'success')->weight('bold'),
-            TextEntry::make('provider.name_ar')->formatStateUsing(Fmt::localized('provider.name'))->label(__('admin.fields.provider'))->placeholder('-'),
-            TextEntry::make('order.number')->label(__('admin.fields.order'))->placeholder('-'),
-            TextEntry::make('refund.number')->label(__('admin.fields.refund'))->placeholder('-'),
-            TextEntry::make('settlement.number')->label(__('admin.fields.settlement'))->placeholder('-'),
-            TextEntry::make('available_at')->label(__('admin.fields.available_at'))->dateTime()->placeholder('-'),
+            TextEntry::make('provider.name_ar')->formatStateUsing(Fmt::localized('provider.name'))->label(__('admin.fields.provider'))->placeholder(fn () => __('admin.no_value')),
+            TextEntry::make('order.number')->label(__('admin.fields.order'))->placeholder(fn () => __('admin.no_value')),
+            TextEntry::make('refund.number')->label(__('admin.fields.refund'))->placeholder(fn () => __('admin.no_value')),
+            TextEntry::make('settlement.number')->label(__('admin.fields.settlement'))->placeholder(fn () => __('admin.no_value')),
+            TextEntry::make('available_at')->label(__('admin.fields.available_at'))->dateTime()->placeholder(fn () => __('admin.no_value')),
             TextEntry::make('created_at')->label(__('admin.fields.created_at'))->dateTime(),
             TextEntry::make('creator.name')->label(__('admin.fields.created_by'))->placeholder(__('admin.system')),
-            TextEntry::make('description')->label(__('admin.fields.description'))->placeholder('-')->columnSpanFull(),
+            TextEntry::make('description')->label(__('admin.fields.description'))->placeholder(fn () => __('admin.no_value'))->columnSpanFull(),
         ]);
     }
 
@@ -79,15 +79,15 @@ class LedgerEntryResource extends Resource
             TextColumn::make('account')->label(__('admin.fields.account'))->badge()->color('gray')
                 ->formatStateUsing(fn ($state) => __("admin.accounts.{$state}")),
             TextColumn::make('type')->label(__('admin.fields.type'))->badge(),
-            $withProvider ? TextColumn::make('provider.name_ar')->formatStateUsing(Fmt::localized('provider.name'))->label(__('admin.fields.provider'))->placeholder('-')->limit(25)->searchable() : null,
-            TextColumn::make('order.number')->label(__('admin.fields.order'))->placeholder('-')->searchable(),
-            TextColumn::make('settlement.number')->label(__('admin.fields.settlement'))->placeholder('-')->toggleable(),
+            $withProvider ? TextColumn::make('provider.name_ar')->formatStateUsing(Fmt::localized('provider.name'))->label(__('admin.fields.provider'))->placeholder(fn () => __('admin.no_value'))->limit(25)->searchable() : null,
+            TextColumn::make('order.number')->label(__('admin.fields.order'))->placeholder(fn () => __('admin.no_value'))->searchable(),
+            TextColumn::make('settlement.number')->label(__('admin.fields.settlement'))->placeholder(fn () => __('admin.no_value'))->toggleable(),
             TextColumn::make('amount')->label(__('admin.fields.amount'))
                 ->formatStateUsing(fn ($state) => Fmt::sar($state))
                 ->color(fn ($state) => $state < 0 ? 'danger' : 'success')
                 ->summarize(Sum::make()->label(__('admin.fields.total'))->formatStateUsing(fn ($state) => Fmt::sar($state))),
-            TextColumn::make('description')->label(__('admin.fields.description'))->limit(40)->placeholder('-')->wrap(),
-            TextColumn::make('available_at')->label(__('admin.fields.available_at'))->dateTime()->placeholder('-')->toggleable(),
+            TextColumn::make('description')->label(__('admin.fields.description'))->limit(40)->placeholder(fn () => __('admin.no_value'))->wrap(),
+            TextColumn::make('available_at')->label(__('admin.fields.available_at'))->dateTime()->placeholder(fn () => __('admin.no_value'))->toggleable(),
         ]));
     }
 

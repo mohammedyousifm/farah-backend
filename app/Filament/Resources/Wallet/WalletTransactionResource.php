@@ -160,8 +160,8 @@ class WalletTransactionResource extends Resource
                     ->formatStateUsing(fn ($state) => ($state > 0 ? '+' : '').Fmt::sar($state))
                     ->color(fn ($state) => $state < 0 ? 'danger' : 'success')->weight('bold'),
                 TextColumn::make('balance_after')->label(__('admin.fields.balance_after'))->formatStateUsing(fn ($state) => Fmt::sar($state)),
-                TextColumn::make('order.number')->label(__('admin.fields.order'))->placeholder('-')->searchable(),
-                TextColumn::make('note')->label(__('admin.fields.wallet_note'))->placeholder('-')->limit(40)->wrap(),
+                TextColumn::make('order.number')->label(__('admin.fields.order'))->placeholder(fn () => __('admin.no_value'))->searchable(),
+                TextColumn::make('note')->label(__('admin.fields.wallet_note'))->placeholder(fn () => __('admin.no_value'))->limit(40)->wrap(),
                 TextColumn::make('creator.name')->label(__('admin.fields.created_by'))->placeholder(__('admin.system'))->toggleable(),
             ])
             ->filters([

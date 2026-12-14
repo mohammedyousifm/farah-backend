@@ -156,7 +156,7 @@ class DisputeResource extends Resource
             Section::make()->columnSpanFull()->columns(4)->schema([
                 TextEntry::make('number')->label(__('admin.fields.number'))->weight('bold')->copyable(),
                 TextEntry::make('status')->label(__('admin.fields.status'))->badge(),
-                TextEntry::make('amount')->label(__('admin.fields.disputed_amount'))->formatStateUsing(fn ($state) => Fmt::sar($state))->placeholder('-'),
+                TextEntry::make('amount')->label(__('admin.fields.disputed_amount'))->formatStateUsing(fn ($state) => Fmt::sar($state))->placeholder(fn () => __('admin.no_value')),
                 TextEntry::make('assignee.name')->label(__('admin.fields.assignee'))->placeholder(__('admin.disputes.unassigned')),
                 TextEntry::make('order.number')->label(__('admin.fields.order'))
                     ->url(fn (Dispute $r) => OrderResource::getUrl('view', ['record' => $r->order_id]))
@@ -166,17 +166,17 @@ class DisputeResource extends Resource
                 TextEntry::make('customer')->label(__('admin.fields.customer'))->state(fn (Dispute $r) => $r->user?->name ?? $r->order?->customerDisplayName()),
                 TextEntry::make('created_at')->label(__('admin.fields.created_at'))->dateTime(),
                 TextEntry::make('reason')->label(__('admin.fields.reason'))->columnSpanFull(),
-                TextEntry::make('details')->label(__('admin.fields.details'))->placeholder('-')->columnSpanFull(),
+                TextEntry::make('details')->label(__('admin.fields.details'))->placeholder(fn () => __('admin.no_value'))->columnSpanFull(),
             ]),
             Section::make(__('admin.disputes.resolution'))->columnSpanFull()->columns(4)
                 ->visible(fn (Dispute $r) => ! static::isOpen($r))
                 ->schema([
-                    TextEntry::make('resolver.name')->label(__('admin.fields.resolved_by'))->placeholder('-'),
-                    TextEntry::make('resolved_at')->label(__('admin.fields.resolved_at'))->dateTime()->placeholder('-'),
-                    TextEntry::make('refund.number')->label(__('admin.fields.refund'))->placeholder('-')
+                    TextEntry::make('resolver.name')->label(__('admin.fields.resolved_by'))->placeholder(fn () => __('admin.no_value')),
+                    TextEntry::make('resolved_at')->label(__('admin.fields.resolved_at'))->dateTime()->placeholder(fn () => __('admin.no_value')),
+                    TextEntry::make('refund.number')->label(__('admin.fields.refund'))->placeholder(fn () => __('admin.no_value'))
                         ->url(fn (Dispute $r) => $r->refund_id ? RefundResource::getUrl('view', ['record' => $r->refund_id]) : null)
                         ->helperText(fn (Dispute $r) => $r->refund ? Fmt::sar($r->refund->amount) : null),
-                    TextEntry::make('resolution')->label(__('admin.fields.resolution'))->placeholder('-')->columnSpanFull(),
+                    TextEntry::make('resolution')->label(__('admin.fields.resolution'))->placeholder(fn () => __('admin.no_value'))->columnSpanFull(),
                 ]),
         ]);
     }
@@ -194,9 +194,9 @@ class DisputeResource extends Resource
                     ->state(fn (Dispute $r) => $r->user?->name ?? $r->order?->customerDisplayName()),
                 TextColumn::make('provider.name_ar')->formatStateUsing(Fmt::localized('provider.name'))->label(__('admin.fields.provider'))->limit(25),
                 TextColumn::make('reason')->label(__('admin.fields.reason'))->limit(40)->wrap(),
-                TextColumn::make('amount')->label(__('admin.fields.disputed_amount'))->formatStateUsing(fn ($state) => Fmt::sar($state))->placeholder('-'),
+                TextColumn::make('amount')->label(__('admin.fields.disputed_amount'))->formatStateUsing(fn ($state) => Fmt::sar($state))->placeholder(fn () => __('admin.no_value')),
                 TextColumn::make('status')->label(__('admin.fields.status'))->badge(),
-                TextColumn::make('assignee.name')->label(__('admin.fields.assignee'))->placeholder('-'),
+                TextColumn::make('assignee.name')->label(__('admin.fields.assignee'))->placeholder(fn () => __('admin.no_value')),
                 TextColumn::make('created_at')->label(__('admin.fields.created_at'))->since()->sortable(),
             ])
             ->filters([

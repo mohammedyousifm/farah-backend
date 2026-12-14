@@ -62,11 +62,11 @@ class SectorRequestResource extends Resource
             TextEntry::make('provider.name_ar')->formatStateUsing(Fmt::localized('provider.name'))->label(__('admin.fields.provider')),
             TextEntry::make('status')->label(__('admin.fields.status'))->badge(),
             TextEntry::make('name_ar')->label(__('admin.fields.name_ar')),
-            TextEntry::make('name_en')->label(__('admin.fields.name_en'))->placeholder('-'),
-            TextEntry::make('description')->label(__('admin.fields.description'))->columnSpanFull()->placeholder('-'),
-            TextEntry::make('admin_notes')->label(__('admin.fields.admin_notes'))->columnSpanFull()->placeholder('-'),
-            TextEntry::make('sector.name_ar')->formatStateUsing(Fmt::localized('sector.name'))->label(__('admin.fields.created_sector'))->placeholder('-'),
-            TextEntry::make('reviewer.name')->label(__('admin.fields.reviewed_by'))->placeholder('-'),
+            TextEntry::make('name_en')->label(__('admin.fields.name_en'))->placeholder(fn () => __('admin.no_value')),
+            TextEntry::make('description')->label(__('admin.fields.description'))->columnSpanFull()->placeholder(fn () => __('admin.no_value')),
+            TextEntry::make('admin_notes')->label(__('admin.fields.admin_notes'))->columnSpanFull()->placeholder(fn () => __('admin.no_value')),
+            TextEntry::make('sector.name_ar')->formatStateUsing(Fmt::localized('sector.name'))->label(__('admin.fields.created_sector'))->placeholder(fn () => __('admin.no_value')),
+            TextEntry::make('reviewer.name')->label(__('admin.fields.reviewed_by'))->placeholder(fn () => __('admin.no_value')),
         ]);
     }
 
@@ -79,9 +79,9 @@ class SectorRequestResource extends Resource
                 TextColumn::make('provider.name_ar')->formatStateUsing(Fmt::localized('provider.name'))->label(__('admin.fields.provider'))->searchable(),
                 TextColumn::make('name_ar')->formatStateUsing(Fmt::localized('name'))->label(__('admin.fields.requested_sector'))->searchable()->weight('bold')
                     ->description(fn (SectorRequest $r) => $r->name_en),
-                TextColumn::make('description')->label(__('admin.fields.description'))->limit(50)->placeholder('-'),
+                TextColumn::make('description')->label(__('admin.fields.description'))->limit(50)->placeholder(fn () => __('admin.no_value')),
                 TextColumn::make('status')->label(__('admin.fields.status'))->badge(),
-                TextColumn::make('sector.name_ar')->formatStateUsing(Fmt::localized('sector.name'))->label(__('admin.fields.created_sector'))->placeholder('-'),
+                TextColumn::make('sector.name_ar')->formatStateUsing(Fmt::localized('sector.name'))->label(__('admin.fields.created_sector'))->placeholder(fn () => __('admin.no_value')),
                 TextColumn::make('created_at')->label(__('admin.fields.created_at'))->since()->sortable(),
             ])
             ->filters([

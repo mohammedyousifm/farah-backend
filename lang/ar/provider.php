@@ -2,6 +2,8 @@
 
 // Provider web dashboard (/provider). Arabic is the default language.
 return [
+    // Shown where a value is missing, instead of a dash.
+    'no_value' => 'لا يوجد',
     'currency' => 'ر.س',
     'saved' => 'تم الحفظ',
 

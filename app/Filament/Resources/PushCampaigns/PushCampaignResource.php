@@ -101,10 +101,10 @@ class PushCampaignResource extends Resource
                         'scheduled' => 'info',
                         default => 'gray',
                     }),
-                TextColumn::make('scheduled_at')->label(__('admin.fields.scheduled_at'))->dateTime()->placeholder('-')->sortable(),
-                TextColumn::make('sent_at')->label(__('admin.fields.sent_at'))->dateTime()->placeholder('-')->sortable(),
+                TextColumn::make('scheduled_at')->label(__('admin.fields.scheduled_at'))->dateTime()->placeholder(fn () => __('admin.no_value'))->sortable(),
+                TextColumn::make('sent_at')->label(__('admin.fields.sent_at'))->dateTime()->placeholder(fn () => __('admin.no_value'))->sortable(),
                 TextColumn::make('recipients_count')->label(__('admin.fields.recipients_count'))->numeric()->badge()->color('info'),
-                TextColumn::make('creator.name')->label(__('admin.fields.created_by'))->placeholder('-')->toggleable(isToggledHiddenByDefault: true),
+                TextColumn::make('creator.name')->label(__('admin.fields.created_by'))->placeholder(fn () => __('admin.no_value'))->toggleable(isToggledHiddenByDefault: true),
             ])
             ->filters([
                 SelectFilter::make('status')->label(__('admin.fields.status'))->options(static::statuses()),

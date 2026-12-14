@@ -66,7 +66,7 @@ class ReviewResource extends Resource
                 TextColumn::make('rating')->label(__('provider.fields.rating'))
                     ->formatStateUsing(fn ($state) => str_repeat('★', (int) $state).str_repeat('☆', 5 - (int) $state))
                     ->color('warning')->sortable(),
-                TextColumn::make('comment')->label(__('provider.fields.comment'))->wrap()->limit(160)->placeholder('-')
+                TextColumn::make('comment')->label(__('provider.fields.comment'))->wrap()->limit(160)->placeholder(fn () => __('provider.no_value'))
                     ->description(fn (Review $r) => $r->user?->name),
                 TextColumn::make('venue.name_ar')->visible(fn () => ProviderAccess::manyStores())->formatStateUsing(Fmt::localized('venue.name'))->label(__('provider.fields.venue'))->limit(30),
                 TextColumn::make('provider_reply')->label(__('provider.fields.provider_reply'))->wrap()->limit(120)

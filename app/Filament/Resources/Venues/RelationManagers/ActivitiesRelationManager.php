@@ -50,8 +50,8 @@ class ActivitiesRelationManager extends RelationManager
                     ->description(fn (Activity $r) => __('admin.venues.slot_price', ['price' => Fmt::sar($r->slotPrice())])),
                 TextColumn::make('slots_range')->label(__('admin.fields.slots_range'))
                     ->state(fn (Activity $r) => $r->min_slots.' – '.$r->max_slots),
-                TextColumn::make('capacity')->label(__('admin.fields.capacity'))->placeholder('-'),
-                TextColumn::make('resources_list')->label(__('admin.fields.resources'))->badge()->color('info')->placeholder('-')
+                TextColumn::make('capacity')->label(__('admin.fields.capacity'))->placeholder(fn () => __('admin.no_value')),
+                TextColumn::make('resources_list')->label(__('admin.fields.resources'))->badge()->color('info')->placeholder(fn () => __('admin.no_value'))
                     ->state(fn (Activity $r) => $r->resources
                         ->map(fn ($res) => $res->tr('name').($res->is_active ? '' : ' ('.__('admin.venues.inactive').')'))->all()),
                 TextColumn::make('review_status')->label(__('admin.fields.review_status'))->badge()

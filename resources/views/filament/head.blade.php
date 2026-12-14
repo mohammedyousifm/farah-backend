@@ -81,6 +81,12 @@
     .fi-ta-content { overflow-x: auto; }
     .fi-ta-table th, .fi-ta-table td, .fi-ta-table .fi-ta-text-item, .fi-ta-table .fi-ta-text-item-label, .fi-ta-table .fi-ta-header-cell-label { white-space: nowrap !important; }
     .fi-ta-table .fi-ta-text > p, .fi-ta-table .fi-ta-col-description { max-width: 22rem; overflow: hidden; text-overflow: ellipsis; }
+    /* Light/dark switch lives in the top bar; the copy inside the account menu is hidden. */
+    .fi-theme-switcher, .fi-dropdown-list:has(> .fi-theme-switcher) { display: none !important; }
+    .farah-theme-toggle { display: inline-flex; align-items: center; justify-content: center; width: 2.25rem; height: 2.25rem; border-radius: .6rem; color: var(--farah-ink-muted); }
+    .farah-theme-toggle:hover { background: var(--farah-canvas); color: var(--farah-ink); }
+    /* The unread count sits on the bell itself, not beside it. */
+    .fi-topbar .fi-icon-btn > .fi-icon-btn-badge-ctn { inset-inline-start: 62% !important; top: .45rem !important; }
     /* Sidebar: the main pages sit at the top with no heading and no gap above them. */
     .fi-sidebar-nav { padding-top: .75rem !important; }
     .fi-sidebar-nav-groups { row-gap: 1rem !important; }

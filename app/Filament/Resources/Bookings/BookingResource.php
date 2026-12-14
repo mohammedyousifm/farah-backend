@@ -141,10 +141,10 @@ class BookingResource extends Resource
             Section::make(__('admin.fields.customer'))->columnSpan(1)->schema([
                 TextEntry::make('customer')->label(__('admin.fields.name'))->state(fn (Booking $r) => static::customer($r)),
                 TextEntry::make('customer_phone')->label(__('admin.fields.phone'))
-                    ->state(fn (Booking $r) => Fmt::phone($r->user?->phone ?? $r->order?->customer_phone))->placeholder('-'),
-                TextEntry::make('checked_in_at')->label(__('admin.fields.checked_in_at'))->dateTime(timezone: static::timezone())->placeholder('-')
+                    ->state(fn (Booking $r) => Fmt::phone($r->user?->phone ?? $r->order?->customer_phone))->placeholder(fn () => __('admin.no_value')),
+                TextEntry::make('checked_in_at')->label(__('admin.fields.checked_in_at'))->dateTime(timezone: static::timezone())->placeholder(fn () => __('admin.no_value'))
                     ->helperText(fn (Booking $r) => $r->checkedInBy?->name),
-                TextEntry::make('cancelled_at')->label(__('admin.fields.cancelled_at'))->dateTime(timezone: static::timezone())->placeholder('-'),
+                TextEntry::make('cancelled_at')->label(__('admin.fields.cancelled_at'))->dateTime(timezone: static::timezone())->placeholder(fn () => __('admin.no_value')),
                 TextEntry::make('created_at')->label(__('admin.fields.created_at'))->dateTime(timezone: static::timezone()),
             ]),
         ]);

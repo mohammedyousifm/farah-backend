@@ -4,6 +4,10 @@
 // Keys are referenced as __('admin.<group>.<key>') from app/Filament, services and views.
 
 return [
+    // Shown where a value is missing, instead of a dash.
+    'theme_light' => 'الوضع الفاتح',
+    'theme_dark' => 'الوضع الداكن',
+    'no_value' => 'لا يوجد',
     'scheduler_stale' => 'المهام الخلفية متوقفة منذ أكثر من عشر دقائق: الطلبات غير المدفوعة لا تنتهي والحجوزات لا تكتمل. تحقق من تشغيل cron على الخادم.',
     'currency' => 'ر.س',
     'done' => 'تم بنجاح',

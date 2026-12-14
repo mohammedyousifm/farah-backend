@@ -218,7 +218,7 @@ class MemberResource extends Resource
             ->columns([
                 TextColumn::make('user.name')->label(__('provider.fields.name'))->weight('bold')->searchable(['users.name', 'users.email'])
                     ->description(fn (ProviderMember $r) => $r->user?->email),
-                TextColumn::make('user.phone')->label(__('provider.fields.phone'))->placeholder('-')->formatStateUsing(fn ($state) => Fmt::phone($state)),
+                TextColumn::make('user.phone')->label(__('provider.fields.phone'))->placeholder(fn () => __('provider.no_value'))->formatStateUsing(fn ($state) => Fmt::phone($state)),
                 TextColumn::make('role')->label(__('provider.fields.role'))->badge()
                     ->formatStateUsing(fn ($state) => __("provider.team.roles.{$state}"))
                     ->color(fn ($state) => match ($state) {
