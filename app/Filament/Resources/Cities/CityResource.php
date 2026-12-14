@@ -33,11 +33,11 @@ class CityResource extends Resource
 
     protected static string $langKey = 'cities';
 
-    protected static string|\UnitEnum|null $navigationGroup = NavGroup::Catalog;
+    protected static string|\UnitEnum|null $navigationGroup = NavGroup::System;
 
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-map-pin';
 
-    protected static ?int $navigationSort = 40;
+    protected static ?int $navigationSort = 33;
 
     public static function form(Schema $schema): Schema
     {

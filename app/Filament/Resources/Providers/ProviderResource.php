@@ -66,7 +66,7 @@ class ProviderResource extends Resource
 
     protected static string $langKey = 'providers';
 
-    protected static string|\UnitEnum|null $navigationGroup = NavGroup::Approvals;
+    protected static string|\UnitEnum|null $navigationGroup = null;
 
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-building-storefront';
 

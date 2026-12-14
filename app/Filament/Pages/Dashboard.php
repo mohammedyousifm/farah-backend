@@ -19,7 +19,7 @@ class Dashboard extends BaseDashboard
 {
     use HasFiltersForm;
 
-    protected static string|\UnitEnum|null $navigationGroup = NavGroup::Home;
+    protected static string|\UnitEnum|null $navigationGroup = null;
 
     public static function getNavigationLabel(): string
     {

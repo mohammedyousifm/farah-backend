@@ -36,11 +36,11 @@ class SectorResource extends Resource
 
     protected static string $langKey = 'sectors';
 
-    protected static string|\UnitEnum|null $navigationGroup = NavGroup::Catalog;
+    protected static string|\UnitEnum|null $navigationGroup = null;
 
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-squares-2x2';
 
-    protected static ?int $navigationSort = 20;
+    protected static ?int $navigationSort = 30;
 
     public static function form(Schema $schema): Schema
     {

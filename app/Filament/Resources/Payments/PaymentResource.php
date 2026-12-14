@@ -37,7 +37,7 @@ class PaymentResource extends Resource
 
     protected static string $langKey = 'payments';
 
-    protected static string|\UnitEnum|null $navigationGroup = NavGroup::Finance;
+    protected static string|\UnitEnum|null $navigationGroup = NavGroup::Orders;
 
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-credit-card';
 

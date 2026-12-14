@@ -33,11 +33,11 @@ class SectorRequestResource extends Resource
 
     protected static string $langKey = 'sector_requests';
 
-    protected static string|\UnitEnum|null $navigationGroup = NavGroup::Approvals;
+    protected static string|\UnitEnum|null $navigationGroup = null;
 
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-squares-plus';
 
-    protected static ?int $navigationSort = 30;
+    protected static ?int $navigationSort = 40;
 
     public static function canCreate(): bool
     {

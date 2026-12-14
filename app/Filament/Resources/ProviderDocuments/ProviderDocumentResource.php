@@ -37,11 +37,14 @@ class ProviderDocumentResource extends Resource
 
     protected static string $langKey = 'documents';
 
-    protected static string|\UnitEnum|null $navigationGroup = NavGroup::Approvals;
+    protected static string|\UnitEnum|null $navigationGroup = null;
 
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-document-check';
 
     protected static ?int $navigationSort = 20;
+
+    /** Documents are opened from inside a store (its «المستندات» tab) and from the dashboard queue, not from the sidebar. */
+    protected static bool $shouldRegisterNavigation = false;
 
     public static function canCreate(): bool
     {

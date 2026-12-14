@@ -348,15 +348,15 @@ class AdminWorkflowTest extends AdminTestCase
         $this->withSession(['admin_locale' => 'en']);
 
         $this->get('/admin')->assertOk()
-            ->assertSee(trans('admin.nav.approvals', [], 'en'))
-            ->assertSee(trans('admin.nav.catalog', [], 'en'))
-            ->assertDontSee(trans('admin.nav.approvals', [], 'ar'));
+            ->assertSee(trans('admin.nav.orders', [], 'en'))
+            ->assertSee(trans('admin.nav.finance', [], 'en'))
+            ->assertDontSee(trans('admin.nav.orders', [], 'ar'));
         $this->get(VenueResource::getUrl('view', ['record' => $this->venue]))
             ->assertOk()
             ->assertSee(e($this->venue->name_en), false);
 
         $this->withSession(['admin_locale' => 'ar']);
-        $this->get('/admin')->assertOk()->assertSee(trans('admin.nav.approvals', [], 'ar'));
+        $this->get('/admin')->assertOk()->assertSee(trans('admin.nav.orders', [], 'ar'));
     }
 
     public function test_global_search_finds_orders_providers_users_venues_and_bookings(): void

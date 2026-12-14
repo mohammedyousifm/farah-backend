@@ -41,11 +41,11 @@ class CategoryResource extends Resource
 
     protected static string $langKey = 'categories';
 
-    protected static string|\UnitEnum|null $navigationGroup = NavGroup::Catalog;
+    protected static string|\UnitEnum|null $navigationGroup = NavGroup::System;
 
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-tag';
 
-    protected static ?int $navigationSort = 30;
+    protected static ?int $navigationSort = 32;
 
     public static function form(Schema $schema): Schema
     {

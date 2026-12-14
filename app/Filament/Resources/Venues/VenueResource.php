@@ -52,11 +52,11 @@ class VenueResource extends Resource
 
     protected static string $langKey = 'venues';
 
-    protected static string|\UnitEnum|null $navigationGroup = NavGroup::Catalog;
+    protected static string|\UnitEnum|null $navigationGroup = null;
 
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-map-pin';
 
-    protected static ?int $navigationSort = 10;
+    protected static ?int $navigationSort = 20;
 
     protected static ?string $recordTitleAttribute = 'name_ar';
 

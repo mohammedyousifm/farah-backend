@@ -77,6 +77,13 @@
     .fi-header-heading { font-weight: 800; letter-spacing: -.01em; }
     .fi-ta-header-cell-label { font-weight: 700; color: var(--farah-ink-soft); }
     .fi-ta-text-item { font-variant-numeric: tabular-nums; }
+    /* Tables stay on one line per row and scroll sideways; a cell never breaks into stacked lines. */
+    .fi-ta-content { overflow-x: auto; }
+    .fi-ta-table th, .fi-ta-table td, .fi-ta-table .fi-ta-text-item, .fi-ta-table .fi-ta-text-item-label, .fi-ta-table .fi-ta-header-cell-label { white-space: nowrap !important; }
+    .fi-ta-table .fi-ta-text > p, .fi-ta-table .fi-ta-col-description { max-width: 22rem; overflow: hidden; text-overflow: ellipsis; }
+    /* Sidebar: the main pages sit at the top with no heading and no gap above them. */
+    .fi-sidebar-nav { padding-top: .75rem !important; }
+    .fi-sidebar-nav-groups { row-gap: 1rem !important; }
     .fi-badge { font-weight: 700; }
 
     /* Sign-in / register: calm neutral canvas, the card carries the brand */

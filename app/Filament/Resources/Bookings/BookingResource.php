@@ -37,7 +37,7 @@ class BookingResource extends Resource
 
     protected static string $langKey = 'bookings';
 
-    protected static string|\UnitEnum|null $navigationGroup = NavGroup::Finance;
+    protected static string|\UnitEnum|null $navigationGroup = NavGroup::Orders;
 
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-calendar-days';
 
