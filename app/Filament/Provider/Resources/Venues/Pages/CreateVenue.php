@@ -55,20 +55,19 @@ class CreateVenue extends CreateRecord
 
         $steps = [
             Step::make(__('provider.venues.business_step.title'))
-                ->description(__('provider.venues.business_step.description'))
                 ->icon('heroicon-o-building-storefront')
                 ->columns(2)
                 ->schema([
-                    $first['name_ar']->label(__('provider.fields.business_name_ar'))->helperText(__('provider.venues.business_step.name_hint')),
+                    $first['name_ar']->label(__('provider.fields.business_name_ar'))->placeholder(__('provider.venues.business_step.name_hint')),
                     $first['name_en']->label(__('provider.fields.business_name_en')),
                     TextInput::make('legal_name')->label(__('provider.fields.legal_name'))->maxLength(200)
-                        ->default($provider?->legal_name)->helperText(__('provider.profile.hints.legal_name')),
+                        ->default($provider?->legal_name)->placeholder(__('provider.venues.business_step.optional')),
                     SaudiInput::digits('vat_number', 15)->label(__('provider.fields.vat_number'))->rule(new VatNumber)
-                        ->default($provider?->vat_number)->helperText(__('provider.profile.hints.vat_number')),
+                        ->default($provider?->vat_number)->placeholder(__('provider.venues.business_step.vat_hint')),
                     $first['phone'],
                 ]),
+            // Short titles and no second line, so the steps fit in one row.
             ...$sections->map(fn (array $section) => Step::make($section['label'])
-                ->description($section['description'])
                 ->icon($section['icon'])
                 ->columns($section['columns'])
                 ->schema($section['schema']))->values()->all(),
@@ -77,7 +76,6 @@ class CreateVenue extends CreateRecord
         // Last step: what was entered, read once more before the store is created, and what comes after.
         $line = fn (string $label, \Closure $value) => Text::make(fn (Get $get) => $label.': '.(filled($v = $value($get)) ? $v : __('provider.venues.final_review.empty')));
         $steps[] = Step::make(__('provider.venues.final_review.title'))
-            ->description(__('provider.venues.final_review.description'))
             ->icon('heroicon-o-clipboard-document-check')
             ->schema([
                 $line(__('provider.fields.store_name_ar'), fn (Get $get) => $get('name_ar')),

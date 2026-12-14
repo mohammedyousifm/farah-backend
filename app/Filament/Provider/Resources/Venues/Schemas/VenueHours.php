@@ -30,7 +30,7 @@ class VenueHours
     public static function components(): array
     {
         $rows = [
-            Text::make(__('provider.venues.hours_hint')),
+            Text::make(__('provider.venues.hours_hint'))->columnSpanFull(),
             // Most stores keep the same hours all week: type them once on the first day, then copy.
             Actions::make([
                 Action::make('copyHours')->label(__('provider.venues.copy_hours'))->icon('heroicon-o-document-duplicate')->color('gray')->link()
@@ -42,7 +42,7 @@ class VenueHours
                             $set("hours.{$day}.closes_at", $first['closes_at'] ?? null);
                         }
                     }),
-            ]),
+            ])->columnSpanFull(),
         ];
 
         foreach (range(0, 6) as $day) {

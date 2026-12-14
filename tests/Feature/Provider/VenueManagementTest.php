@@ -72,9 +72,9 @@ class VenueManagementTest extends ProviderPanelTestCase
 
         $this->get(VenueResource::getUrl('create', tenant: $this->provider))
             ->assertOk()
-            ->assertSee(__('provider.venues.steps.details'))
-            ->assertSee(__('provider.venues.steps.hours'))
-            ->assertSee(__('provider.venues.steps.booking_rules'));
+            ->assertSee(__('provider.venues.business_step.title'))
+            ->assertSee(__('provider.tabs.hours'))
+            ->assertSee(__('provider.tabs.booking_rules'));
 
         Livewire::test(CreateVenue::class)
             ->assertSee(__('provider.days.0'))

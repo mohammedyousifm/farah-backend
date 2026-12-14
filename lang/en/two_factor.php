@@ -31,6 +31,6 @@ return [
         'disable_heading' => 'Switch off verification codes by SMS',
         'enabled_notice' => 'Verification codes by SMS are on',
         'disabled_notice' => 'Verification codes by SMS are off',
-        'message' => 'Your Farah dashboard sign-in code: :code. Valid for :minutes minutes. Do not share it.',
+        'message' => 'Your dashboard sign-in code from Farahksa: :code. Valid for :minutes minutes. Do not share it.',
     ],
 ];

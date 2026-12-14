@@ -37,6 +37,7 @@ use App\Services\Integrations\Drivers\FakePaymentGateway;
 use App\Services\Integrations\Drivers\FcmPushSender;
 use App\Services\Integrations\Drivers\LogPushSender;
 use App\Services\Integrations\Drivers\LogSmsSender;
+use App\Services\Integrations\Drivers\TaqnyatSmsSender;
 use App\Services\Integrations\Drivers\MoyasarPaymentGateway;
 use App\Services\Integrations\Drivers\NullAccountingClient;
 use App\Services\OtpService;
@@ -78,7 +79,7 @@ class AppServiceProvider extends ServiceProvider
      */
     private const DRIVERS = [
         PaymentGateway::class => ['payment', ['fake' => FakePaymentGateway::class, 'moyasar' => MoyasarPaymentGateway::class]],
-        SmsSender::class => ['sms', ['log' => LogSmsSender::class]],
+        SmsSender::class => ['sms', ['log' => LogSmsSender::class, 'taqnyat' => TaqnyatSmsSender::class]],
         AccountingClient::class => ['accounting', ['null' => NullAccountingClient::class]],
         PushSender::class => ['push', ['log' => LogPushSender::class, 'fcm' => FcmPushSender::class]],
     ];

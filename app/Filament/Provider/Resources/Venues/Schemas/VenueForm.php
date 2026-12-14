@@ -82,16 +82,17 @@ class VenueForm
                     // Starts as the business name typed at sign-up (one store per business); it can be changed
                     // when the store trades under another name.
                     TextInput::make('name_ar')->label(__('provider.fields.store_name_ar'))->required()->maxLength(200)->rule(new ArabicText)
-                        ->default($provider?->name_ar)->helperText(__('provider.venues.name_hint')),
+                        ->default($provider?->name_ar),
                     TextInput::make('name_en')->label(__('provider.fields.store_name_en'))->maxLength(200)
                         ->default($provider?->name_en),
-                    Textarea::make('summary_ar')->label(__('provider.fields.summary_ar'))->rows(2)->maxLength(500)->helperText(__('provider.venues.summary_hint')),
-                    Textarea::make('summary_en')->label(__('provider.fields.summary_en'))->rows(2)->maxLength(500)->helperText(__('provider.venues.english_hint')),
+                    Textarea::make('summary_ar')->label(__('provider.fields.summary_ar'))->rows(2)->maxLength(500)->placeholder(__('provider.venues.summary_hint')),
+                    Textarea::make('summary_en')->label(__('provider.fields.summary_en'))->rows(2)->maxLength(500)->placeholder(__('provider.venues.english_hint')),
                     // A description saved as HTML (admin editor, older data) opens here as plain text, not as tags.
-                    Textarea::make('description_ar')->label(__('provider.fields.description_ar'))->rows(6)->maxLength(20000)
-                        ->helperText(__('provider.venues.description_hint'))
+                    Textarea::make('description_ar')->label(__('provider.fields.description_ar'))->rows(3)->maxLength(20000)
+                        ->placeholder(__('provider.venues.description_hint'))
                         ->formatStateUsing(fn (?string $state) => VenueResource::plainText($state)),
-                    Textarea::make('description_en')->label(__('provider.fields.description_en'))->rows(6)->maxLength(20000)
+                    Textarea::make('description_en')->label(__('provider.fields.description_en'))->rows(3)->maxLength(20000)
+                        ->placeholder(__('provider.venues.english_hint'))
                         ->formatStateUsing(fn (?string $state) => VenueResource::plainText($state)),
                     // Kept on the business record (one logo for the business), edited here because customers see it.
                     FileUpload::make('logo')->label(__('provider.fields.logo'))->acceptedFileTypes(Upload::IMAGES)->maxSize(4096)
@@ -113,28 +114,26 @@ class VenueForm
                         ->options(fn () => City::where('is_active', true)->orderBy('sort_order')->pluck(Fmt::col('name'), 'id')),
                     // The number customers call: a mobile, a landline or a unified number (not only 05…).
                     SaudiInput::phone()->label(__('store.venue.phone'))
-                        ->default(SaudiInput::localPhone($provider?->phone))
-                        ->helperText(__('store.venue.phone_hint')),
+                        ->default(SaudiInput::localPhone($provider?->phone)),
                     // The Google Maps link from sign-up fills the point, the address and the city; pasting
                     // another link (the store moved) fills them again. The link itself is not stored on the store.
-                    TextInput::make('maps_link')->label(__('provider.fields.maps_url'))->columnSpanFull()->dehydrated(false)
+                    TextInput::make('maps_link')->label(__('provider.fields.maps_url'))->dehydrated(false)
                         ->url()->rule('url:http,https')->rule(new GoogleMapsLink)->maxLength(500)
-                        ->default($provider?->maps_url)->placeholder('https://maps.app.goo.gl/...')
-                        ->helperText(__('provider.venues.maps_link_hint'))->extraInputAttributes(['dir' => 'ltr'])
+                        ->default($provider?->maps_url)->placeholder(__('provider.venues.maps_link_hint'))
+                        ->extraInputAttributes(['dir' => 'ltr'])
                         ->live(onBlur: true)
                         ->afterStateUpdated(fn (?string $state, Set $set) => VenueForm::fillFromMapsLink($state, $set)),
-                    TextInput::make('address')->label(__('provider.fields.address'))->maxLength(255)->columnSpanFull()
+                    TextInput::make('address')->label(__('provider.fields.address'))->maxLength(255)
                         ->default(fn () => $fromLink()['address'] ?? null),
                     // Shown to customers who use the app in English; without it they see the Arabic address.
-                    TextInput::make('address_en')->label(__('provider.fields.address_en'))->maxLength(255)->columnSpanFull()
-                        ->extraInputAttributes(['dir' => 'ltr'])->helperText(__('provider.venues.english_hint')),
+                    TextInput::make('address_en')->label(__('provider.fields.address_en'))->maxLength(255)
+                        ->extraInputAttributes(['dir' => 'ltr'])->placeholder(__('provider.venues.english_hint')),
                     // The point can also be chosen on a map: a press or a drag of the pin fills the two fields below.
                     View::make('filament.provider.map-picker')->columnSpanFull(),
                     // Needed before the store can be sent for review (VenueService::submit): said under the field,
                     // not only in a toast that disappears.
                     TextInput::make('lat')->label(__('provider.fields.lat'))->numeric()->minValue(-90)->maxValue(90)
-                        ->default(fn () => $fromLink()['lat'] ?? null)
-                        ->helperText(__('store.venue.point_hint')),
+                        ->default(fn () => $fromLink()['lat'] ?? null),
                     TextInput::make('lng')->label(__('provider.fields.lng'))->numeric()->minValue(-180)->maxValue(180)
                         ->default(fn () => $fromLink()['lng'] ?? null),
                 ],
@@ -143,7 +142,7 @@ class VenueForm
                 'label' => __('provider.tabs.hours'),
                 'description' => __('provider.venues.steps.hours'),
                 'icon' => 'heroicon-o-clock',
-                'columns' => null,
+                'columns' => 2,
                 'schema' => VenueHours::components(),
             ],
             'booking_rules' => [
@@ -156,7 +155,7 @@ class VenueForm
                         ->default('all')->required(),
                     SaudiInput::number(TextInput::make('min_age'))->label(__('provider.fields.min_age'))->minValue(0)->maxValue(99),
                     SaudiInput::number(TextInput::make('advance_booking_days'))->label(__('provider.fields.advance_booking_days'))->minValue(1)->maxValue(365)
-                        ->default(14)->required()->helperText(__('provider.venues.advance_hint')),
+                        ->default(14)->required()->placeholder(__('provider.venues.advance_hint')),
                 ],
             ],
         ];

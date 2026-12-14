@@ -89,14 +89,15 @@
     x-init="start()"
     class="space-y-2"
 >
-    <div class="flex flex-wrap items-center justify-between gap-2">
-        <p class="text-sm text-gray-600 dark:text-gray-400">{{ __('provider.venues.map_hint') }}</p>
-        <button type="button" x-on:click="locate()"
-            class="fi-map-locate rounded-lg border border-gray-300 px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-white/20 dark:text-gray-200 dark:hover:bg-white/5">
+    {{-- Inline styles: the panel stylesheet does not carry utility classes for this view. --}}
+    <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; margin-bottom:8px;">
+        <p style="font-size:13px; color:#6b7280; margin:0;">{{ __('provider.venues.map_hint') }}</p>
+        <button type="button" x-on:click="locate()" class="fi-map-locate"
+            style="border:1px solid #d1d5db; border-radius:8px; padding:4px 12px; font-size:13px; font-weight:500; color:#374151; background:#fff; cursor:pointer;">
             {{ __('provider.venues.map_locate') }}
         </button>
     </div>
-    <p x-show="failed" x-cloak class="text-sm text-danger-600 dark:text-danger-400">{{ __('provider.venues.map_locate_failed') }}</p>
+    <p x-show="failed" x-cloak style="font-size:13px; color:#dc2626; margin:0 0 8px;">{{ __('provider.venues.map_locate_failed') }}</p>
     {{-- The map draws itself left to right whatever the page direction; z-index keeps it under panel menus. --}}
-    <div x-ref="map" dir="ltr" style="height: 320px; z-index: 0;" class="w-full overflow-hidden rounded-xl border border-gray-200 dark:border-white/10"></div>
+    <div x-ref="map" dir="ltr" style="height: 220px; z-index: 0;" class="w-full overflow-hidden rounded-xl border border-gray-200 dark:border-white/10"></div>
 </div>

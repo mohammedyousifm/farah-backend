@@ -144,7 +144,8 @@ return [
                 'base_url' => env('MOYASAR_BASE_URL', 'https://api.moyasar.com/v1'),
             ],
         ],
-        'sms' => ['driver' => env('SMS_DRIVER', 'log'), 'sender' => env('SMS_SENDER', 'FARAH')],
+        // 'log' writes texts to the log; 'taqnyat' sends them (SMS_TOKEN in .env only; sender exactly as registered).
+        'sms' => ['driver' => env('SMS_DRIVER', 'log'), 'sender' => env('SMS_SENDER', 'Farahksa'), 'token' => env('SMS_TOKEN')],
         'accounting' => ['driver' => env('ACCOUNTING_DRIVER', 'null')],
         // 'log' writes pushes to the log; 'fcm' sends them through Firebase using the service-account file.
         'push' => ['driver' => env('PUSH_DRIVER', 'log'), 'credentials' => env('FIREBASE_CREDENTIALS')],
