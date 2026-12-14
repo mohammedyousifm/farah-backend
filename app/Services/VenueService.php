@@ -247,6 +247,14 @@ class VenueService
             throw new BusinessException(__('api.venues.sector_not_allowed'), 'sector_not_allowed', 403);
         }
 
+        // A store still being set up picks its types by adding activities: the type joins the account and is
+        // reviewed with the whole request, so the activity needs no review of its own.
+        if (! $provider->isApproved()) {
+            $provider->sectors()->syncWithoutDetaching([$sectorId => ['status' => 'pending']]);
+
+            return [];
+        }
+
         $provider->sectors()->syncWithoutDetaching([$sectorId => ['status' => 'pending']]);
         AdminNotifier::send(['operations'], 'admin_activity_new_sector',
             ['name' => $provider->name_ar, 'sector' => Sector::find($sectorId)?->name_ar], ['provider_id' => $provider->id]);

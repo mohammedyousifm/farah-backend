@@ -99,6 +99,7 @@ class ApprovalRequestTest extends ProviderPanelTestCase
     public function test_a_refused_document_still_blocks_the_approval(): void
     {
         Storage::fake(ProviderDocument::DISK);
+        \App\Models\Setting::put('required_document_types', 'commercial_register', 'providers'); // the register is asked for in this case
         $provider = $this->unsentProvider();
         $this->document($provider, DocumentStatus::Rejected);
         $service = app(ProviderService::class);

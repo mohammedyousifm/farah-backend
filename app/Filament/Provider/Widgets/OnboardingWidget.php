@@ -341,6 +341,8 @@ class OnboardingWidget extends Widget
 
         // No document is asked for: the step is left out. The Documents page stays in the side menu.
         $steps = array_values(array_filter($steps, fn (array $step) => $step['key'] !== 'documents' || ($step['items'] ?? []) !== []));
+        // Activity types are not a step of their own: the type is picked when an activity is added.
+        $steps = array_values(array_filter($steps, fn (array $step) => $step['key'] !== 'sectors'));
 
         // The business details and the store are one step, and it comes first.
         usort($steps, fn (array $a, array $b) => ($a['key'] === 'venue' ? 0 : 1) <=> ($b['key'] === 'venue' ? 0 : 1));
