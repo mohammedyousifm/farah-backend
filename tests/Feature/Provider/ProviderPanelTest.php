@@ -240,14 +240,14 @@ class ProviderPanelTest extends ProviderPanelTestCase
         $this->get($urls['dashboard'])
             ->assertSee(__('provider.onboarding.title'))
             ->assertSee(__('provider.banner.created'))
-            ->assertSee(__('provider.onboarding.step_documents'))
-            ->assertSee(__('enums.document_type.commercial_register'))
+            ->assertSee(__('provider.onboarding.step_profile'))
+            ->assertDontSee(__('provider.onboarding.step_documents'))
             ->assertDontSee('provider.onboarding.');
 
         $missing = OnboardingWidget::missingProfileFields($this->provider->fresh());
         $this->assertNotContains(__('provider.fields.iban'), $missing); // asked at the first payout, not for the review
         $this->assertSame([], OnboardingWidget::documentChecklist($this->provider)); // no extra request
-        $this->assertSame('todo', OnboardingWidget::requiredDocuments($this->provider)[0]['state']); // the commercial register
+        $this->assertSame([], OnboardingWidget::requiredDocuments($this->provider)); // no file is required by default
     }
 
     public function test_suspended_provider_is_read_only(): void

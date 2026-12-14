@@ -254,7 +254,7 @@ class OnboardingWidget extends Widget
                 'detail' => $missing === [] ? __('provider.onboarding.profile_ok') : __('provider.onboarding.missing', ['fields' => implode('، ', $missing)]),
                 'url' => $canManage ? EditProviderProfile::getUrl() : null,
             ],
-            // The commercial register (+ licences) always; plus anything the platform asked for while reviewing.
+            // Required documents and licences, plus anything the platform asked for while reviewing.
             [
                 'key' => 'documents',
                 'label' => __('provider.onboarding.step_documents'),
@@ -342,6 +342,9 @@ class OnboardingWidget extends Widget
                 'url' => null,
             ],
         ];
+
+        // No document is asked for: the step is left out. The Documents page stays in the side menu.
+        $steps = array_values(array_filter($steps, fn (array $step) => $step['key'] !== 'documents' || ($step['items'] ?? []) !== []));
 
         $venue = $provider->venues()->latest('id')->first();
         $ready = collect($steps)->whereNotIn('key', ['plan', 'review'])->every(fn (array $step) => $step['done']);

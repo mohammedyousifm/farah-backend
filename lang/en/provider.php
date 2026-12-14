@@ -95,7 +95,7 @@ return [
         'next' => 'Next step',
         'title' => 'Activate your account',
         'description' => 'Complete these steps so the Farah team can approve your business.',
-        'step_profile' => 'Official business details (name, commercial register, contact)',
+        'step_profile' => 'Basic business details',
         'step_documents' => 'Upload the required documents',
         'step_sectors' => 'Choose the activity types you offer or request a new one',
         'step_plan' => 'Your plan',
