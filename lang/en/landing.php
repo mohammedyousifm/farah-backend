@@ -40,7 +40,7 @@ return [
         'subtitle' => 'From creating the account to the first booking.',
         'steps' => [
             ['icon' => 'user-plus', 'title' => 'Register', 'body' => 'Create your account and confirm your e-mail and mobile in minutes.'],
-            ['icon' => 'document-check', 'title' => 'Attach your documents', 'body' => 'Attach the commercial register; our team reviews it.'],
+            ['icon' => 'document-check', 'title' => 'Enter your business details', 'body' => 'Type your commercial register number and business details; our team reviews them.'],
             ['icon' => 'map-pin', 'title' => 'Add your store', 'body' => 'Set the location, working hours, activities and prices.'],
             ['icon' => 'calendar-days', 'title' => 'Take bookings', 'body' => 'Customers book and pay in the app, and your earnings arrive in regular settlements.'],
         ],
@@ -93,7 +93,7 @@ return [
             ['q' => 'Is joining Farah free?', 'a' => 'Yes. Registration is free and the free plan has no subscription fee; a commission applies to paid bookings only. Paid plans are optional, for more visibility.'],
             ['q' => 'Who can join as a provider?', 'a' => 'Registered businesses that run entertainment or game venues booked by the hour: billiards halls, bowling centres, gaming lounges, karting tracks, courts and the other activities available on the platform.'],
             ['q' => 'How does a customer book?', 'a' => 'They choose the activity, then the table, lane or room and a free time, and pay in the app. The slot is held for them alone, and they show the booking code on arrival.'],
-            ['q' => 'Which documents are required?', 'a' => 'A commercial registration, an IBAN letter, a Google Maps link to your place, and any activity licence that applies.'],
+            ['q' => 'Which documents are required?', 'a' => 'Your commercial register number, your IBAN, a Google Maps link to your place, and an activity licence if your activity needs one. You do not upload the commercial register file.'],
             ['q' => 'Can I record a walk-in customer?', 'a' => 'Yes. Record the walk-in booking from your dashboard and the slot closes in the app at once, so it is never booked twice.'],
             ['q' => 'When do I get paid?', 'a' => 'Funds become available after the booked time is over plus a short hold period, then are transferred to your bank in the settlement cycle.'],
             ['q' => 'Can my team use the account?', 'a' => 'Yes. Add team members with different roles and permissions; each one signs in with their own login.'],

@@ -96,7 +96,7 @@ return [
         'title' => 'Activate your account',
         'description' => 'Complete these steps so the Farah team can approve your business.',
         'step_profile' => 'Official business details (name, commercial register, contact)',
-        'step_documents' => 'Upload the commercial register and required documents',
+        'step_documents' => 'Upload the required documents',
         'step_sectors' => 'Choose the activity types you offer or request a new one',
         'step_plan' => 'Your plan',
         'plan_free' => 'You are on the free plan. You can look at the plans and ask for a paid one now.',

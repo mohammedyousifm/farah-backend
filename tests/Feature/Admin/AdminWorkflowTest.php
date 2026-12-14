@@ -305,7 +305,7 @@ class AdminWorkflowTest extends AdminTestCase
     public function test_the_admin_chooses_which_documents_every_provider_attaches(): void
     {
         // Out of the box only the commercial register is asked for.
-        $this->assertSame(['commercial_register'], array_map(fn ($t) => $t->value, ProviderService::requiredDocumentTypes()));
+        $this->assertSame([], array_map(fn ($t) => $t->value, ProviderService::requiredDocumentTypes()));
 
         Livewire::test(Settings::class)
             ->assertFormFieldExists('required_document_types')
