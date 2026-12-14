@@ -240,7 +240,7 @@ class ProviderPanelTest extends ProviderPanelTestCase
         $this->get($urls['dashboard'])
             ->assertSee(__('provider.onboarding.title'))
             ->assertSee(__('provider.banner.created'))
-            ->assertSee(__('provider.onboarding.step_profile'))
+            ->assertSee(__('provider.onboarding.account_venue'))
             ->assertDontSee(__('provider.onboarding.step_documents'))
             ->assertDontSee('provider.onboarding.');
 
@@ -525,6 +525,7 @@ class ProviderPanelTest extends ProviderPanelTestCase
     {
         Storage::fake('local');
         $other = $this->provider(null, 'Other');
+        Setting::put('required_document_types', 'commercial_register', 'providers'); // the upload slot under test
         $secret = "providers/{$other->id}/documents/national-id.pdf";
         Storage::disk('local')->put($secret, '%PDF-1.4 secret');
         $this->asOwner();

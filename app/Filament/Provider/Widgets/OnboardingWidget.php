@@ -247,13 +247,6 @@ class OnboardingWidget extends Widget
         $pendingSectorRequests = $provider->sectorRequests()->where('status', RequestStatus::Pending)->count();
 
         $steps = [
-            [
-                'key' => 'profile',
-                'label' => __('provider.onboarding.step_profile'),
-                'done' => $missing === [],
-                'detail' => $missing === [] ? __('provider.onboarding.profile_ok') : __('provider.onboarding.missing', ['fields' => implode('، ', $missing)]),
-                'url' => $canManage ? EditProviderProfile::getUrl() : null,
-            ],
             // Required documents and licences, plus anything the platform asked for while reviewing.
             [
                 'key' => 'documents',
@@ -284,7 +277,8 @@ class OnboardingWidget extends Widget
             ],
             // The store, in the order it is built: the store itself, then its activities, then the tables (or lanes,
             // rooms) of each activity. There is no separate "send the store": it goes with the one request below.
-            ...(function () use ($provider) {
+            ...(function () use ($provider, $missing, $canManage) {
+                $profileUrl = $canManage ? EditProviderProfile::getUrl() : null;
                 $store = collect(static::venueSteps($provider))->keyBy('key');
                 $venue = $provider->venues()->latest('id')->first();
                 $canManage = ProviderAccess::canManage('venues', 'venues.manage');
@@ -299,16 +293,18 @@ class OnboardingWidget extends Widget
                         'label' => __('provider.onboarding.account_venue'),
                         // The store step is complete only when the store can really be sent: it has a place on the
                         // map and at least one open day (the same two things VenueService::submit refuses without).
-                        'done' => $venue !== null && $located && $store['hours']['done'],
+                        // One step with the business details: a detail missing from sign-up is asked for first.
+                        'done' => $missing === [] && $venue !== null && $located && $store['hours']['done'],
                         'detail' => match (true) {
+                            $missing !== [] => __('provider.onboarding.missing', ['fields' => implode('، ', $missing)]),
                             $venue === null => $store['venue']['detail'],
                             ! $located => __('provider.onboarding.venue_no_location'),
                             ! $store['hours']['done'] => __('provider.onboarding.venue_no_hours'),
                             default => $store['venue']['detail'],
                         },
-                        'url' => $venue && $canManage && ! ($located && $store['hours']['done'])
+                        'url' => $missing !== [] ? $profileUrl : ($venue && $canManage && ! ($located && $store['hours']['done'])
                             ? VenueResource::getUrl('edit', ['record' => $venue])
-                            : $store['venue']['url'],
+                            : $store['venue']['url']),
                     ],
                     [
                         'key' => 'activities',
@@ -345,6 +341,9 @@ class OnboardingWidget extends Widget
 
         // No document is asked for: the step is left out. The Documents page stays in the side menu.
         $steps = array_values(array_filter($steps, fn (array $step) => $step['key'] !== 'documents' || ($step['items'] ?? []) !== []));
+
+        // The business details and the store are one step, and it comes first.
+        usort($steps, fn (array $a, array $b) => ($a['key'] === 'venue' ? 0 : 1) <=> ($b['key'] === 'venue' ? 0 : 1));
 
         $venue = $provider->venues()->latest('id')->first();
         $ready = collect($steps)->whereNotIn('key', ['plan', 'review'])->every(fn (array $step) => $step['done']);

@@ -6,8 +6,12 @@ use App\Filament\Provider\Resources\Venues\Schemas\VenueForm;
 use App\Filament\Concerns\KeepsDraft;
 use App\Filament\Provider\Resources\Venues\VenueResource;
 use App\Filament\Provider\Support\ProviderAccess;
+use App\Filament\Support\SaudiInput;
 use App\Models\City;
+use App\Rules\VatNumber;
 use App\Services\VenueService;
+use Filament\Forms\Components\Field;
+use Filament\Forms\Components\TextInput;
 use Filament\Resources\Pages\CreateRecord;
 use Filament\Resources\Pages\CreateRecord\Concerns\HasWizard;
 use Filament\Schemas\Components\Component;
@@ -32,11 +36,43 @@ class CreateVenue extends CreateRecord
     /** Same sections as the edit tabs plus the working hours, one step each. */
     protected function getSteps(): array
     {
-        $steps = collect(VenueResource::formSections())->map(fn (array $section) => Step::make($section['label'])
-            ->description($section['description'])
-            ->icon($section['icon'])
-            ->columns($section['columns'])
-            ->schema($section['schema']))->values()->all();
+        $provider = ProviderAccess::provider();
+        // The name and the phone are asked once, in the first step, with the official details of the business.
+        // They are taken out of the store steps so nothing is typed twice.
+        $moved = ['name_ar', 'name_en', 'phone'];
+        $first = [];
+        $sections = collect(VenueResource::formSections())->map(function (array $section) use ($moved, &$first) {
+            foreach ($section['schema'] as $key => $component) {
+                if ($component instanceof Field && in_array($component->getName(), $moved, true)) {
+                    $first[$component->getName()] = $component;
+                    unset($section['schema'][$key]);
+                }
+            }
+            $section['schema'] = array_values($section['schema']);
+
+            return $section;
+        });
+
+        $steps = [
+            Step::make(__('provider.venues.business_step.title'))
+                ->description(__('provider.venues.business_step.description'))
+                ->icon('heroicon-o-building-storefront')
+                ->columns(2)
+                ->schema([
+                    $first['name_ar']->label(__('provider.fields.business_name_ar'))->helperText(__('provider.venues.business_step.name_hint')),
+                    $first['name_en']->label(__('provider.fields.business_name_en')),
+                    TextInput::make('legal_name')->label(__('provider.fields.legal_name'))->maxLength(200)
+                        ->default($provider?->legal_name)->helperText(__('provider.profile.hints.legal_name')),
+                    SaudiInput::digits('vat_number', 15)->label(__('provider.fields.vat_number'))->rule(new VatNumber)
+                        ->default($provider?->vat_number)->helperText(__('provider.profile.hints.vat_number')),
+                    $first['phone'],
+                ]),
+            ...$sections->map(fn (array $section) => Step::make($section['label'])
+                ->description($section['description'])
+                ->icon($section['icon'])
+                ->columns($section['columns'])
+                ->schema($section['schema']))->values()->all(),
+        ];
 
         // Last step: what was entered, read once more before the store is created, and what comes after.
         $line = fn (string $label, \Closure $value) => Text::make(fn (Get $get) => $label.': '.(filled($v = $value($get)) ? $v : __('provider.venues.final_review.empty')));
@@ -89,6 +125,14 @@ class CreateVenue extends CreateRecord
         $hours = VenueResource::hoursRows((array) ($data['hours'] ?? []));
         unset($data['hours']);
         VenueForm::saveLogo($data);
+
+        // The official details from the first step belong to the business; the name is the store's name too.
+        $business = ['legal_name' => $data['legal_name'] ?? null, 'vat_number' => $data['vat_number'] ?? null];
+        unset($data['legal_name'], $data['vat_number']);
+        $provider = ProviderAccess::provider();
+        if ($provider && ! $provider->venues()->exists()) {
+            $provider->update($business + ['name_ar' => $data['name_ar'], 'name_en' => $data['name_en'] ?? null]);
+        }
 
         return VenueResource::runService(fn () => app(VenueService::class)->create(ProviderAccess::provider(), $data, $hours));
     }
