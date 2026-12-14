@@ -130,3 +130,16 @@
     ::selection { background: rgba(178, 31, 209, .22); }
     @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; } }
 </style>
+
+{{-- Opening a page from the bell (or any link) closes the notifications drawer: with in-place page changes it
+     would otherwise stay open over the page that was just opened. --}}
+<script>
+    if (! window.farahBellCloser) {
+        window.farahBellCloser = true;
+        const closeBell = () => window.dispatchEvent(new CustomEvent('close-modal', { detail: { id: 'database-notifications' } }));
+        document.addEventListener('livewire:navigate', closeBell);
+        document.addEventListener('click', (e) => {
+            if (e.target.closest('#database-notifications a[href]')) closeBell();
+        });
+    }
+</script>
