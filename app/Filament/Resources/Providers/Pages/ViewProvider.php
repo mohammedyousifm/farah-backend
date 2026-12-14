@@ -28,6 +28,22 @@ class ViewProvider extends ViewRecord
 {
     protected static string $resource = ProviderResource::class;
 
+    /** One row of tabs: the business card first, then documents, types, team, stores, orders, settlements. */
+    public function hasCombinedRelationManagerTabsWithContent(): bool
+    {
+        return true;
+    }
+
+    public function getContentTabLabel(): ?string
+    {
+        return __('admin.providers.data_tab');
+    }
+
+    public function getContentTabIcon(): ?string
+    {
+        return 'heroicon-o-identification';
+    }
+
     private function service(): ProviderService
     {
         return app(ProviderService::class);

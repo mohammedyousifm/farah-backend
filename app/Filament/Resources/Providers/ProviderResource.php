@@ -172,62 +172,68 @@ class ProviderResource extends Resource
 
     public static function infolist(Schema $schema): Schema
     {
-        return $schema->components([
+        return $schema->columns(4)->components([
             Section::make()->columnSpanFull()->columns(4)->schema([
-                ImageEntry::make('logo')->label(__('admin.fields.logo'))->hiddenLabel()->disk('public')->circular()->imageSize(72)->placeholder('-'),
-                Grid::make(1)->columnSpan(2)->schema([
+                ImageEntry::make('logo')->label(__('admin.fields.logo'))->hiddenLabel()->disk('public')->circular()->imageSize(72)
+                    ->visible(fn (Provider $r) => filled($r->logo)),
+                Grid::make(1)->columnSpan(fn (Provider $r) => filled($r->logo) ? 2 : 3)->schema([
                     TextEntry::make('name_ar')->formatStateUsing(Fmt::localized('name'))->label(__('admin.fields.name'))->hiddenLabel()->weight('bold')->size('lg')
                         ->helperText(fn (Provider $r) => $r->name_en),
                     TextEntry::make('type')->label(__('admin.fields.provider_type'))->hiddenLabel()->badge(),
                 ]),
-                Grid::make(1)->schema([
-                    TextEntry::make('status')->label(__('admin.fields.status'))->badge()
-                        ->formatStateUsing(fn ($state, Provider $record) => $record->isDraft() ? __('admin.providers.draft') : $state->getLabel())
-                        ->color(fn ($state, Provider $record) => $record->isDraft() ? 'gray' : $state->getColor())
-                        ->helperText(fn (Provider $record) => $record->isDraft() ? __('admin.providers.draft_hint') : null),
-                    TextEntry::make('internal_rating')->label(__('admin.fields.internal_rating'))->badge()->placeholder('-'),
-                ]),
+                TextEntry::make('status')->label(__('admin.fields.status'))->badge()
+                    ->formatStateUsing(fn ($state, Provider $record) => $record->isDraft() ? __('admin.providers.draft') : $state->getLabel())
+                    ->color(fn ($state, Provider $record) => $record->isDraft() ? 'gray' : $state->getColor())
+                    ->helperText(fn (Provider $record) => $record->isDraft() ? __('admin.providers.draft_hint') : null),
             ]),
-            Tabs::make()->columnSpanFull()->tabs([
-                Tab::make(__('admin.tabs.overview'))->icon('heroicon-o-identification')->columns(3)->schema([
-                    TextEntry::make('owner.name')->label(__('admin.fields.owner')),
-                    TextEntry::make('phone')->label(__('admin.fields.phone'))->placeholder('-')->formatStateUsing(fn ($state) => Fmt::phone($state)),
-                    TextEntry::make('email')->label(__('admin.fields.email'))->placeholder('-'),
-                    TextEntry::make('city.name_ar')->formatStateUsing(Fmt::localized('city.name'))->label(__('admin.fields.city'))->placeholder('-'),
-                    TextEntry::make('address')->label(__('admin.fields.address'))->placeholder('-'),
-                    TextEntry::make('website')->label(__('admin.fields.website'))->placeholder('-')->url(fn ($state) => $state, true),
-                    TextEntry::make('maps_url')->label(__('admin.fields.maps_url'))->placeholder('-')
-                        ->formatStateUsing(fn () => __('admin.actions.open_map'))->url(fn ($state) => $state, true)->color('primary'),
-                    TextEntry::make('rating_avg')->label(__('admin.fields.rating'))
-                        ->formatStateUsing(fn ($state, Provider $r) => number_format((float) $state, 1).' ★ ('.$r->rating_count.')'),
-                    TextEntry::make('submitted_at')->label(__('admin.fields.submitted_at'))->dateTime()->placeholder('-'),
-                    TextEntry::make('approved_at')->label(__('admin.fields.approved_at'))->dateTime()->placeholder('-')
-                        ->helperText(fn (Provider $r) => $r->approver?->name),
-                    TextEntry::make('rejection_reason')->label(__('admin.fields.status_reason'))->placeholder('-')->columnSpanFull()->color('danger'),
-                    TextEntry::make('bio_ar')->label(__('admin.fields.bio_ar'))->placeholder('-')->columnSpanFull(),
-                    TextEntry::make('internal_notes')->label(__('admin.fields.internal_notes'))->placeholder('-')->columnSpanFull(),
-                ]),
-                Tab::make(__('admin.tabs.legal'))->icon('heroicon-o-scale')->columns(3)->schema([
-                    TextEntry::make('cr_number')->label(__('admin.fields.cr_number'))->placeholder('-')->copyable()
-                        // The same register number on another live business is said here, before anything is approved (ADM1-15).
-                        ->helperText(fn ($record) => ($other = CommercialRegister::holder($record->cr_number, $record->id)) ? __('store.validation.cr_duplicate_admin', ['name' => $other->name_ar, 'id' => $other->id]) : null)
-                        ->color(fn ($record) => CommercialRegister::holder($record->cr_number, $record->id) ? 'danger' : null),
-                    TextEntry::make('legal_name')->label(__('admin.fields.legal_name'))->placeholder('-'),
-                    TextEntry::make('vat_number')->label(__('admin.fields.vat_number'))->placeholder('-'),
-                ]),
-                Tab::make(__('admin.tabs.bank'))->icon('heroicon-o-building-library')->columns(3)->schema([
-                    TextEntry::make('bank_name')->label(__('admin.fields.bank_name'))->placeholder('-'),
-                    TextEntry::make('account_holder')->label(__('admin.fields.account_holder'))->placeholder('-'),
-                    TextEntry::make('iban')->label(__('admin.fields.iban'))->placeholder('-')->copyable()->fontFamily('mono'),
-                ]),
-                Tab::make(__('admin.tabs.balances'))->icon('heroicon-o-banknotes')->columns(3)
-                    ->visible(fn () => auth()->user()?->can('ledger.view') || auth()->user()?->can('settlements.view'))
-                    ->schema(fn () => collect(['pending', 'available', 'in_settlement', 'paid_out', 'lifetime_sales', 'lifetime_commission'])
-                        ->map(fn (string $key) => TextEntry::make("balance_{$key}")->label(__("admin.balances.{$key}"))
-                            ->state(fn (Provider $r) => Fmt::sar(static::balances($r)[$key]))
-                            ->weight($key === 'available' ? 'bold' : null)
-                            ->color($key === 'available' ? 'success' : null))
-                        ->all()),
+            // Cards instead of loose rows; a line with nothing in it is left out rather than shown as a dash.
+            Section::make(__('admin.tabs.overview'))->icon('heroicon-o-identification')->compact()->columnSpan(2)->columns(2)->schema([
+                TextEntry::make('owner.name')->label(__('admin.fields.owner'))->weight('medium'),
+                TextEntry::make('phone')->label(__('admin.fields.phone'))->placeholder('-')->formatStateUsing(fn ($state) => Fmt::phone($state))->copyable()->weight('medium'),
+                TextEntry::make('email')->label(__('admin.fields.email'))->placeholder('-')->copyable(),
+                TextEntry::make('city.name_ar')->formatStateUsing(Fmt::localized('city.name'))->label(__('admin.fields.city'))->placeholder('-'),
+                TextEntry::make('maps_url')->label(__('admin.fields.maps_url'))->icon('heroicon-o-map-pin')
+                    ->formatStateUsing(fn () => __('admin.actions.open_map'))->url(fn ($state) => $state, true)->color('primary')
+                    ->visible(fn (Provider $r) => filled($r->maps_url)),
+                TextEntry::make('website')->label(__('admin.fields.website'))->url(fn ($state) => $state, true)->color('primary')
+                    ->visible(fn (Provider $r) => filled($r->website)),
+                TextEntry::make('address')->label(__('admin.fields.address'))->columnSpanFull()
+                    ->visible(fn (Provider $r) => filled($r->address)),
+            ]),
+            Section::make(__('admin.tabs.legal'))->icon('heroicon-o-scale')->compact()->schema([
+                TextEntry::make('cr_number')->label(__('admin.fields.cr_number'))->placeholder('-')->copyable()->weight('medium')
+                    // The same register number on another live business is said here, before anything is approved (ADM1-15).
+                    ->helperText(fn ($record) => ($other = CommercialRegister::holder($record->cr_number, $record->id)) ? __('store.validation.cr_duplicate_admin', ['name' => $other->name_ar, 'id' => $other->id]) : null)
+                    ->color(fn ($record) => CommercialRegister::holder($record->cr_number, $record->id) ? 'danger' : null),
+                TextEntry::make('legal_name')->label(__('admin.fields.legal_name'))->placeholder('-'),
+                TextEntry::make('vat_number')->label(__('admin.fields.vat_number'))->placeholder('-')->copyable(),
+            ]),
+            Section::make(__('admin.tabs.bank'))->icon('heroicon-o-building-library')->compact()->schema([
+                TextEntry::make('bank_name')->label(__('admin.fields.bank_name'))->placeholder('-'),
+                TextEntry::make('account_holder')->label(__('admin.fields.account_holder'))->placeholder('-'),
+                TextEntry::make('iban')->label(__('admin.fields.iban'))->placeholder('-')->copyable()->fontFamily('mono'),
+            ]),
+            Section::make(__('admin.tabs.balances'))->icon('heroicon-o-banknotes')->compact()->columnSpanFull()->columns(6)
+                ->visible(fn () => auth()->user()?->can('ledger.view') || auth()->user()?->can('settlements.view'))
+                ->schema(fn () => collect(['pending', 'available', 'in_settlement', 'paid_out', 'lifetime_sales', 'lifetime_commission'])
+                    ->map(fn (string $key) => TextEntry::make("balance_{$key}")->label(__("admin.balances.{$key}"))
+                        ->state(fn (Provider $r) => Fmt::sar(static::balances($r)[$key]))
+                        ->weight($key === 'available' ? 'bold' : 'medium')
+                        ->color($key === 'available' ? 'success' : null))
+                    ->all()),
+            Section::make(__('admin.providers.review_card'))->icon('heroicon-o-clipboard-document-check')->compact()->columnSpanFull()->columns(4)->schema([
+                TextEntry::make('submitted_at')->label(__('admin.fields.submitted_at'))->dateTime('Y-m-d H:i')->placeholder('-'),
+                TextEntry::make('approved_at')->label(__('admin.fields.approved_at'))->dateTime('Y-m-d H:i')->placeholder('-')
+                    ->helperText(fn (Provider $r) => $r->approver?->name),
+                TextEntry::make('rating_avg')->label(__('admin.fields.rating'))
+                    ->formatStateUsing(fn ($state, Provider $r) => number_format((float) $state, 1).' ★ ('.$r->rating_count.')'),
+                TextEntry::make('internal_rating')->label(__('admin.fields.internal_rating'))->badge()->placeholder('-'),
+                TextEntry::make('rejection_reason')->label(__('admin.fields.status_reason'))->columnSpanFull()->color('danger')
+                    ->visible(fn (Provider $r) => filled($r->rejection_reason)),
+                TextEntry::make('bio_ar')->label(__('admin.fields.bio_ar'))->columnSpanFull()
+                    ->visible(fn (Provider $r) => filled($r->bio_ar)),
+                TextEntry::make('internal_notes')->label(__('admin.fields.internal_notes'))->columnSpanFull()
+                    ->visible(fn (Provider $r) => filled($r->internal_notes)),
             ]),
         ]);
     }

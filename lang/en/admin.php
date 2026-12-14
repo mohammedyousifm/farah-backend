@@ -1074,6 +1074,8 @@ return [
         'approve_no_location' => 'Note: one of its stores has no point on the map.',
         'draft' => 'Not sent for approval yet',
         'draft_hint' => 'The account exists and is still being completed. It appears under “Awaiting approval” once the owner presses “Send for approval”.',
+        'data_tab' => 'Details',
+        'review_card' => 'Review and rating',
         'approve_sectors_hint' => 'A type you untick stays pending and its activities are hidden from customers until reviewed.',
         'reject_sector_hint' => 'The store\'s activities of this type will be hidden from customers and the provider is told why.',
         'suspend_hint' => 'The provider\'s store is hidden from customers and new bookings stop. Paid bookings stay valid, and the provider is told why.',
