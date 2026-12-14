@@ -58,6 +58,9 @@ class VenueResource extends Resource
 
     protected static ?int $navigationSort = 20;
 
+    /** A store belongs to one company: it is opened from the company's page and list, not from the sidebar. */
+    protected static bool $shouldRegisterNavigation = false;
+
     protected static ?string $recordTitleAttribute = 'name_ar';
 
     /** Providers create and edit their venues in the provider panel; admins review them. */

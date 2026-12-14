@@ -18,6 +18,7 @@ use App\Filament\Resources\Providers\RelationManagers\OrdersRelationManager;
 use App\Filament\Resources\Providers\RelationManagers\SectorsRelationManager;
 use App\Filament\Resources\Providers\RelationManagers\SettlementsRelationManager;
 use App\Filament\Resources\Providers\RelationManagers\VenuesRelationManager;
+use App\Filament\Resources\Venues\VenueResource;
 use App\Filament\Support\Fmt;
 use App\Filament\Support\SaudiInput;
 use App\Filament\Support\Upload;
@@ -103,7 +104,9 @@ class ProviderResource extends Resource
 
     public static function getNavigationBadge(): ?string
     {
-        $count = app(KpiService::class)->queue()['providers'];
+        // Companies waiting for approval plus stores waiting for review: both are handled from this one page.
+        $queue = app(KpiService::class)->queue();
+        $count = $queue['providers'] + $queue['venues'];
 
         return $count ? (string) $count : null;
     }
@@ -249,11 +252,11 @@ class ProviderResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
-            ->modifyQueryUsing(fn (Builder $query) => $query->with(['city', 'owner'])->withCount('venues'))
+            ->modifyQueryUsing(fn (Builder $query) => $query->with(['city', 'owner', 'venues'])->withCount('venues'))
             ->defaultSort('created_at', 'desc')
             ->columns([
                 ImageColumn::make('logo')->label('')->disk('public')->circular()->imageSize(36),
-                TextColumn::make('name_ar')->formatStateUsing(Fmt::localized('name'))->label(__('admin.fields.name'))->weight('bold')
+                TextColumn::make('name_ar')->formatStateUsing(Fmt::localized('name'))->label(__('admin.providers.company_col'))->weight('bold')
                     // Name, commercial register, or the store's phone typed in any spelling (05…, ٠٥…, +966…).
                     ->searchable(query: fn (Builder $query, string $search) => $query->where(fn ($q) => $q
                         ->where('name_ar', 'like', Like::contains($search))->orWhere('name_en', 'like', Like::contains($search))
@@ -265,9 +268,17 @@ class ProviderResource extends Resource
                 TextColumn::make('status')->label(__('admin.fields.status'))->badge()
                     ->formatStateUsing(fn ($state, Provider $r) => $r->isDraft() ? __('admin.providers.draft') : $state->getLabel())
                     ->color(fn ($state, Provider $r) => $r->isDraft() ? 'gray' : $state->getColor()),
-                TextColumn::make('internal_rating')->label(__('admin.fields.internal_rating'))->badge()->placeholder(fn () => __('admin.no_value')),
+                TextColumn::make('internal_rating')->label(__('admin.fields.internal_rating'))->badge()->placeholder(fn () => __('admin.no_value'))->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('city.name_ar')->formatStateUsing(Fmt::localized('city.name'))->label(__('admin.fields.city'))->placeholder(fn () => __('admin.no_value'))->toggleable(),
-                TextColumn::make('venues_count')->label(__('admin.resources.venues.plural'))->badge()->color('gray'),
+                // The company's store as customers see it, next to the company itself: one list instead of two.
+                TextColumn::make('store')->label(__('admin.providers.store_col'))
+                    ->state(fn (Provider $r) => ($v = $r->venues->first()) ? Fmt::tr($v, 'name') : null)
+                    ->placeholder(fn () => __('admin.providers.no_store'))
+                    ->icon('heroicon-o-building-storefront')
+                    ->url(fn (Provider $r) => ($v = $r->venues->first()) ? VenueResource::getUrl('view', ['record' => $v]) : null),
+                TextColumn::make('store_status')->label(__('admin.providers.store_status_col'))->badge()
+                    ->state(fn (Provider $r) => $r->venues->first()?->status)
+                    ->placeholder(fn () => __('admin.no_value')),
                 TextColumn::make('rating_avg')->label(__('admin.fields.rating'))->formatStateUsing(fn ($state) => number_format((float) $state, 1).' ★')->sortable(),
                 TextColumn::make('created_at')->label(__('admin.fields.created_at'))->date()->sortable(),
             ])

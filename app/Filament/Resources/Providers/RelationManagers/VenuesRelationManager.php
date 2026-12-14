@@ -29,7 +29,7 @@ class VenuesRelationManager extends RelationManager
 
     public static function getTitle(Model $ownerRecord, string $pageClass): string
     {
-        return __('admin.resources.venues.plural');
+        return __('admin.providers.store_tab');
     }
 
     public function table(Table $table): Table
