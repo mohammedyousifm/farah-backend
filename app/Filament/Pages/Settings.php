@@ -47,7 +47,6 @@ class Settings extends Page
         'max_pending_orders_per_customer' => ['orders', 'int'],
         'order_payment_timeout_minutes' => ['orders', 'int'],
         'max_bookings_per_order' => ['orders', 'int'],
-        'document_expiry_warning_days' => ['providers', 'int'],
         'required_document_types' => ['providers', 'list'],
         'support_phone' => ['app', 'string'],
         'support_whatsapp' => ['app', 'string'],
@@ -125,7 +124,6 @@ class Settings extends Page
                         ->helperText(__('admin.settings.hints.max_pending_orders_per_customer')),
                 ]),
                 Section::make(__('admin.settings.groups.providers'))->icon('heroicon-o-building-storefront')->columns(2)->schema([
-                    TextInput::make('document_expiry_warning_days')->label($label('document_expiry_warning_days'))->integer()->minValue(1)->maxValue(365)->required(),
                     Select::make('required_document_types')->label($label('required_document_types'))->multiple()
                         ->options(collect(DocumentType::cases())->reject(fn (DocumentType $t) => $t === DocumentType::Other)
                             ->mapWithKeys(fn (DocumentType $t) => [$t->value => $t->getLabel()])->all())

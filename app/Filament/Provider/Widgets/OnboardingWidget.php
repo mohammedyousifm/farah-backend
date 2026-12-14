@@ -5,14 +5,12 @@ namespace App\Filament\Provider\Widgets;
 use App\Enums\DocumentStatus;
 use App\Enums\DocumentType;
 use App\Enums\ProviderStatus;
-use App\Enums\RequestStatus;
 use App\Enums\SubscriptionStatus;
 use App\Enums\VenueStatus;
 use App\Exceptions\BusinessException;
 use App\Filament\Provider\Pages\Dashboard;
 use App\Filament\Provider\Pages\EditProviderProfile;
 use App\Filament\Provider\Pages\MyPlan;
-use App\Filament\Provider\Pages\Sectors;
 use App\Filament\Provider\Resources\Documents\DocumentResource;
 use App\Filament\Provider\Resources\Venues\VenueResource;
 use App\Filament\Provider\Support\ProviderAccess;
@@ -243,8 +241,6 @@ class OnboardingWidget extends Widget
         $requested = static::documentChecklist($provider);
 
         $missing = static::missingProfileFields($provider);
-        $sectorCount = $provider->sectors()->count();
-        $pendingSectorRequests = $provider->sectorRequests()->where('status', RequestStatus::Pending)->count();
 
         $steps = [
             // Required documents and licences, plus anything the platform asked for while reviewing.
@@ -255,15 +251,6 @@ class OnboardingWidget extends Widget
                 'items' => $docs,
                 'detail' => $docs === [] ? __('provider.onboarding.documents_ok') : null,
                 'url' => $canManage ? DocumentResource::getUrl() : null,
-            ],
-            [
-                'key' => 'sectors',
-                'label' => __('provider.onboarding.step_sectors'),
-                'done' => $sectorCount > 0 || $pendingSectorRequests > 0,
-                'detail' => $sectorCount > 0
-                    ? trans_choice('provider.onboarding.sectors_count', $sectorCount, ['count' => $sectorCount])
-                    : ($pendingSectorRequests > 0 ? __('provider.onboarding.sector_request_pending') : __('provider.onboarding.no_sectors')),
-                'url' => Sectors::getUrl(),
             ],
             // Plans from day one: everyone starts on the free plan, so this step is never in the way.
             [
@@ -341,8 +328,6 @@ class OnboardingWidget extends Widget
 
         // No document is asked for: the step is left out. The Documents page stays in the side menu.
         $steps = array_values(array_filter($steps, fn (array $step) => $step['key'] !== 'documents' || ($step['items'] ?? []) !== []));
-        // Activity types are not a step of their own: the type is picked when an activity is added.
-        $steps = array_values(array_filter($steps, fn (array $step) => $step['key'] !== 'sectors'));
 
         // The business details and the store are one step, and it comes first.
         usort($steps, fn (array $a, array $b) => ($a['key'] === 'venue' ? 0 : 1) <=> ($b['key'] === 'venue' ? 0 : 1));
@@ -350,7 +335,7 @@ class OnboardingWidget extends Widget
         $venue = $provider->venues()->latest('id')->first();
         $ready = collect($steps)->whereNotIn('key', ['plan', 'review'])->every(fn (array $step) => $step['done']);
 
-        return array_map(function (array $step) use ($provider, $sectorCount, $venue, $ready) {
+        return array_map(function (array $step) use ($provider, $venue, $ready) {
             $items = collect($step['items'] ?? []);
             $step['state'] = match ($step['key']) {
                 'documents' => match (true) {
@@ -360,7 +345,6 @@ class OnboardingWidget extends Widget
                     // request is sent; a refused document comes back here as "needs a change".
                     default => 'done',
                 },
-                'sectors' => $sectorCount > 0 ? 'done' : ($step['done'] ? 'waiting' : 'todo'),
                 'venue' => match (true) {
                     $venue?->status === VenueStatus::Rejected => 'problem',
                     $step['done'] => 'done',

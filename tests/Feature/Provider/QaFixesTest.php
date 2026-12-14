@@ -117,6 +117,7 @@ class QaFixesTest extends ProviderPanelTestCase
 
     public function test_a_store_is_not_approved_without_an_approved_commercial_register(): void
     {
+        \App\Models\Setting::put('required_document_types', 'commercial_register', 'providers'); // the register is asked for in this case
         Storage::fake(ProviderDocument::DISK);
         $provider = $this->pendingProvider();
         $service = app(ProviderService::class);

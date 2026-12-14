@@ -812,7 +812,6 @@ return [
             'max_pending_orders_per_customer' => 'أقصى عدد طلبات غير مدفوعة للعميل',
             'order_payment_timeout_minutes' => 'مهلة الدفع (دقائق)',
             'max_bookings_per_order' => 'أقصى عدد حجوزات للطلب',
-            'document_expiry_warning_days' => 'التنبيه قبل انتهاء الوثائق (أيام)',
             'required_document_types' => 'المستندات المطلوبة من كل مزوّد',
             'support_phone' => 'هاتف الدعم',
             'support_whatsapp' => 'واتساب الدعم',
@@ -1043,8 +1042,6 @@ return [
         'sales_chart' => 'المبيعات والعمولات اليومية',
         'by_sector' => 'المبيعات حسب نوع النشاط',
         'latest_orders' => 'أحدث الطلبات',
-        'expiring_documents' => 'مستندات قاربت على الانتهاء',
-        'no_expiring' => 'لا توجد مستندات قاربت على الانتهاء',
     ],
     'field_types' => [
         'text' => 'نص قصير',
@@ -1100,8 +1097,6 @@ return [
         'open_requests' => 'الطلبات المفتوحة',
         'waiting_for' => 'بانتظار المزود: :list',
         'expired_cannot_approve' => 'لا يمكن اعتماد مستند منتهٍ (انتهى في :date). اطلب من المزود رفع المستند المجدَّد.',
-        'expiring_soon' => 'قاربت على الانتهاء',
-        'expired' => 'منتهية',
         'open_file' => 'فتح الملف',
     ],
     'plans' => [

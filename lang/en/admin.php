@@ -812,7 +812,6 @@ return [
             'max_pending_orders_per_customer' => 'Unpaid orders a customer may hold',
             'order_payment_timeout_minutes' => 'Payment timeout (minutes)',
             'max_bookings_per_order' => 'Max bookings per order',
-            'document_expiry_warning_days' => 'Document expiry warning (days)',
             'required_document_types' => 'Documents required from every provider',
             'support_phone' => 'Support phone',
             'support_whatsapp' => 'Support WhatsApp',
@@ -1043,8 +1042,6 @@ return [
         'sales_chart' => 'Daily sales & commission',
         'by_sector' => 'Sales by activity type',
         'latest_orders' => 'Latest orders',
-        'expiring_documents' => 'Documents expiring soon',
-        'no_expiring' => 'No documents are expiring soon',
     ],
     'field_types' => [
         'text' => 'Short text',
@@ -1100,8 +1097,6 @@ return [
         'open_requests' => 'Open requests',
         'waiting_for' => 'Waiting for the provider: :list',
         'expired_cannot_approve' => 'An expired document cannot be approved (expired on :date). Ask the provider for the renewed one.',
-        'expiring_soon' => 'Expiring soon',
-        'expired' => 'Expired',
         'open_file' => 'Open file',
     ],
     'plans' => [

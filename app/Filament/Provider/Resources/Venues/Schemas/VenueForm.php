@@ -65,7 +65,7 @@ class VenueForm
      * them as wizard steps (CreateVenue::getSteps()). Working hours are part of the
      * create wizard only; afterwards they are changed with hoursAction().
      *
-     * @return array<string, array{label: string, description: string, icon: string, columns: int|null, schema: array}>
+     * @return array<string, array{label: string, icon: string, columns: int|null, schema: array}>
      */
     public static function sections(bool $withHours = true): array
     {
@@ -79,7 +79,6 @@ class VenueForm
         $sections = [
             'details' => [
                 'label' => __('provider.tabs.details'),
-                'description' => __('provider.venues.steps.details'),
                 'icon' => 'heroicon-o-information-circle',
                 'columns' => 2,
                 'schema' => [
@@ -107,7 +106,6 @@ class VenueForm
             ],
             'location' => [
                 'label' => __('provider.tabs.location'),
-                'description' => __('provider.venues.steps.location'),
                 'icon' => 'heroicon-o-map-pin',
                 'columns' => 2,
                 'schema' => [
@@ -143,14 +141,12 @@ class VenueForm
             ],
             'hours' => [
                 'label' => __('provider.tabs.hours'),
-                'description' => __('provider.venues.steps.hours'),
                 'icon' => 'heroicon-o-clock',
                 'columns' => 2,
                 'schema' => VenueHours::components(),
             ],
             'booking_rules' => [
                 'label' => __('provider.tabs.booking_rules'),
-                'description' => __('provider.venues.steps.booking_rules'),
                 'icon' => 'heroicon-o-adjustments-horizontal',
                 'columns' => 2,
                 'schema' => [

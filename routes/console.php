@@ -6,7 +6,6 @@ use App\Services\CampaignService;
 use App\Services\Integrations\Drivers\MoyasarPaymentGateway;
 use App\Services\OrderService;
 use App\Services\PaymentService;
-use App\Services\ProviderService;
 use App\Services\SettlementService;
 use App\Services\SubscriptionService;
 use App\Support\SchedulerHeartbeat;
@@ -89,11 +88,6 @@ Artisan::command('farah:moyasar-webhook {--list : Show the webhooks registered a
     return 1;
 })->purpose('Register the payment webhook of this server at Moyasar and verify it');
 
-Artisan::command('farah:document-expiry', function (ProviderService $providers) {
-    [$warned, $expired] = $providers->checkDocumentExpiry();
-    $this->info("Warned {$warned} owners, expired {$expired} documents.");
-})->purpose('Warn about expiring provider documents and expire old ones');
-
 Artisan::command('farah:generate-settlements {--force : Ignore the configured cycle day}', function (SettlementService $settlements) {
     $cycle = Setting::get('settlement_cycle');
     $due = match ($cycle) {
@@ -120,7 +114,6 @@ Artisan::command('farah:send-campaigns', function (CampaignService $campaigns) {
  * Every job is idempotent (safe to re-run) and protected against overlapping runs:
  *  - expire-orders: row-locks each order, skips ones paid meanwhile;
  *  - complete-bookings: plain status transitions; the rating request is claimed per order (review_prompted_at);
- *  - document-expiry: expiry_notified_at guards the warning, expired docs are not re-selected;
  *  - generate-settlements: only unsettled entries are taken, provider row locked per run;
  *  - send-campaigns: each campaign is claimed under a row lock before sending.
  */
@@ -144,5 +137,4 @@ Schedule::call(fn () => Cache::put(SchedulerHeartbeat::KEY, now()->timestamp, no
 $saudi = config('farah.timezone');
 Schedule::command('farah:prune')->dailyAt('03:30')->timezone($saudi)->withoutOverlapping();
 Schedule::command('farah:generate-settlements')->dailyAt('05:00')->timezone($saudi)->withoutOverlapping(); // = 02:00 UTC, as before
-Schedule::command('farah:document-expiry')->dailyAt('08:00')->timezone($saudi)->withoutOverlapping();
 Schedule::command('farah:plan-reminders')->dailyAt('09:00')->timezone($saudi)->withoutOverlapping();

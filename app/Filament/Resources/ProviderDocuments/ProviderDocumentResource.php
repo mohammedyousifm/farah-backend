@@ -11,7 +11,6 @@ use App\Filament\Resources\Providers\ProviderResource;
 use App\Filament\Support\Act;
 use App\Filament\Support\Fmt;
 use App\Models\ProviderDocument;
-use App\Models\Setting;
 use App\Services\KpiService;
 use App\Services\ProviderService;
 use App\Support\LocalTime;
@@ -22,13 +21,12 @@ use Filament\Infolists\Components\TextEntry;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Tables\Columns\TextColumn;
-use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Str;
 
-/** Work-queue: provider documents waiting for review, plus expiry monitoring. */
+/** Work-queue: provider documents waiting for review. */
 class ProviderDocumentResource extends Resource
 {
     use ModuleResource;
@@ -110,13 +108,6 @@ class ProviderDocumentResource extends Resource
                 SelectFilter::make('status')->label(__('admin.fields.status'))->options(DocumentStatus::class),
                 SelectFilter::make('type')->label(__('admin.fields.document_type'))->options(DocumentType::class),
                 SelectFilter::make('provider_id')->label(__('admin.fields.provider'))->relationship('provider', 'name_ar')->getOptionLabelFromRecordUsing(fn ($record) => Fmt::tr($record, 'name'))->searchable()->preload(),
-                Filter::make('expiring_soon')->label(__('admin.documents.expiring_soon'))
-                    ->query(fn (Builder $q) => $q->whereBetween('expires_at', [
-                        now()->toDateString(),
-                        now()->addDays((int) Setting::get('document_expiry_warning_days'))->toDateString(),
-                    ])),
-                Filter::make('expired')->label(__('admin.documents.expired'))
-                    ->query(fn (Builder $q) => $q->where('expires_at', '<', now()->toDateString())),
             ])
             ->recordActions([
                 Action::make('file')->label(__('admin.actions.preview'))->icon('heroicon-o-eye')->color('gray')

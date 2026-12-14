@@ -42,7 +42,6 @@ return [
         'settlement_hold_days' => 3,      // days after the booking ends before funds become available
         'settlement_cycle' => 'weekly',   // weekly | biweekly | monthly
         'settlement_min_amount' => 100,   // SAR, below this nothing is paid out
-        'document_expiry_warning_days' => 30,
         'required_document_types' => 'none', // comma-separated DocumentType values; 'none' = nothing required (the register number is typed at sign-up)
         'max_bookings_per_order' => 4,   // resources a customer can book in one checkout
         'max_pending_orders_per_customer' => 3, // unpaid orders one customer may hold at the same time (0 = no limit)

@@ -329,35 +329,6 @@ class ProviderService
         SystemNotification::send($document->provider->owner, 'document_rejected', ['type' => $document->type->getLabel(), 'reason' => $reason]);
     }
 
-    /**
-     * Scheduler: warn owners about documents close to expiry and mark expired ones.
-     * Returns [warned, expired].
-     */
-    public function checkDocumentExpiry(): array
-    {
-        $days = (int) Setting::get('document_expiry_warning_days');
-        $warned = 0;
-
-        ProviderDocument::with('provider.owner')
-            ->where('status', DocumentStatus::Approved)
-            ->whereNull('expiry_notified_at')
-            ->whereBetween('expires_at', [now()->toDateString(), now()->addDays($days)->toDateString()])
-            ->each(function (ProviderDocument $doc) use (&$warned) {
-                SystemNotification::send($doc->provider->owner, 'document_expiring', [
-                    'type' => $doc->type->getLabel(),
-                    'date' => $doc->expires_at->toDateString(),
-                ]);
-                $doc->update(['expiry_notified_at' => now()]);
-                $warned++;
-            });
-
-        $expired = ProviderDocument::where('status', DocumentStatus::Approved)
-            ->where('expires_at', '<', now()->toDateString())
-            ->update(['status' => DocumentStatus::Expired]);
-
-        return [$warned, $expired];
-    }
-
     public function approveSectorRequest(SectorRequest $request, User $by, ?Sector $existing = null): Sector
     {
         if ($request->status !== RequestStatus::Pending) {

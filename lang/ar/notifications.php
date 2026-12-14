@@ -26,7 +26,6 @@ return [
     'provider_sector_rejected' => ['title' => 'لم يُعتمد نوع نشاط', 'body' => 'لم يُعتمد نوع النشاط «:name» لمتجرك وأُخفيت أنشطته عن العملاء. السبب: :reason'],
     'document_request_cancelled' => ['title' => 'أُلغي طلب المستند', 'body' => 'لم يعد مطلوباً منك: :type.'],
     'document_requested' => ['title' => 'مطلوب منك مستند', 'body' => 'أثناء مراجعة حسابك نحتاج منك: :type. ارفعه من صفحة «السجل والمستندات».'],
-    'document_expiring' => ['title' => 'مستند قارب على الانتهاء', 'body' => 'ينتهي مستند :type بتاريخ :date. يرجى رفع نسخة محدثة.'],
     'venue_approved' => ['title' => 'تم نشر المتجر', 'body' => 'تمت الموافقة على :venue وأصبح متاحاً للحجز.'],
     'venue_rejected' => ['title' => 'لم تتم الموافقة على المتجر', 'body' => ':venue. السبب: :reason'],
     'activity_approved' => ['title' => 'تمت الموافقة على النشاط', 'body' => 'تمت الموافقة على :activity وأصبح متاحاً للحجز.'],

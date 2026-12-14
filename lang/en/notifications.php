@@ -26,7 +26,6 @@ return [
     'provider_sector_rejected' => ['title' => 'Activity type not approved', 'body' => 'The activity type ":name" was not approved for your store and its activities are hidden from customers. Reason: :reason'],
     'document_request_cancelled' => ['title' => 'Document request cancelled', 'body' => 'No longer needed from you: :type.'],
     'document_requested' => ['title' => 'A document is needed', 'body' => 'To finish reviewing your account we need: :type. Upload it from the Documents page.'],
-    'document_expiring' => ['title' => 'Document expiring soon', 'body' => 'Your :type expires on :date. Please upload a renewed copy.'],
     'venue_approved' => ['title' => 'Venue published', 'body' => ':venue was approved and is now open for bookings.'],
     'venue_rejected' => ['title' => 'Venue not approved', 'body' => ':venue. Reason: :reason'],
     'activity_approved' => ['title' => 'Activity approved', 'body' => ':activity was approved and is now open for bookings.'],
