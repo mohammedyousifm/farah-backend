@@ -12,9 +12,11 @@ use App\Rules\VatNumber;
 use App\Services\VenueService;
 use Filament\Forms\Components\Field;
 use Filament\Forms\Components\TextInput;
+use Filament\Infolists\Components\TextEntry;
 use Filament\Resources\Pages\CreateRecord;
 use Filament\Resources\Pages\CreateRecord\Concerns\HasWizard;
 use Filament\Schemas\Components\Component;
+use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Text;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Wizard;
@@ -73,18 +75,28 @@ class CreateVenue extends CreateRecord
                 ->schema($section['schema']))->values()->all(),
         ];
 
-        // Last step: what was entered, read once more before the store is created, and what comes after.
-        $line = fn (string $label, \Closure $value) => Text::make(fn (Get $get) => $label.': '.(filled($v = $value($get)) ? $v : __('provider.venues.final_review.empty')));
+        // Last step: what was entered, read once more before the store is created, as a card of label/value pairs.
+        $empty = __('provider.venues.final_review.empty');
+        $entry = fn (string $key, string $label, \Closure $value) => TextEntry::make('review_'.$key)->label($label)
+            ->state(fn (Get $get) => filled($v = $value($get)) ? $v : $empty)
+            ->weight('medium')
+            ->color(fn (Get $get) => filled($value($get)) ? null : 'gray');
         $steps[] = Step::make(__('provider.venues.final_review.title'))
             ->icon('heroicon-o-clipboard-document-check')
             ->schema([
-                $line(__('provider.fields.store_name_ar'), fn (Get $get) => $get('name_ar')),
-                $line(__('provider.fields.store_name_en'), fn (Get $get) => $get('name_en')),
-                $line(__('provider.fields.summary_ar'), fn (Get $get) => $get('summary_ar')),
-                $line(__('provider.fields.city'), fn (Get $get) => City::find($get('city_id'))?->tr('name')),
-                $line(__('provider.fields.address'), fn (Get $get) => $get('address')),
-                $line(__('store.venue.phone'), fn (Get $get) => $get('phone')),
-                $line(__('provider.venues.final_review.point'), fn (Get $get) => filled($get('lat')) && filled($get('lng')) ? __('provider.venues.final_review.point_set') : null),
+                Section::make(__('provider.venues.business_step.title'))->icon('heroicon-o-building-storefront')->compact()->columns(3)->schema([
+                    $entry('name_ar', __('provider.fields.business_name_ar'), fn (Get $get) => $get('name_ar')),
+                    $entry('name_en', __('provider.fields.business_name_en'), fn (Get $get) => $get('name_en')),
+                    $entry('phone', __('store.venue.phone'), fn (Get $get) => $get('phone')),
+                    $entry('summary', __('provider.fields.summary_ar'), fn (Get $get) => $get('summary_ar'))->columnSpanFull(),
+                ]),
+                Section::make(__('provider.tabs.location'))->icon('heroicon-o-map-pin')->compact()->columns(3)->schema([
+                    $entry('city', __('provider.fields.city'), fn (Get $get) => City::find($get('city_id'))?->tr('name')),
+                    $entry('address', __('provider.fields.address'), fn (Get $get) => $get('address')),
+                    $entry('address_en', __('provider.fields.address_en'), fn (Get $get) => $get('address_en')),
+                    $entry('point', __('provider.venues.final_review.point'), fn (Get $get) => filled($get('lat')) && filled($get('lng')) ? __('provider.venues.final_review.point_set') : null)
+                        ->badge()->color(fn (Get $get) => filled($get('lat')) && filled($get('lng')) ? 'success' : 'danger'),
+                ]),
                 Text::make(__('provider.venues.final_review.next'))->color('gray'),
             ]);
 
