@@ -8,11 +8,14 @@ use App\Filament\Provider\Resources\Venues\VenueResource;
 use App\Filament\Provider\Support\ProviderAccess;
 use App\Filament\Support\SaudiInput;
 use App\Models\City;
+use App\Rules\CommercialRegister;
 use App\Rules\VatNumber;
 use App\Services\VenueService;
 use Filament\Forms\Components\Field;
 use Filament\Forms\Components\TextInput;
 use Filament\Infolists\Components\TextEntry;
+use Filament\Notifications\Notification;
+use Filament\Support\Exceptions\Halt;
 use Filament\Resources\Pages\CreateRecord;
 use Filament\Resources\Pages\CreateRecord\Concerns\HasWizard;
 use Filament\Schemas\Components\Component;
@@ -45,6 +48,11 @@ class CreateVenue extends CreateRecord
         $first = [];
         $sections = collect(VenueResource::formSections())->map(function (array $section) use ($moved, &$first) {
             foreach ($section['schema'] as $key => $component) {
+                // What a customer sees first on the store's card: a new store is not created without them, so a
+                // step with nothing typed no longer counts as complete. (Editing later keeps them optional.)
+                if ($component instanceof Field && in_array($component->getName(), ['summary_ar', 'logo', 'cover_image'], true)) {
+                    $component->required();
+                }
                 if ($component instanceof Field && in_array($component->getName(), $moved, true)) {
                     $first[$component->getName()] = $component;
                     unset($section['schema'][$key]);
@@ -67,12 +75,22 @@ class CreateVenue extends CreateRecord
                     SaudiInput::digits('vat_number', 15)->label(__('provider.fields.vat_number'))->rule(new VatNumber)
                         ->default($provider?->vat_number)->placeholder(__('provider.venues.business_step.vat_hint')),
                     $first['phone'],
+                    // Asked only of a business that has none yet (an account the Farah team added): sign-up asks for it.
+                    ...(blank($provider?->cr_number) ? [SaudiInput::digits('cr_number', 10)->label(__('provider.fields.cr_number'))->required()
+                        ->rule(new CommercialRegister($provider?->id))] : []),
                 ]),
             // Short titles and no second line, so the steps fit in one row.
-            ...$sections->map(fn (array $section) => Step::make($section['label'])
+            ...$sections->map(fn (array $section, string $key) => Step::make($section['label'])
                 ->icon($section['icon'])
                 ->columns($section['columns'])
-                ->schema($section['schema']))->values()->all(),
+                ->schema($section['schema'])
+                // A store closed all week cannot take a booking: the hours step is passed with one open day at least.
+                ->afterValidation(function () use ($key): void {
+                    if ($key === 'hours' && collect((array) ($this->data['hours'] ?? []))->every(fn ($day) => (bool) ($day['is_closed'] ?? false))) {
+                        Notification::make()->danger()->title(__('api.venues.no_hours'))->send();
+                        throw new Halt;
+                    }
+                }))->values()->all(),
         ];
 
         // Last step: what was entered, read once more before the store is created, as a card of label/value pairs.
@@ -138,8 +156,18 @@ class CreateVenue extends CreateRecord
 
         // The official details from the first step belong to the business; the name is the store's name too.
         $business = ['legal_name' => $data['legal_name'] ?? null, 'vat_number' => $data['vat_number'] ?? null];
-        unset($data['legal_name'], $data['vat_number']);
+        $crNumber = $data['cr_number'] ?? null;
+        unset($data['legal_name'], $data['vat_number'], $data['cr_number']);
         $provider = ProviderAccess::provider();
+        // What sign-up would have asked for and this business still lacks: its register number, and its city
+        // (the store's city). Never replaces a value that is already there.
+        if ($provider) {
+            $provider->update(array_filter([
+                'cr_number' => blank($provider->cr_number) ? $crNumber : null,
+                'city_id' => blank($provider->city_id) ? ($data['city_id'] ?? null) : null,
+                'phone' => blank($provider->phone) ? ($data['phone'] ?? null) : null,
+            ]));
+        }
         if ($provider && ! $provider->venues()->exists()) {
             $provider->update($business + ['name_ar' => $data['name_ar'], 'name_en' => $data['name_en'] ?? null]);
         }

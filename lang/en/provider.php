@@ -173,11 +173,11 @@ return [
 
     'profile' => [
         'title' => 'Business details',
-        'subheading' => 'Your business as a legal entity: seen by the Farah team only, not by customers. What customers see (store name, logo, pictures, location) is on the “Store” page.',
+        'subheading' => 'Seen by the Farah team only. What customers see is edited on the “Store” page.',
         'legal_hint' => 'As written in the commercial register and the VAT certificate.',
         'contact_hint' => 'The Farah team reaches the business on these. The number customers call is on the “Store” page.',
         'bank_placeholder' => 'Choose the bank',
-        'bank_hint' => 'Your payouts go here. Needed before the first settlement, not for the review.',
+        'bank_hint' => 'Your payouts go here. Needed before the first settlement.',
         'status_title' => 'Account status',
         'status_text' => [
             'pending' => 'Complete the steps on the home page; the Farah team then reviews your request and tells you the result.',
@@ -187,15 +187,15 @@ return [
             'suspended' => 'Your account is read-only. Contact support to reactivate it.',
         ],
         'registered_at' => 'Registered on :date',
-        'cr_locked' => 'contact support to change it',
+        'cr_locked' => 'Contact support to change it.',
         'hints' => [
             'name_ar' => 'Required. The trade name as in the commercial register.',
             'name_en' => 'Optional. Used in English messages and invoices.',
-            'legal_name' => 'Optional. The owning company or establishment, if different from the trade name.',
-            'vat_number' => 'Optional if you are not VAT-registered. 15 digits, starting and ending with 3.',
+            'legal_name' => 'If different from the trade name.',
+            'vat_number' => '15 digits, starting and ending with 3.',
         ],
         'legal' => 'Official details',
-        'contact' => 'Contacting the business',
+        'contact' => 'Contact',
         'bank' => 'Bank account',
     ],
 

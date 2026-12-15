@@ -18,7 +18,9 @@ use App\Models\Sector;
 use App\Models\Venue;
 use App\Services\VenueService;
 use App\Support\MapsLink;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 
 /**
@@ -81,7 +83,8 @@ class VenueManagementTest extends ProviderPanelTestCase
             ->assertSee(__('provider.days.6'))
             ->fillForm(['name_ar' => '', 'city_id' => null])
             ->call('create')
-            ->assertHasFormErrors(['name_ar' => 'required', 'city_id' => 'required']);
+            // The details step is not "complete" while empty: the summary, the logo and the cover are asked for.
+            ->assertHasFormErrors(['name_ar' => 'required', 'city_id' => 'required', 'summary_ar' => 'required', 'logo' => 'required', 'cover_image' => 'required']);
     }
 
     public function test_the_store_form_starts_from_the_sign_up_details_and_its_maps_link(): void
@@ -121,6 +124,14 @@ class VenueManagementTest extends ProviderPanelTestCase
         $this->assertFalse(MapsLink::isGoogleHost('evilgoogle.com'));
     }
 
+    /** The logo and the cover a new store is not created without (PNG files a few bytes long). */
+    private function pictures(): array
+    {
+        Storage::fake('public');
+
+        return ['logo' => [UploadedFile::fake()->image('logo.png', 64, 64)], 'cover_image' => [UploadedFile::fake()->image('cover.png', 320, 180)]];
+    }
+
     public function test_what_was_typed_survives_a_refresh_and_a_second_create_click_is_not_a_403(): void
     {
         $this->venue->forceDelete();
@@ -131,7 +142,7 @@ class VenueManagementTest extends ProviderPanelTestCase
         $page = Livewire::test(CreateVenue::class)->assertSet('data.summary_ar', 'نص لم يُحفظ بعد');
 
         $page->fillForm(['name_ar' => 'صالة', 'city_id' => $this->city->id, 'phone' => '0512223344', 'audience' => 'all', 'lat' => 24.7136, 'lng' => 46.6753,
-            'advance_booking_days' => 7, 'hours' => $this->hours()])
+            'advance_booking_days' => 7, 'hours' => $this->hours()] + $this->pictures())
             ->call('create')->assertHasNoFormErrors()
             // The same page sending "create" again goes to the store, not to a 403.
             ->call('create')->assertRedirect();
@@ -154,6 +165,7 @@ class VenueManagementTest extends ProviderPanelTestCase
                 'name_ar' => 'صالة الاختبار',
                 'name_en' => 'Test hall',
                 'summary_ar' => 'بلياردو وبولينج',
+                ...$this->pictures(),
                 'city_id' => $this->city->id,
                 'address' => 'طريق الملك فهد',
                 'lat' => 24.7136,

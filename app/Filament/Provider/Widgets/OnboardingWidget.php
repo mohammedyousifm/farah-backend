@@ -282,14 +282,16 @@ class OnboardingWidget extends Widget
                         // map and at least one open day (the same two things VenueService::submit refuses without).
                         // One step with the business details: a detail missing from sign-up is asked for first.
                         'done' => $missing === [] && $venue !== null && $located && $store['hours']['done'],
+                        // No store yet: adding it is the step, and its first screen asks for whatever the business
+                        // still lacks (register number, city, phone), so nobody is sent to a page that cannot take it.
                         'detail' => match (true) {
-                            $missing !== [] => __('provider.onboarding.missing', ['fields' => implode('، ', $missing)]),
                             $venue === null => $store['venue']['detail'],
+                            $missing !== [] => __('provider.onboarding.missing', ['fields' => implode('، ', $missing)]),
                             ! $located => __('provider.onboarding.venue_no_location'),
                             ! $store['hours']['done'] => __('provider.onboarding.venue_no_hours'),
                             default => $store['venue']['detail'],
                         },
-                        'url' => $missing !== [] ? $profileUrl : ($venue && $canManage && ! ($located && $store['hours']['done'])
+                        'url' => $venue !== null && $missing !== [] ? $profileUrl : ($venue && $canManage && ! ($located && $store['hours']['done'])
                             ? VenueResource::getUrl('edit', ['record' => $venue])
                             : $store['venue']['url']),
                     ],
