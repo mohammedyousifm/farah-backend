@@ -15,7 +15,8 @@ use Filament\Pages\Page;
 use Filament\Schemas\Components\Actions;
 use Filament\Schemas\Components\EmbeddedSchema;
 use Filament\Schemas\Components\Form;
-use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Tabs;
+use Filament\Schemas\Components\Tabs\Tab;
 use Filament\Schemas\Schema;
 
 /**
@@ -92,41 +93,43 @@ class Settings extends Page
         return $schema
             ->statePath('data')
             ->disabled(fn () => ! static::canManage())
-            ->columns(2)
+            // One group on screen at a time: tabs across the top instead of four boxes to scroll between.
             ->components([
-                Section::make(__('admin.settings.groups.finance'))->icon('heroicon-o-banknotes')->columns(2)->schema([
-                    TextInput::make('vat_rate')->label($label('vat_rate'))->numeric()->minValue(0)->maxValue(100)->suffix('%')->required(),
-                    TextInput::make('settlement_hold_days')->label($label('settlement_hold_days'))->integer()->minValue(0)->maxValue(90)->required()
-                        ->helperText(__('admin.settings.hints.settlement_hold_days')),
-                    TextInput::make('settlement_min_amount')->label($label('settlement_min_amount'))->numeric()->minValue(0)
-                        ->suffix(__('admin.currency'))->required(),
-                    TextInput::make('wallet_daily_grant_per_customer')->label($label('wallet_daily_grant_per_customer'))->numeric()->minValue(0)->maxValue(100000)
-                        ->suffix(__('admin.currency'))->required(),
-                    TextInput::make('wallet_daily_grant_per_staff')->label($label('wallet_daily_grant_per_staff'))->numeric()->minValue(0)->maxValue(1000000)
-                        ->suffix(__('admin.currency'))->required(),
-                    Toggle::make('settlement_two_person')->label($label('settlement_two_person'))->inline(false)
-                        ->helperText(__('admin.settings.hints.settlement_two_person')),
-                ]),
-                Section::make(__('admin.settings.groups.orders'))->icon('heroicon-o-shopping-bag')->columns(2)->schema([
-                    TextInput::make('order_payment_timeout_minutes')->label($label('order_payment_timeout_minutes'))->integer()->minValue(1)->maxValue(1440)->required(),
-                    TextInput::make('max_bookings_per_order')->label($label('max_bookings_per_order'))->integer()->minValue(1)->maxValue(100)->required(),
-                    TextInput::make('max_pending_orders_per_customer')->label($label('max_pending_orders_per_customer'))->integer()->minValue(0)->maxValue(50)->required()
-                        ->helperText(__('admin.settings.hints.max_pending_orders_per_customer')),
-                ]),
-                Section::make(__('admin.settings.groups.providers'))->icon('heroicon-o-building-storefront')->columns(2)->schema([
-                    Select::make('required_document_types')->label($label('required_document_types'))->multiple()
-                        ->options(collect(DocumentType::cases())->reject(fn (DocumentType $t) => $t === DocumentType::Other)
-                            ->mapWithKeys(fn (DocumentType $t) => [$t->value => $t->getLabel()])->all())
-                        ->helperText(__('admin.settings.hints.required_document_types')),
-                ]),
-                Section::make(__('admin.settings.groups.app'))->icon('heroicon-o-device-phone-mobile')->columns(2)->schema([
-                    TextInput::make('support_phone')->label($label('support_phone'))->tel(),
-                    TextInput::make('support_whatsapp')->label($label('support_whatsapp'))->tel()->helperText(__('admin.settings.hints.support_whatsapp')),
-                    TextInput::make('support_email')->label($label('support_email'))->email(),
-                    TextInput::make('min_app_version_ios')->label($label('min_app_version_ios'))->regex('/^\d+\.\d+\.\d+$/'),
-                    TextInput::make('min_app_version_android')->label($label('min_app_version_android'))->regex('/^\d+\.\d+\.\d+$/'),
-                    Toggle::make('maintenance_mode')->label($label('maintenance_mode'))->inline(false)
-                        ->helperText(__('admin.settings.hints.maintenance_mode')),
+                Tabs::make()->columnSpanFull()->tabs([
+                    Tab::make(__('admin.settings.groups.finance'))->icon('heroicon-o-banknotes')->columns(3)->schema([
+                        TextInput::make('vat_rate')->label($label('vat_rate'))->numeric()->minValue(0)->maxValue(100)->suffix('%')->required(),
+                        TextInput::make('settlement_hold_days')->label($label('settlement_hold_days'))->integer()->minValue(0)->maxValue(90)->required()
+                            ->helperText(__('admin.settings.hints.settlement_hold_days')),
+                        TextInput::make('settlement_min_amount')->label($label('settlement_min_amount'))->numeric()->minValue(0)
+                            ->suffix(__('admin.currency'))->required(),
+                        TextInput::make('wallet_daily_grant_per_customer')->label($label('wallet_daily_grant_per_customer'))->numeric()->minValue(0)->maxValue(100000)
+                            ->suffix(__('admin.currency'))->required(),
+                        TextInput::make('wallet_daily_grant_per_staff')->label($label('wallet_daily_grant_per_staff'))->numeric()->minValue(0)->maxValue(1000000)
+                            ->suffix(__('admin.currency'))->required(),
+                        Toggle::make('settlement_two_person')->label($label('settlement_two_person'))->inline(false)
+                            ->helperText(__('admin.settings.hints.settlement_two_person')),
+                    ]),
+                    Tab::make(__('admin.settings.groups.orders'))->icon('heroicon-o-shopping-bag')->columns(3)->schema([
+                        TextInput::make('order_payment_timeout_minutes')->label($label('order_payment_timeout_minutes'))->integer()->minValue(1)->maxValue(1440)->required(),
+                        TextInput::make('max_bookings_per_order')->label($label('max_bookings_per_order'))->integer()->minValue(1)->maxValue(100)->required(),
+                        TextInput::make('max_pending_orders_per_customer')->label($label('max_pending_orders_per_customer'))->integer()->minValue(0)->maxValue(50)->required()
+                            ->helperText(__('admin.settings.hints.max_pending_orders_per_customer')),
+                    ]),
+                    Tab::make(__('admin.settings.groups.providers'))->icon('heroicon-o-building-storefront')->columns(3)->schema([
+                        Select::make('required_document_types')->label($label('required_document_types'))->multiple()
+                            ->options(collect(DocumentType::cases())->reject(fn (DocumentType $t) => $t === DocumentType::Other)
+                                ->mapWithKeys(fn (DocumentType $t) => [$t->value => $t->getLabel()])->all())
+                            ->helperText(__('admin.settings.hints.required_document_types')),
+                    ]),
+                    Tab::make(__('admin.settings.groups.app'))->icon('heroicon-o-device-phone-mobile')->columns(3)->schema([
+                        TextInput::make('support_phone')->label($label('support_phone'))->tel(),
+                        TextInput::make('support_whatsapp')->label($label('support_whatsapp'))->tel()->helperText(__('admin.settings.hints.support_whatsapp')),
+                        TextInput::make('support_email')->label($label('support_email'))->email(),
+                        TextInput::make('min_app_version_ios')->label($label('min_app_version_ios'))->regex('/^\d+\.\d+\.\d+$/'),
+                        TextInput::make('min_app_version_android')->label($label('min_app_version_android'))->regex('/^\d+\.\d+\.\d+$/'),
+                        Toggle::make('maintenance_mode')->label($label('maintenance_mode'))->inline(false)
+                            ->helperText(__('admin.settings.hints.maintenance_mode')),
+                    ]),
                 ]),
             ]);
     }
