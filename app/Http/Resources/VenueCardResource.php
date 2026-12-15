@@ -26,7 +26,7 @@ class VenueCardResource extends JsonResource
             'slug' => $this->slug,
             'name' => $this->tr('name'),
             'summary' => $this->tr('summary'),
-            'cover_url' => Thumb::url($this->cover_image),
+            'cover_url' => Thumb::url($this->picture()), // the business logo (the name is kept for the apps already installed)
             'min_price' => $this->min_price, // per hour
             'currency' => config('farah.currency'),
             'is_featured' => (bool) $this->is_featured,            'rating_avg' => $this->rating_avg,

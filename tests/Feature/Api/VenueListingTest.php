@@ -321,4 +321,18 @@ class VenueListingTest extends ApiTestCase
         $this->assertNotContains($venue->id, $ids);
         $this->assertNotContains($different->id, $ids); // another kind of activity is not "similar"
     }
+
+    /** One picture per business: the logo stands for the store; a cover kept from before still shows. */
+    public function test_the_store_picture_is_the_business_logo(): void
+    {
+        $provider = $this->provider();
+        $provider->update(['logo' => 'providers/logo.png']);
+        $venue = $this->venue($provider);
+
+        $this->assertNull($venue->cover_image);
+        $this->getJson('/api/v1/venues')->assertOk()->assertJsonPath('data.0.cover_url', fn ($url) => is_string($url) && str_contains($url, 'logo'));
+
+        $venue->update(['cover_image' => 'venues/old-cover.jpg']);
+        $this->getJson('/api/v1/venues')->assertOk()->assertJsonPath('data.0.cover_url', fn ($url) => is_string($url) && str_contains($url, 'old-cover'));
+    }
 }

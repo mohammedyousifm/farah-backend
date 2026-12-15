@@ -174,9 +174,18 @@ class Venue extends Model
             && $this->provider?->status === ProviderStatus::Approved;
     }
 
+    /**
+     * The one picture that stands for the store: the logo of its business. There is no separate "cover" to upload
+     * any more; a store that still has one from before keeps showing it.
+     */
+    public function picture(): ?string
+    {
+        return $this->cover_image ?: $this->provider?->logo;
+    }
+
     public function coverUrl(): ?string
     {
-        return $this->cover_image ? Storage::disk('public')->url($this->cover_image) : null;
+        return ($path = $this->picture()) ? Storage::disk('public')->url($path) : null;
     }
 
     /** Lowest hourly price among active activities. */

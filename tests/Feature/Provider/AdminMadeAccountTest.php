@@ -42,7 +42,7 @@ class AdminMadeAccountTest extends ProviderPanelTestCase
         $form = [
             'name_ar' => 'صالة', 'summary_ar' => 'بلياردو', 'city_id' => $this->city->id, 'phone' => '0512223344', 'audience' => 'all',
             'lat' => 24.7136, 'lng' => 46.6753, 'advance_booking_days' => 7, 'hours' => $this->hours(),
-            'logo' => [UploadedFile::fake()->image('logo.png', 64, 64)], 'cover_image' => [UploadedFile::fake()->image('cover.png', 320, 180)],
+            'logo' => [UploadedFile::fake()->image('logo.png', 64, 64)],
         ];
 
         Livewire::test(CreateVenue::class)->fillForm($form)->call('create')->assertHasFormErrors(['cr_number' => 'required']);

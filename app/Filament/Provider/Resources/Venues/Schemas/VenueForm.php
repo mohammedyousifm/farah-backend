@@ -100,8 +100,6 @@ class VenueForm
                     // Kept on the business record (one logo for the business), edited here because customers see it.
                     FileUpload::make('logo')->label(__('provider.fields.logo'))->acceptedFileTypes(Upload::IMAGES)->maxSize(4096)
                         ->disk('public')->directory(fn () => 'providers/'.$provider?->id)->helperText(__('provider.venues.logo_hint')),
-                    FileUpload::make('cover_image')->label(__('provider.fields.cover'))->acceptedFileTypes(Upload::IMAGES)->maxSize(8192)
-                        ->disk('public')->directory(fn () => 'venues/'.$provider?->id)->helperText(__('provider.venues.cover_hint')),
                 ],
             ],
             'location' => [

@@ -30,6 +30,10 @@ Route::get('/{slug}', PageController::class)
     ->name('site.page');
 // --- end landing page ---
 
+// An admin opens a provider's dashboard as its owner: a one-time link made in the admin panel (AdminEntry).
+Route::get('/enter-store/{code}', \App\Http\Controllers\AdminEntryController::class)->where('code', '[A-Za-z0-9]{64}')
+    ->middleware('throttle:20,1')->name('provider.admin-entry');
+
 // --- Phone scanner --- (provider check-in: a phone scans booking codes for the screen on the computer)
 Route::get('/scan/{token}', [PhoneScanController::class, 'show'])->middleware('throttle:60,1')->name('provider.phone-scan');
 Route::post('/scan/{token}', [PhoneScanController::class, 'scan'])->middleware('throttle:120,1')->name('provider.phone-scan.scan');

@@ -7,6 +7,7 @@ use App\Enums\UserType;
 use App\Filament\Resources\Providers\Pages\CreateProvider;
 use App\Models\Provider;
 use App\Models\User;
+use App\Support\AdminEntry;
 use Illuminate\Support\Facades\Hash;
 use Livewire\Livewire;
 
@@ -31,7 +32,9 @@ class AdminAddsProviderTest extends AdminTestCase
         $this->actingAs($this->superAdmin());
         $users = User::count();
 
+        // Only the first step is asked: no logo, bank or contact tabs here.
         Livewire::test(CreateProvider::class)->assertFormFieldDoesNotExist('owner_id')
+            ->assertFormFieldDoesNotExist('iban')->assertFormFieldDoesNotExist('logo')
             ->fillForm($this->form())->call('create')->assertHasNoFormErrors();
 
         $owner = User::where('email', 'salem@example.com')->firstOrFail();
@@ -43,9 +46,10 @@ class AdminAddsProviderTest extends AdminTestCase
         $this->assertNotNull($owner->email_verified_at);
         $this->assertSame('+966551234567', $owner->phone);
         $this->assertTrue(Hash::check('Farah-Owner-2026', $owner->password));
-        // With the Farah team at once, reachable on the owner's contacts, and the owner is its first member.
+        // A draft, as after a sign-up (the steps are completed in the dashboard), reachable on the owner's
+        // contacts, and the owner is its first member.
         $this->assertSame(ProviderStatus::Pending, $provider->status);
-        $this->assertNotNull($provider->submitted_at);
+        $this->assertTrue($provider->isDraft());
         $this->assertSame(['salem@example.com', '+966551234567'], [$provider->email, $provider->phone]);
         $this->assertTrue($provider->members()->where('user_id', $owner->id)->where('role', 'owner')->exists());
         $this->assertDatabaseHas('audit_logs', ['action' => 'provider.created_by_admin']);
@@ -63,5 +67,46 @@ class AdminAddsProviderTest extends AdminTestCase
             ->assertHasFormErrors(['owner_email', 'owner_password']);
 
         $this->assertSame([$users, $providers], [User::count(), Provider::count()]);
+    }
+
+    public function test_an_admin_opens_the_provider_dashboard_with_a_link_that_works_once(): void
+    {
+        $admin = $this->superAdmin();
+        $this->actingAs($admin);
+        Livewire::test(CreateProvider::class)->fillForm($this->form())->call('create')->assertHasNoFormErrors();
+        $provider = Provider::where('name_ar', 'ملاعب سالم')->firstOrFail();
+
+        $link = AdminEntry::link($provider, $admin);
+        $this->assertNotNull($link);
+        $this->assertDatabaseHas('audit_logs', ['action' => 'provider.entered_by_admin', 'user_id' => $admin->id]);
+        $path = parse_url($link, PHP_URL_PATH);
+
+        // The link signs the admin in to the provider's dashboard as its owner, and says so on every page.
+        $this->get($path)->assertRedirect();
+        $this->assertSame($provider->owner_id, auth('provider')->id());
+        $this->assertSame($admin->id, session(AdminEntry::SESSION_KEY));
+        $this->get(\Filament\Facades\Filament::getPanel('provider')->getUrl($provider))->assertOk()
+            ->assertSee(__('provider.admin_entry.leave'));
+
+        // Used once: the same link opens nothing again, and neither does a made-up one.
+        auth('provider')->logout();
+        $this->get($path)->assertForbidden();
+        $this->get('/enter-store/'.str_repeat('a', 64))->assertForbidden();
+        $this->assertNull(auth('provider')->id());
+    }
+
+    public function test_the_link_is_not_made_for_an_owner_who_is_suspended_and_it_expires(): void
+    {
+        $admin = $this->superAdmin();
+        $this->actingAs($admin);
+        Livewire::test(CreateProvider::class)->fillForm($this->form())->call('create')->assertHasNoFormErrors();
+        $provider = Provider::where('name_ar', 'ملاعب سالم')->firstOrFail();
+
+        $path = parse_url(AdminEntry::link($provider, $admin), PHP_URL_PATH);
+        $this->travel(2)->minutes();
+        $this->get($path)->assertForbidden();
+
+        $provider->owner->update(['status' => \App\Enums\UserStatus::Suspended]);
+        $this->assertNull(AdminEntry::link($provider->fresh(), $admin));
     }
 }

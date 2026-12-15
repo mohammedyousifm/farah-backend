@@ -124,11 +124,12 @@ class ProviderResource extends Resource
 
     public static function form(Schema $schema): Schema
     {
-        return $schema->components([
-            Tabs::make()->columnSpanFull()->tabs([
-                // Adding a provider is the sign-up done for them: a NEW owner account is made here (name, e-mail, mobile and
-                // a first password to hand over), exactly what the owner would type on the sign-up page.
-                Tab::make(__('admin.providers.owner_account'))->icon('heroicon-o-user')->columns(2)->visibleOn('create')->schema([
+        // Adding a provider is only the first step, as on the sign-up page: the owner's account and the name of the
+        // business. Everything else (store, logo, hours, activities, documents, bank) is filled afterwards, by the
+        // owner or by the admin from inside the provider's dashboard ("enter the dashboard" on the provider page).
+        if ($schema->getOperation() === 'create') {
+            return $schema->components([
+                Section::make(__('admin.providers.owner_account'))->icon('heroicon-o-user')->columns(2)->columnSpanFull()->schema([
                     TextInput::make('owner_name')->label(__('admin.providers.owner_name'))->required()->minLength(3)->maxLength(150)
                         ->rule('regex:/\p{L}{2,}/u'),
                     TextInput::make('owner_email')->label(__('admin.providers.owner_email'))->email()->required()->maxLength(190)
@@ -147,6 +148,18 @@ class ProviderResource extends Resource
                         ->rule(\Illuminate\Validation\Rules\Password::default())->autocomplete('new-password')
                         ->helperText(__('admin.providers.owner_password_hint')),
                 ]),
+                Section::make(__('admin.providers.business'))->icon('heroicon-o-building-storefront')->columns(2)->columnSpanFull()->schema([
+                    Hidden::make('type')->default(ProviderType::Establishment->value),
+                    TextInput::make('name_ar')->label(__('admin.fields.name_ar'))->required()->maxLength(255),
+                    TextInput::make('name_en')->label(__('admin.fields.name_en'))->maxLength(255),
+                    SaudiInput::digits('cr_number', 10)->label(__('admin.fields.cr_number'))->rule(new CommercialRegister),
+                    Select::make('city_id')->label(__('admin.fields.city'))->options(fn () => City::orderBy('sort_order')->pluck('name_ar', 'id'))->searchable(),
+                ]),
+            ]);
+        }
+
+        return $schema->components([
+            Tabs::make()->columnSpanFull()->tabs([
                 Tab::make(__('admin.tabs.profile'))->icon('heroicon-o-identification')->columns(2)->schema([
                     Hidden::make('type')->default(ProviderType::Establishment->value),
                     TextInput::make('name_ar')->label(__('admin.fields.name_ar'))->required()->maxLength(255),
@@ -154,7 +167,6 @@ class ProviderResource extends Resource
                     Textarea::make('bio_ar')->label(__('admin.fields.bio_ar'))->rows(3),
                     Textarea::make('bio_en')->label(__('admin.fields.bio_en'))->rows(3),
                     FileUpload::make('logo')->label(__('admin.fields.logo'))->acceptedFileTypes(Upload::IMAGES)->maxSize(4096)->disk('public')->directory('providers'),
-                    FileUpload::make('cover')->label(__('admin.fields.cover'))->acceptedFileTypes(Upload::IMAGES)->maxSize(8192)->disk('public')->directory('providers'),
                 ]),
                 Tab::make(__('admin.tabs.contact'))->icon('heroicon-o-phone')->columns(2)->schema([
                     SaudiInput::mobile()->label(__('admin.fields.phone')),

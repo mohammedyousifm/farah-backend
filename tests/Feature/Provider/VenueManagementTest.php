@@ -83,8 +83,8 @@ class VenueManagementTest extends ProviderPanelTestCase
             ->assertSee(__('provider.days.6'))
             ->fillForm(['name_ar' => '', 'city_id' => null])
             ->call('create')
-            // The details step is not "complete" while empty: the summary, the logo and the cover are asked for.
-            ->assertHasFormErrors(['name_ar' => 'required', 'city_id' => 'required', 'summary_ar' => 'required', 'logo' => 'required', 'cover_image' => 'required']);
+            // The details step is not "complete" while empty: the summary and the logo are asked for.
+            ->assertHasFormErrors(['name_ar' => 'required', 'city_id' => 'required', 'summary_ar' => 'required', 'logo' => 'required']);
     }
 
     public function test_the_store_form_starts_from_the_sign_up_details_and_its_maps_link(): void
@@ -124,12 +124,12 @@ class VenueManagementTest extends ProviderPanelTestCase
         $this->assertFalse(MapsLink::isGoogleHost('evilgoogle.com'));
     }
 
-    /** The logo and the cover a new store is not created without (PNG files a few bytes long). */
+    /** The logo a new store is not created without (a PNG file a few bytes long). */
     private function pictures(): array
     {
         Storage::fake('public');
 
-        return ['logo' => [UploadedFile::fake()->image('logo.png', 64, 64)], 'cover_image' => [UploadedFile::fake()->image('cover.png', 320, 180)]];
+        return ['logo' => [UploadedFile::fake()->image('logo.png', 64, 64)]];
     }
 
     public function test_what_was_typed_survives_a_refresh_and_a_second_create_click_is_not_a_403(): void

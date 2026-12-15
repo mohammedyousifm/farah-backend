@@ -11,6 +11,7 @@ use App\Models\Bank;
 use App\Models\Provider;
 use App\Services\ProviderService;
 use App\Services\SettlementService;
+use App\Support\AdminEntry;
 use App\Support\LocalTime;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
@@ -20,6 +21,7 @@ use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
+use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ViewRecord;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
@@ -77,6 +79,22 @@ class ViewProvider extends ViewRecord
 
             Act::withReason('reject', __('admin.actions.reject'), fn (Provider $r, string $reason) => $this->service()->reject($r, auth()->user(), $reason))
                 ->visible(fn () => $can() && ! $p->isDraft() && $p->status === ProviderStatus::Pending),
+
+            // Fill in what the owner would (store, logo, hours, activities, tables, documents) in their own dashboard.
+            Action::make('enter')->label(__('admin.providers.enter'))->icon('heroicon-o-arrow-top-right-on-square')->color('primary')
+                ->visible(fn () => $can() && $p->owner !== null)
+                ->requiresConfirmation()->modalHeading(__('admin.providers.enter'))->modalDescription(__('admin.providers.enter_hint'))
+                ->action(function () use ($p): void {
+                    $link = AdminEntry::link($p, auth()->user());
+
+                    if (! $link) {
+                        Notification::make()->danger()->title(__('admin.providers.enter_unavailable'))->send();
+
+                        return;
+                    }
+
+                    $this->js('window.open('.json_encode($link).', "_blank")');
+                }),
 
             Action::make('rating')->label(__('admin.actions.internal_rating'))->icon('heroicon-o-swatch')->color('gray')
                 ->visible($can)

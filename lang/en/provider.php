@@ -60,6 +60,7 @@ return [
         'website_optional' => 'Website (optional)',
     ],
 
+    'admin_entry' => ['notice' => 'You are inside “:name” from the admin panel.', 'leave' => 'Leave the dashboard'],
     'banner' => [
         'created' => 'Your account was created. Complete the steps, then send your request for approval.',
         'pending' => [
@@ -305,7 +306,7 @@ return [
             'optional' => 'Optional',
             'vat_hint' => 'Optional, 15 digits starting with 3',
         ],
-        'logo_hint' => 'Up to 4 MB',
+        'logo_hint' => 'Your business logo: customers see it on the store card and page. Up to 4 MB.',
         'maps_link_hint' => 'Paste the Google Maps link',
         'store_tab' => 'Store',
         'cards' => ['about' => 'About the store', 'booking' => 'Booking and numbers'],

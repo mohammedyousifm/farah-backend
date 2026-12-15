@@ -138,7 +138,7 @@ class VenueResource extends Resource
     {
         return $schema->components([
             Section::make()->columnSpanFull()->columns(4)->schema([
-                ImageEntry::make('cover_image')->label(__('admin.fields.cover'))->hiddenLabel()->disk('public')->imageHeight(90)->placeholder(fn () => __('admin.no_value')),
+                ImageEntry::make('cover_image')->state(fn ($record) => $record->picture())->label(__('admin.fields.cover'))->hiddenLabel()->disk('public')->imageHeight(90)->placeholder(fn () => __('admin.no_value')),
                 Grid::make(1)->columnSpan(2)->schema([
                     TextEntry::make('name_ar')->formatStateUsing(Fmt::localized('name'))->label(__('admin.fields.name'))->hiddenLabel()->weight('bold')->size('lg')->helperText(fn (Venue $r) => $r->name_en),
                     TextEntry::make('provider.name_ar')->formatStateUsing(Fmt::localized('provider.name'))->label(__('admin.fields.provider'))->hiddenLabel()->icon('heroicon-o-building-storefront')
@@ -220,7 +220,7 @@ class VenueResource extends Resource
             ->modifyQueryUsing(fn (Builder $query) => $query->with(['provider', 'city', 'activities.sector'])->withCount(['activities', 'resources']))
             ->defaultSort('created_at', 'desc')
             ->columns([
-                ImageColumn::make('cover_image')->label('')->disk('public')->imageSize(40)->square(),
+                ImageColumn::make('cover_image')->state(fn ($record) => $record->picture())->label('')->disk('public')->imageSize(40)->square(),
                 TextColumn::make('name_ar')->formatStateUsing(Fmt::localized('name'))->label(__('admin.fields.name'))->searchable(['name_ar', 'name_en'])->weight('bold')->limit(40)
                     ->description(fn (Venue $r) => $r->name_en),
                 TextColumn::make('provider.name_ar')->formatStateUsing(Fmt::localized('provider.name'))->label(__('admin.fields.provider'))->searchable()->limit(25),

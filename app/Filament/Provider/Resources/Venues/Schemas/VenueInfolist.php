@@ -19,7 +19,7 @@ class VenueInfolist
     {
         return $schema->columns(3)->components([
             Section::make()->columnSpanFull()->columns(4)->schema([
-                ImageEntry::make('cover_image')->label(__('provider.fields.cover'))->hiddenLabel()->disk('public')->imageHeight(90)->placeholder(fn () => __('provider.no_value')),
+                ImageEntry::make('cover_image')->state(fn ($record) => $record->picture())->label(__('provider.fields.cover'))->hiddenLabel()->disk('public')->imageHeight(90)->placeholder(fn () => __('provider.no_value')),
                 Grid::make(1)->columnSpan(2)->schema([
                     TextEntry::make('name_ar')->formatStateUsing(Fmt::localized('name'))->label(__('provider.fields.name'))->hiddenLabel()->weight('bold')->size('lg')->helperText(fn (Venue $r) => $r->name_en),
                     TextEntry::make('address')->label(__('provider.fields.address'))->hiddenLabel()->icon('heroicon-o-map-pin')->placeholder(fn () => __('provider.no_value')),

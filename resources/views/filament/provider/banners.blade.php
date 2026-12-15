@@ -10,6 +10,21 @@
         ? \App\Filament\Provider\Widgets\OnboardingWidget::nextStep($provider) : null;
 @endphp
 
+@if ($provider && ($enteredBy = \App\Support\AdminEntry::admin()))
+    {{-- An admin is working inside this dashboard for the owner: said on every page, with the way out. --}}
+    <div class="farah-admin-entry" role="status">
+        <span>{{ __('provider.admin_entry.notice', ['name' => $provider->name_ar]) }}</span>
+        <form method="post" action="{{ filament()->getLogoutUrl() }}">
+            @csrf
+            <button type="submit">{{ __('provider.admin_entry.leave') }}</button>
+        </form>
+    </div>
+    <style>
+        .farah-admin-entry { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-block: 1rem 0; padding: .5rem .9rem; border-radius: .7rem; background: #1f2937; color: #fff; font-size: .875rem; font-weight: 600; }
+        .farah-admin-entry button { background: #fff; color: #1f2937; border-radius: .5rem; padding: .25rem .8rem; font-weight: 700; font-size: .8rem; cursor: pointer; }
+    </style>
+@endif
+
 @if ($provider && $status !== 'approved')
     <div @class([
         'farah-status-banner',

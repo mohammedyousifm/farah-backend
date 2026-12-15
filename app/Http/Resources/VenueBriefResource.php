@@ -20,7 +20,7 @@ class VenueBriefResource extends JsonResource
             'id' => $this->id,
             'slug' => $this->slug,
             'name' => $this->tr('name'),
-            'cover_url' => Thumb::url($this->cover_image),
+            'cover_url' => Thumb::url($this->picture()), // the business logo (the name is kept for the apps already installed)
             'address' => $this->localizedAddress(),
             'lat' => $this->lat,
             'lng' => $this->lng,

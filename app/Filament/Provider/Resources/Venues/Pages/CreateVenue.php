@@ -50,7 +50,7 @@ class CreateVenue extends CreateRecord
             foreach ($section['schema'] as $key => $component) {
                 // What a customer sees first on the store's card: a new store is not created without them, so a
                 // step with nothing typed no longer counts as complete. (Editing later keeps them optional.)
-                if ($component instanceof Field && in_array($component->getName(), ['summary_ar', 'logo', 'cover_image'], true)) {
+                if ($component instanceof Field && in_array($component->getName(), ['summary_ar', 'logo'], true)) {
                     $component->required();
                 }
                 if ($component instanceof Field && in_array($component->getName(), $moved, true)) {
@@ -140,7 +140,7 @@ class CreateVenue extends CreateRecord
 
     protected function draftExcept(): array
     {
-        return ['cover_image', 'logo'];
+        return ['logo'];
     }
 
     public function getFooter(): ?View

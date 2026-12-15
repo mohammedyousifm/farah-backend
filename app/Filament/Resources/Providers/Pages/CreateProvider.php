@@ -16,8 +16,9 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * The admin signs a NEW provider up on their behalf: the owner's account and the provider are made together,
- * as on the sign-up page. The admin vouches for the e-mail and the mobile (no code is sent), types a first
- * password and hands it to the owner, who signs in to the store dashboard and can change it there.
+ * as on the sign-up page, and the account starts as a draft. The admin vouches for the e-mail and the mobile
+ * (no code is sent) and types a first password for the owner. The rest is filled in the provider's dashboard,
+ * by the owner or by the admin (ViewProvider "enter").
  */
 class CreateProvider extends CreateRecord
 {
@@ -45,7 +46,8 @@ class CreateProvider extends CreateRecord
             $data['email'] = filled($data['email'] ?? null) ? $data['email'] : $owner->email;
             $data['phone'] = filled($data['phone'] ?? null) ? $data['phone'] : $owner->phone;
 
-            $provider = app(ProviderService::class)->register($owner, array_filter($data, fn ($v) => $v !== null && $v !== ''));
+            // A draft, as after a sign-up: the steps are completed in the dashboard and the request is sent from there.
+            $provider = app(ProviderService::class)->register($owner, array_filter($data, fn ($v) => $v !== null && $v !== ''), submit: false);
             AuditLog::record('provider.created_by_admin', $provider, [], ['owner' => $owner->email]);
 
             return $provider;

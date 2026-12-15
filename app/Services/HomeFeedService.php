@@ -180,7 +180,9 @@ class HomeFeedService
             $providers = $this->subscriptions->providerIdsWith(PlanFeature::HomeSlider);
 
             return $providers === [] ? collect() : Venue::visible()->whereIn('provider_id', $providers)
-                ->whereNotNull('cover_image')->orderByDesc('rating_avg')->limit(10)->get();
+                // a slide needs a picture: the business logo (or a cover kept from before)
+                ->where(fn ($q) => $q->whereNotNull('cover_image')->orWhereHas('provider', fn ($p) => $p->whereNotNull('logo')))
+                ->with('provider')->orderByDesc('rating_avg')->limit(10)->get();
         });
     }
 
