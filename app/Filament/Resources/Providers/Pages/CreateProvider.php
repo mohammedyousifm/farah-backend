@@ -2,25 +2,54 @@
 
 namespace App\Filament\Resources\Providers\Pages;
 
+use App\Enums\UserStatus;
 use App\Enums\UserType;
 use App\Filament\Resources\Providers\ProviderResource;
+use App\Models\AuditLog;
 use App\Models\User;
+use App\Services\OtpService;
 use App\Services\ProviderService;
 use Filament\Resources\Pages\CreateRecord;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\DB;
 
-/** Admin registers a provider on behalf of an existing user (same path as the API). */
+/**
+ * The admin signs a NEW provider up on their behalf: the owner's account and the provider are made together,
+ * as on the sign-up page. The admin vouches for the e-mail and the mobile (no code is sent), types a first
+ * password and hands it to the owner, who signs in to the store dashboard and can change it there.
+ */
 class CreateProvider extends CreateRecord
 {
     protected static string $resource = ProviderResource::class;
 
     protected function handleRecordCreation(array $data): Model
     {
-        // Only a non-admin account that owns nothing yet: the picker's search already says so, the save enforces it.
-        $owner = User::where('type', '!=', UserType::Admin->value)->whereDoesntHave('ownedProvider')->findOrFail($data['owner_id']);
-        unset($data['owner_id']);
+        $account = Arr::only($data, ['owner_name', 'owner_email', 'owner_phone', 'owner_password']);
+        $data = Arr::except($data, array_keys($account));
 
-        return app(ProviderService::class)->register($owner, $data);
+        // Either both are made or neither: a provider that fails to save leaves no orphan account behind.
+        return DB::transaction(function () use ($account, $data) {
+            $owner = User::create([
+                'name' => trim($account['owner_name']),
+                'email' => strtolower(trim($account['owner_email'])),
+                'phone' => OtpService::normalize($account['owner_phone']),
+                'password' => $account['owner_password'],
+                'type' => UserType::Customer, // ProviderService::register turns it into a provider account
+                'status' => UserStatus::Active,
+                'locale' => 'ar',
+            ]);
+            $owner->forceFill(['email_verified_at' => now(), 'phone_verified_at' => now()])->save();
+
+            // The business is reached on the owner's own contacts unless others were typed.
+            $data['email'] = filled($data['email'] ?? null) ? $data['email'] : $owner->email;
+            $data['phone'] = filled($data['phone'] ?? null) ? $data['phone'] : $owner->phone;
+
+            $provider = app(ProviderService::class)->register($owner, array_filter($data, fn ($v) => $v !== null && $v !== ''));
+            AuditLog::record('provider.created_by_admin', $provider, [], ['owner' => $owner->email]);
+
+            return $provider;
+        });
     }
 
     protected function getRedirectUrl(): string

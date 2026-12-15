@@ -26,6 +26,7 @@ use App\Models\Bank;
 use App\Models\City;
 use App\Models\Provider;
 use App\Models\User;
+use App\Services\OtpService;
 use App\Rules\CommercialRegister;
 use App\Rules\GoogleMapsLink;
 use App\Rules\VatNumber;
@@ -125,14 +126,28 @@ class ProviderResource extends Resource
     {
         return $schema->components([
             Tabs::make()->columnSpanFull()->tabs([
+                // Adding a provider is the sign-up done for them: a NEW owner account is made here (name, e-mail, mobile and
+                // a first password to hand over), exactly what the owner would type on the sign-up page.
+                Tab::make(__('admin.providers.owner_account'))->icon('heroicon-o-user')->columns(2)->visibleOn('create')->schema([
+                    TextInput::make('owner_name')->label(__('admin.providers.owner_name'))->required()->minLength(3)->maxLength(150)
+                        ->rule('regex:/\p{L}{2,}/u'),
+                    TextInput::make('owner_email')->label(__('admin.providers.owner_email'))->email()->required()->maxLength(190)
+                        ->rule(fn () => function (string $attribute, $value, \Closure $fail): void {
+                            if ($value && User::withTrashed()->where('email', strtolower(trim((string) $value)))->exists()) {
+                                $fail(__('admin.providers.owner_email_taken'));
+                            }
+                        }),
+                    SaudiInput::mobile('owner_phone')->label(__('admin.providers.owner_phone'))->required()
+                        ->rule(fn () => function (string $attribute, $value, \Closure $fail): void {
+                            if ($value && User::withTrashed()->where('phone', OtpService::normalize((string) $value))->exists()) {
+                                $fail(__('admin.providers.owner_phone_taken'));
+                            }
+                        }),
+                    TextInput::make('owner_password')->label(__('admin.providers.owner_password'))->password()->revealable()->required()
+                        ->rule(\Illuminate\Validation\Rules\Password::default())->autocomplete('new-password')
+                        ->helperText(__('admin.providers.owner_password_hint')),
+                ]),
                 Tab::make(__('admin.tabs.profile'))->icon('heroicon-o-identification')->columns(2)->schema([
-                    Select::make('owner_id')->label(__('admin.fields.owner'))->required()->searchable()
-                        ->visibleOn('create')
-                        ->getSearchResultsUsing(fn (string $search) => User::where('type', '!=', UserType::Admin->value)
-                            ->whereDoesntHave('ownedProvider')
-                            ->where(fn ($q) => $q->where('name', 'like', Like::contains($search))->orWhere('phone', 'like', PhoneSearch::pattern($search))->orWhere('email', 'like', Like::contains($search)))
-                            ->limit(20)->get()->mapWithKeys(fn (User $u) => [$u->id => $u->name.' ('.implode(' · ', array_filter([SaudiInput::localMobile($u->phone), $u->email])).')']))
-                        ->getOptionLabelUsing(fn ($value) => User::where('type', '!=', UserType::Admin->value)->whereDoesntHave('ownedProvider')->find($value)?->name),
                     Hidden::make('type')->default(ProviderType::Establishment->value),
                     TextInput::make('name_ar')->label(__('admin.fields.name_ar'))->required()->maxLength(255),
                     TextInput::make('name_en')->label(__('admin.fields.name_en'))->maxLength(255),
