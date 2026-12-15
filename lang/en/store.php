@@ -110,7 +110,6 @@ return [
         'vat_format' => 'The VAT number is 15 digits and starts with 3.',
         'person_name' => 'Enter the full name (at least three letters).',
         'latin_name' => 'Write the English name in Latin letters.',
-        'website' => 'Enter the full website link starting with https:// (or leave it empty).',
         'price_min' => 'The lowest hourly price is 1 SAR.',
         'file_type' => 'This file type is not accepted. Accepted types: :types.',
     ],

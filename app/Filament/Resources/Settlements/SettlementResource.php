@@ -2,7 +2,6 @@
 
 namespace App\Filament\Resources\Settlements;
 
-use App\Enums\SettlementStatus;
 use App\Filament\Concerns\ModuleResource;
 use App\Filament\NavGroup;
 use App\Filament\Resources\Settlements\Pages\ListSettlements;
@@ -11,6 +10,7 @@ use App\Filament\Resources\Settlements\RelationManagers\EntriesRelationManager;
 use App\Filament\Support\Fmt;
 use App\Models\Settlement;
 use App\Services\KpiService;
+use App\Support\LocalTime;
 use Filament\Actions\ViewAction;
 use Filament\Forms\Components\DatePicker;
 use Filament\Infolists\Components\TextEntry;
@@ -92,9 +92,9 @@ class SettlementResource extends Resource
                 TextEntry::make('creator.name')->label(__('admin.fields.created_by'))->placeholder(__('admin.system')),
                 TextEntry::make('created_at')->label(__('admin.fields.created_at'))->dateTime(),
                 TextEntry::make('approver.name')->label(__('admin.fields.approved_by'))->placeholder(fn () => __('admin.no_value'))
-                    ->helperText(fn (Settlement $r) => \App\Support\LocalTime::format($r->approved_at)),
+                    ->helperText(fn (Settlement $r) => LocalTime::format($r->approved_at)),
                 TextEntry::make('payer.name')->label(__('admin.fields.paid_by'))->placeholder(fn () => __('admin.no_value'))
-                    ->helperText(fn (Settlement $r) => \App\Support\LocalTime::format($r->paid_at)),
+                    ->helperText(fn (Settlement $r) => LocalTime::format($r->paid_at)),
                 TextEntry::make('payment_reference')->label(__('admin.fields.payment_reference'))->placeholder(fn () => __('admin.no_value'))->copyable(),
                 TextEntry::make('receipt_path')->label(__('admin.fields.receipt'))->placeholder(fn () => __('admin.no_value'))
                     ->formatStateUsing(fn () => __('admin.actions.open_file'))
@@ -135,8 +135,8 @@ class SettlementResource extends Resource
                         DatePicker::make('to')->label(__('admin.fields.to')),
                     ])
                     ->query(fn (Builder $q, array $data) => $q
-                        ->when($data['from'] ?? null, fn ($q, $d) => $q->where('created_at', '>=', \App\Support\LocalTime::startOfDay($d)))
-                        ->when($data['to'] ?? null, fn ($q, $d) => $q->where('created_at', '<=', \App\Support\LocalTime::endOfDay($d)))),
+                        ->when($data['from'] ?? null, fn ($q, $d) => $q->where('created_at', '>=', LocalTime::startOfDay($d)))
+                        ->when($data['to'] ?? null, fn ($q, $d) => $q->where('created_at', '<=', LocalTime::endOfDay($d)))),
             ])
             ->recordActions([ViewAction::make()]);
     }

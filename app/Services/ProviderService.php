@@ -128,6 +128,15 @@ class ProviderService
         SystemNotification::send($provider->owner, 'provider_approved', ['name' => $provider->name_ar]);
 
         // One request, one decision: a store the provider already sent for review goes live with the approval.
+        // A complete store that was never sent (an account an admin made and filled, approved from the admin
+        // panel) is sent here, so the approval does not leave it a hidden draft. An unfinished one stays a draft.
+        foreach ($provider->venues()->where('status', VenueStatus::Draft)->get() as $venue) {
+            try {
+                app(VenueService::class)->submit($venue);
+            } catch (BusinessException) {
+                // not ready (no activity, hours or map point): the owner finishes it and sends it
+            }
+        }
         foreach ($provider->venues()->where('status', VenueStatus::PendingReview)->get() as $venue) {
             app(VenueService::class)->approve($venue, $by);
         }

@@ -180,7 +180,7 @@ return [
         'bank_placeholder' => 'Choose the bank',
         'certificate_hint' => 'A bank certificate showing the IBAN and the account holder. PDF or image, up to 10 MB.',
         'certificate_on_file' => 'The certificate is on file. Upload another file to replace it.',
-        'bank_hint' => 'Your payouts go here.',
+        'bank_hint' => 'Starts with SA followed by 22 digits. Example: SA0380000000608010167519',
         'status_title' => 'Account status',
         'status_text' => [
             'pending' => 'Complete the steps on the home page; the Farah team then reviews your request and tells you the result.',
@@ -288,7 +288,6 @@ return [
         'summary_hint' => 'One or two lines under the store name, up to 500 characters',
         'english_hint' => 'Optional',
         'description_hint' => 'What you offer, the facilities and what makes your place different',
-        'cover_hint' => 'Landscape picture, up to 8 MB',
         'final_review' => [
             'title' => 'Review',
             'empty' => 'not entered',
@@ -309,6 +308,7 @@ return [
             'vat_hint' => 'Optional, 15 digits starting with 3',
         ],
         'logo_hint' => 'Your business logo: customers see it on the store card and page. Up to 4 MB.',
+        'activity_image_hint' => 'One picture of this activity; customers see it on its card. Up to 4 MB.',
         'maps_link_hint' => 'Paste the Google Maps link',
         'store_tab' => 'Store',
         'cards' => ['about' => 'About the store', 'booking' => 'Booking and numbers'],
@@ -547,6 +547,7 @@ return [
 
     'fields' => [
         'account_holder' => 'Account holder',
+        'activity_image' => 'Activity picture',
         'activities' => 'Activities',
         'activity' => 'Activity',
         'activity_type' => 'Activity type',
@@ -580,7 +581,6 @@ return [
         'commission' => 'Commission',
         'commission_amount' => 'Commission',
         'confirmed_at' => 'Confirmed at',
-        'cover' => 'Cover image',
         'cr_number' => 'CR number',
         'created_at' => 'Date',
         'created_by' => 'Created by',

@@ -5,12 +5,14 @@ namespace App\Filament\Resources\Venues\RelationManagers;
 use App\Filament\Concerns\ModuleRelationManager;
 use App\Filament\Support\Fmt;
 use App\Models\Activity;
+use App\Models\AuditLog;
 use App\Services\VenueService;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Textarea;
 use Filament\Notifications\Notification;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Tables\Columns\IconColumn;
+use Filament\Tables\Columns\ImageColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Model;
@@ -40,6 +42,7 @@ class ActivitiesRelationManager extends RelationManager
             ->modifyQueryUsing(fn ($query) => $query->with(['sector', 'category', 'resources']))
             ->paginated(false)
             ->columns([
+                ImageColumn::make('image')->label('')->disk('public')->square()->imageSize(40),
                 TextColumn::make('name_ar')->formatStateUsing(Fmt::localized('name'))->label(__('admin.fields.name'))->weight('bold')
                     ->description(fn (Activity $r) => $r->name_en),
                 TextColumn::make('sector.name_ar')->formatStateUsing(Fmt::localized('sector.name'))->label(__('admin.fields.sector'))
@@ -69,7 +72,7 @@ class ActivitiesRelationManager extends RelationManager
                     ->requiresConfirmation()
                     ->action(function (Activity $r) {
                         app(VenueService::class)->approveActivity($r, auth()->user());
-                        \App\Models\AuditLog::record('activity.approved', $r->venue, [], ['activity' => $r->name_ar]);
+                        AuditLog::record('activity.approved', $r->venue, [], ['activity' => $r->name_ar]);
                         Notification::make()->success()->title(__('admin.venues.activity_approved'))->send();
                     }),
                 Action::make('reject_activity')->label(__('admin.venues.reject_activity'))->icon('heroicon-o-x-circle')->color('danger')
@@ -77,7 +80,7 @@ class ActivitiesRelationManager extends RelationManager
                     ->schema([Textarea::make('reason')->label(__('admin.fields.reason'))->required()->maxLength(500)])
                     ->action(function (Activity $r, array $data) {
                         app(VenueService::class)->rejectActivity($r, auth()->user(), $data['reason']);
-                        \App\Models\AuditLog::record('activity.rejected', $r->venue, [], ['activity' => $r->name_ar, 'reason' => $data['reason']]);
+                        AuditLog::record('activity.rejected', $r->venue, [], ['activity' => $r->name_ar, 'reason' => $data['reason']]);
                         Notification::make()->success()->title(__('admin.venues.activity_rejected'))->send();
                     }),
             ]);

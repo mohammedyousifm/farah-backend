@@ -2,6 +2,8 @@
 
 namespace App\Support;
 
+use App\Services\OtpService;
+
 /**
  * Builds LIKE patterns from text people type. "%" and "_" mean "anything" to the database, so a search
  * for "50%" or "a_b" must have them escaped, or it matches rows it should not (and "%%%" scans everything).
@@ -20,7 +22,7 @@ class Like
      */
     public static function typed(?string $term): string
     {
-        $term = trim(\App\Services\OtpService::latinDigits((string) $term));
+        $term = trim(OtpService::latinDigits((string) $term));
         $compact = preg_replace('/[\s-]/', '', $term) ?? '';
 
         return preg_match('/^0(5\d{2,8})$/', $compact, $m) ? $m[1] : $term;

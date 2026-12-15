@@ -7,6 +7,7 @@ use App\Filament\NavGroup;
 use App\Filament\Resources\IntegrationLogs\Pages\ListIntegrationLogs;
 use App\Filament\Resources\IntegrationLogs\Pages\ViewIntegrationLog;
 use App\Models\IntegrationLog;
+use App\Support\LocalTime;
 use Filament\Actions\ViewAction;
 use Filament\Forms\Components\DatePicker;
 use Filament\Infolists\Components\TextEntry;
@@ -118,8 +119,8 @@ class IntegrationLogResource extends Resource
                         DatePicker::make('to')->label(__('admin.fields.to')),
                     ])
                     ->query(fn (Builder $query, array $data) => $query
-                        ->when($data['from'] ?? null, fn ($q, $d) => $q->where('created_at', '>=', \App\Support\LocalTime::startOfDay($d)))
-                        ->when($data['to'] ?? null, fn ($q, $d) => $q->where('created_at', '<=', \App\Support\LocalTime::endOfDay($d)))),
+                        ->when($data['from'] ?? null, fn ($q, $d) => $q->where('created_at', '>=', LocalTime::startOfDay($d)))
+                        ->when($data['to'] ?? null, fn ($q, $d) => $q->where('created_at', '<=', LocalTime::endOfDay($d)))),
             ])
             ->recordActions([ViewAction::make()]);
     }

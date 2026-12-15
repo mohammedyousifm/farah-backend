@@ -3,6 +3,7 @@
 namespace App\Http\Resources;
 
 use App\Models\Activity;
+use App\Support\Thumb;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -29,6 +30,7 @@ class ActivityResource extends JsonResource
             'description' => $this->tr('description'),
             'description_ar' => $this->description_ar,
             'description_en' => $this->description_en,
+            'image_url' => Thumb::url($this->image), // the activity's own picture (null for one added before pictures)
             'sector_id' => $this->sector_id,
             'category_id' => $this->category_id,
             'sector' => $this->whenLoaded('sector', fn () => $this->sector ? VenueCardResource::sector($this->sector) : null),

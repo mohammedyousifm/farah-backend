@@ -5,6 +5,7 @@ namespace Tests\Feature\Api;
 use App\Enums\VenueStatus;
 use App\Models\OtpCode;
 use App\Models\Payment;
+use App\Models\Sector;
 use App\Models\Setting;
 use App\Models\User;
 use App\Services\PaymentService;
@@ -177,7 +178,7 @@ class QaFixesApiTest extends ApiTestCase
     public function test_search_folds_arabic_spellings_and_looks_at_activity_types(): void
     {
         $venue = $this->venue($this->provider(), ['name_ar' => 'ديوانية الملقا', 'city_id' => $this->city->id]);
-        $this->venue($this->provider(null, 'Other'), ['name_ar' => 'صالة أخرى'], ['name_ar' => 'بولينج', 'name_en' => 'Bowling', 'sector_id' => \App\Models\Sector::where('slug', '!=', 'billiards')->firstOrFail()->id]);
+        $this->venue($this->provider(null, 'Other'), ['name_ar' => 'صالة أخرى'], ['name_ar' => 'بولينج', 'name_en' => 'Bowling', 'sector_id' => Sector::where('slug', '!=', 'billiards')->firstOrFail()->id]);
 
         $ids = fn (string $q) => collect($this->getJson('/api/v1/venues?q='.urlencode($q))->assertOk()->json('data'))->pluck('id')->all();
 

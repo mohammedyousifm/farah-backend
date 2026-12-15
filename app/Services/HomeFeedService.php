@@ -12,6 +12,7 @@ use App\Models\Sector;
 use App\Models\User;
 use App\Models\Venue;
 use App\Support\Geo;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 
 /**
@@ -88,7 +89,7 @@ class HomeFeedService
      * Approved providers, each with the picture of its store at hand: a business that uploaded no logo is shown
      * with its store's picture in the row, not with a blank icon (one sub-select, no query per provider).
      */
-    private function providersWithPicture(): \Illuminate\Database\Eloquent\Builder
+    private function providersWithPicture(): Builder
     {
         return Provider::where('status', ProviderStatus::Approved)->select('providers.*')->addSelect([
             'store_picture' => Venue::select('cover_image')->whereColumn('provider_id', 'providers.id')

@@ -4,8 +4,8 @@ namespace App\Filament\Provider\Pages;
 
 use App\Filament\Provider\Support\BankFields;
 use App\Filament\Provider\Support\ProviderAccess;
-use App\Filament\Support\SaudiInput;
 use App\Filament\Support\Fmt;
+use App\Filament\Support\SaudiInput;
 use App\Models\City;
 use App\Models\Provider;
 use App\Rules\ArabicText;

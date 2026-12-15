@@ -2,6 +2,7 @@
 
 namespace App\Filament\Provider\Pages\Auth;
 
+use DanHarrin\LivewireRateLimiting\Exceptions\TooManyRequestsException;
 use Filament\Actions\Action;
 use Filament\Auth\Pages\EmailVerification\EmailVerificationPrompt as BasePrompt;
 use Filament\Facades\Filament;
@@ -39,7 +40,7 @@ class EmailVerificationPrompt extends BasePrompt
 
                 try {
                     $this->rateLimit(5);
-                } catch (\DanHarrin\LivewireRateLimiting\Exceptions\TooManyRequestsException $exception) {
+                } catch (TooManyRequestsException $exception) {
                     $this->getRateLimitedNotification($exception)?->send();
 
                     return;

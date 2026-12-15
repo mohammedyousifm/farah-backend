@@ -3,7 +3,7 @@
 namespace Tests\Feature\Api;
 
 use App\Http\Middleware\EnforceSessionTimeout;
-use App\Models\Setting;
+use App\Models\AppVersion;
 use App\Models\WebhookEvent;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\RateLimiter;
@@ -16,7 +16,7 @@ class AuthHardeningTest extends TestCase
 
     public function test_a_build_older_than_the_minimum_is_refused_and_the_config_stays_open(): void
     {
-        \App\Models\AppVersion::find('android')->update(['latest' => '2.0.0', 'min_supported' => '2.0.0']);
+        AppVersion::find('android')->update(['latest' => '2.0.0', 'min_supported' => '2.0.0']);
         $old = ['X-App-Version' => '1.9.9', 'X-App-Platform' => 'android'];
 
         $this->getJson('/api/v1/venues', $old)->assertStatus(426)->assertJsonPath('code', 'update_required')

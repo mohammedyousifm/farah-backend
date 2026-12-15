@@ -8,6 +8,7 @@ use App\Models\HomeSection;
 use App\Models\Sector;
 use App\Services\VenueService;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\Cache;
 use Laravel\Sanctum\Sanctum;
 
 /** Discovery: catalog, venue search / filters / sorting, venue details and free slots. */
@@ -347,7 +348,7 @@ class VenueListingTest extends ApiTestCase
         $this->assertStringContainsString('hall', (string) $logoOf());
 
         $provider->update(['logo' => 'providers/logo.png']);
-        \Illuminate\Support\Facades\Cache::flush(); // the home feed is kept for a short while
+        Cache::flush(); // the home feed is kept for a short while
         $this->assertStringContainsString('logo', (string) $logoOf());
     }
 }

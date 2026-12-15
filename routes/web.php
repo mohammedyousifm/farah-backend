@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AdminEntryController;
 use App\Http\Controllers\CspReportController;
 use App\Http\Controllers\FakePaymentController;
 use App\Http\Controllers\InvoicePdfController;
@@ -31,7 +32,7 @@ Route::get('/{slug}', PageController::class)
 // --- end landing page ---
 
 // An admin opens a provider's dashboard as its owner: a one-time link made in the admin panel (AdminEntry).
-Route::get('/enter-store/{code}', \App\Http\Controllers\AdminEntryController::class)->where('code', '[A-Za-z0-9]{64}')
+Route::get('/enter-store/{code}', AdminEntryController::class)->where('code', '[A-Za-z0-9]{64}')
     ->middleware('throttle:20,1')->name('provider.admin-entry');
 
 // --- Phone scanner --- (provider check-in: a phone scans booking codes for the screen on the computer)

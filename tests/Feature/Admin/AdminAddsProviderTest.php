@@ -3,11 +3,15 @@
 namespace Tests\Feature\Admin;
 
 use App\Enums\ProviderStatus;
+use App\Enums\UserStatus;
 use App\Enums\UserType;
+use App\Enums\VenueStatus;
 use App\Filament\Resources\Providers\Pages\CreateProvider;
 use App\Models\Provider;
 use App\Models\User;
+use App\Services\ProviderService;
 use App\Support\AdminEntry;
+use Filament\Facades\Filament;
 use Illuminate\Support\Facades\Hash;
 use Livewire\Livewire;
 
@@ -85,7 +89,7 @@ class AdminAddsProviderTest extends AdminTestCase
         $this->get($path)->assertRedirect();
         $this->assertSame($provider->owner_id, auth('provider')->id());
         $this->assertSame($admin->id, session(AdminEntry::SESSION_KEY));
-        $this->get(\Filament\Facades\Filament::getPanel('provider')->getUrl($provider))->assertOk()
+        $this->get(Filament::getPanel('provider')->getUrl($provider))->assertOk()
             ->assertSee(__('provider.admin_entry.leave'));
 
         // Used once: the same link opens nothing again, and neither does a made-up one.
@@ -106,7 +110,20 @@ class AdminAddsProviderTest extends AdminTestCase
         $this->travel(2)->minutes();
         $this->get($path)->assertForbidden();
 
-        $provider->owner->update(['status' => \App\Enums\UserStatus::Suspended]);
+        $provider->owner->update(['status' => UserStatus::Suspended]);
         $this->assertNull(AdminEntry::link($provider->fresh(), $admin));
+    }
+
+    /** Approving a provider whose complete store was never sent publishes that store too (no hidden draft). */
+    public function test_approving_a_provider_publishes_its_complete_draft_store(): void
+    {
+        $provider = $this->provider();
+        $venue = $this->venue($provider, ['lat' => 24.7136, 'lng' => 46.6753]);
+        $venue->update(['status' => VenueStatus::Draft, 'submitted_at' => null, 'published_at' => null]);
+        $provider->update(['status' => ProviderStatus::Pending, 'submitted_at' => now()]);
+
+        app(ProviderService::class)->approve($provider->fresh(), $this->superAdmin());
+
+        $this->assertSame(VenueStatus::Published, $venue->fresh()->status);
     }
 }

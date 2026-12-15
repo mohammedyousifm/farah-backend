@@ -6,6 +6,7 @@ use App\Filament\Provider\Pages\EditProviderProfile;
 use App\Filament\Provider\Resources\Venues\Pages\CreateVenue;
 use App\Filament\Provider\Resources\Venues\VenueResource;
 use App\Filament\Provider\Widgets\OnboardingWidget;
+use App\Models\Bank;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
@@ -101,7 +102,7 @@ class AdminMadeAccountTest extends ProviderPanelTestCase
             ->assertHasFormErrors(['bank_name' => 'required', 'account_holder' => 'required', 'iban' => 'required', 'iban_certificate' => 'required']);
         $this->assertSame(0, $this->provider->venues()->count());
 
-        $bank = \App\Models\Bank::query()->value('name_ar') ?? \App\Models\Bank::create(['name_ar' => 'مصرف الراجحي', 'name_en' => 'Al Rajhi', 'is_active' => true])->name_ar;
+        $bank = Bank::query()->value('name_ar') ?? Bank::create(['name_ar' => 'مصرف الراجحي', 'name_en' => 'Al Rajhi', 'is_active' => true])->name_ar;
         Livewire::test(CreateVenue::class)->fillForm($form + [
             'bank_name' => $bank, 'account_holder' => 'مؤسسة ليالي', 'iban' => 'SA0380000000608010167519',
             'iban_certificate' => [UploadedFile::fake()->create('iban.pdf', 120, 'application/pdf')],

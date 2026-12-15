@@ -16,7 +16,6 @@ use App\Support\ArabicSearch;
 use App\Support\PhoneSearch;
 use Filament\Actions\Action;
 use Filament\Actions\ViewAction;
-use Filament\Infolists\Components\IconEntry;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Section;

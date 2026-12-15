@@ -13,6 +13,7 @@ use App\Filament\Provider\Resources\Venues\RelationManagers\ActivitiesRelationMa
 use App\Filament\Provider\Resources\Venues\RelationManagers\ResourcesRelationManager;
 use App\Filament\Provider\Resources\Venues\VenueResource;
 use App\Filament\Provider\Widgets\OnboardingWidget;
+use App\Http\Resources\ActivityResource;
 use App\Models\Activity;
 use App\Models\Sector;
 use App\Models\Venue;
@@ -211,6 +212,9 @@ class VenueManagementTest extends ProviderPanelTestCase
         $foreignSector = Sector::where('slug', 'bowling')->firstOrFail();
         Livewire::test(ActivitiesRelationManager::class, $managers)
             ->callTableAction('create', data: ['sector_id' => $foreignSector->id, 'name_ar' => 'بولينج', 'price_per_hour' => 80, 'slot_minutes' => 60, 'min_slots' => 1, 'max_slots' => 2])
+            ->assertHasTableActionErrors(['image' => 'required']); // an activity is not added without its picture
+        Livewire::test(ActivitiesRelationManager::class, $managers)
+            ->callTableAction('create', data: ['sector_id' => $foreignSector->id, 'name_ar' => 'بولينج', 'price_per_hour' => 80, 'slot_minutes' => 60, 'min_slots' => 1, 'max_slots' => 2, 'image' => [UploadedFile::fake()->image('activity.png', 64, 64)]])
             ->assertHasNoTableActionErrors();
         $bowling = $venue->activities()->where('sector_id', $foreignSector->id)->firstOrFail();
         $this->assertSame([Activity::PENDING, false], [$bowling->review_status, $bowling->is_active]);
@@ -225,10 +229,13 @@ class VenueManagementTest extends ProviderPanelTestCase
             ->callTableAction('create', data: [
                 'sector_id' => $this->sector->id, 'name_ar' => 'بلياردو', 'name_en' => 'Billiards', 'description_ar' => 'طاولات احترافية',
                 'price_per_hour' => 60, 'slot_minutes' => 30, 'min_slots' => 2, 'max_slots' => 6, 'capacity' => 4, 'is_active' => true,
+                'image' => [UploadedFile::fake()->image('activity.png', 64, 64)],
             ])
             ->assertHasNoTableActionErrors();
         $activity = $venue->activities()->firstOrFail();
         $this->assertSame([$this->sector->id, 60.0, 30, 2, 6, 4], [$activity->sector_id, $activity->price_per_hour, $activity->slot_minutes, $activity->min_slots, $activity->max_slots, (int) $activity->capacity]);
+        Storage::disk('public')->assertExists($activity->image);
+        $this->assertStringContainsString('activities/', (string) (new ActivityResource($activity))->resolve(request())['image_url']);
         $this->assertSame(30.0, $activity->slotPrice());
         $this->assertSame(60.0, $venue->fresh()->min_price);
 

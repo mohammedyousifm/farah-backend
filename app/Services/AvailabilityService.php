@@ -2,8 +2,8 @@
 
 namespace App\Services;
 
-use App\Exceptions\BusinessException;
 use App\Enums\BookingStatus;
+use App\Exceptions\BusinessException;
 use App\Models\Activity;
 use App\Models\Booking;
 use App\Models\BookingSlot;

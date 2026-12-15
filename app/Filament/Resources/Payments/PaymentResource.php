@@ -13,6 +13,7 @@ use App\Models\Order;
 use App\Models\Payment;
 use App\Support\ArabicSearch;
 use App\Support\PhoneSearch;
+use App\Support\Redactor;
 use Filament\Actions\ViewAction;
 use Filament\Infolists\Components\RepeatableEntry;
 use Filament\Infolists\Components\TextEntry;
@@ -57,7 +58,7 @@ class PaymentResource extends Resource
     {
         return TextEntry::make($name)->label($label ?? __('admin.fields.payload'))->columnSpanFull()
             ->state(fn (Model $record) => filled($record->{$attribute})
-                ? json_encode(\App\Support\Redactor::redact($record->{$attribute}), JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)
+                ? json_encode(Redactor::redact($record->{$attribute}), JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)
                 : null)
             ->formatStateUsing(fn (?string $state) => $state ? '<pre class="farah-json">'.e($state).'</pre>' : null)
             ->html()

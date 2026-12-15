@@ -4,7 +4,6 @@ namespace App\Filament\Resources\Venues;
 
 use App\Enums\VenueStatus;
 use App\Filament\Concerns\ModuleResource;
-use App\Filament\NavGroup;
 use App\Filament\Resources\Providers\ProviderResource;
 use App\Filament\Resources\Venues\Pages\ListVenues;
 use App\Filament\Resources\Venues\Pages\ViewVenue;
@@ -138,7 +137,7 @@ class VenueResource extends Resource
     {
         return $schema->components([
             Section::make()->columnSpanFull()->columns(4)->schema([
-                ImageEntry::make('cover_image')->state(fn ($record) => $record->picture())->label(__('admin.fields.cover'))->hiddenLabel()->disk('public')->imageHeight(90)->placeholder(fn () => __('admin.no_value')),
+                ImageEntry::make('cover_image')->state(fn ($record) => $record->picture())->label(__('admin.fields.logo'))->hiddenLabel()->disk('public')->imageHeight(90)->placeholder(fn () => __('admin.no_value')),
                 Grid::make(1)->columnSpan(2)->schema([
                     TextEntry::make('name_ar')->formatStateUsing(Fmt::localized('name'))->label(__('admin.fields.name'))->hiddenLabel()->weight('bold')->size('lg')->helperText(fn (Venue $r) => $r->name_en),
                     TextEntry::make('provider.name_ar')->formatStateUsing(Fmt::localized('provider.name'))->label(__('admin.fields.provider'))->hiddenLabel()->icon('heroicon-o-building-storefront')

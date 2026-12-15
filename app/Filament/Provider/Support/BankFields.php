@@ -13,6 +13,7 @@ use App\Support\AdminEntry;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
+use Filament\Schemas\Components\Component;
 
 /**
  * Where the provider's money goes: the bank, the account holder, the IBAN and the bank's IBAN certificate.
@@ -55,7 +56,7 @@ class BankFields
         ]));
     }
 
-    /** @return array<int, \Filament\Schemas\Components\Component> */
+    /** @return array<int, Component> */
     public static function schema(Provider $provider): array
     {
         return [

@@ -8,6 +8,7 @@ use App\Filament\Resources\Settlements\SettlementResource;
 use App\Filament\Support\Act;
 use App\Models\Provider;
 use App\Services\SettlementService;
+use App\Support\LocalTime;
 use Filament\Actions\Action;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
@@ -30,7 +31,7 @@ class ListSettlements extends ListRecords
                 ->visible($can)
                 ->modalDescription(__('admin.hints.generate_all_settlements'))
                 ->schema([
-                    DatePicker::make('until')->label(__('admin.fields.until'))->default(fn () => \App\Support\LocalTime::now()->subDay()->toDateString())->required()
+                    DatePicker::make('until')->label(__('admin.fields.until'))->default(fn () => LocalTime::now()->subDay()->toDateString())->required()
                         ->maxDate(now(config('farah.timezone'))->endOfDay())->helperText(__('admin.settlements.until_hint')),
                 ])
                 ->action(function (array $data) {
@@ -46,7 +47,7 @@ class ListSettlements extends ListRecords
                 ->schema([
                     Select::make('provider_id')->label(__('admin.fields.provider'))->required()->searchable()
                         ->options(fn () => Provider::where('status', ProviderStatus::Approved)->orderBy('name_ar')->pluck('name_ar', 'id')),
-                    DatePicker::make('until')->label(__('admin.fields.until'))->default(fn () => \App\Support\LocalTime::today())->required()
+                    DatePicker::make('until')->label(__('admin.fields.until'))->default(fn () => LocalTime::today())->required()
                         ->maxDate(now(config('farah.timezone'))->endOfDay())->helperText(__('admin.settlements.until_hint')),
                     Toggle::make('enforce_minimum')->label(__('admin.fields.enforce_minimum'))->default(true),
                 ])

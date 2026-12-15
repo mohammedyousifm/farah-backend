@@ -4,6 +4,7 @@ namespace App\Http\Requests\Api\Provider;
 
 use App\Http\Requests\Api\ApiRequest;
 use App\Rules\ArabicText;
+use App\Rules\CommercialRegister;
 use App\Rules\GoogleMapsLink;
 use App\Rules\SaudiIban;
 
@@ -26,7 +27,7 @@ class RegisterProviderRequest extends ApiRequest
             'lat' => ['nullable', 'numeric', 'between:-90,90'],
             'lng' => ['nullable', 'numeric', 'between:-180,180'],
             // One live business per commercial register (a rejected registration frees the number).
-            'cr_number' => ['required', 'digits:10', new \App\Rules\CommercialRegister],
+            'cr_number' => ['required', 'digits:10', new CommercialRegister],
             'legal_name' => ['nullable', 'string', 'max:200'],
             'vat_number' => ['nullable', 'digits:15'],
             'bank_name' => ['nullable', 'string', 'max:100'],

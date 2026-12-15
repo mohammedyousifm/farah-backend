@@ -14,6 +14,10 @@ use App\Filament\Provider\Resources\Venues\Pages\ViewVenue;
 use App\Filament\Provider\Resources\Venues\RelationManagers\ActivitiesRelationManager;
 use App\Filament\Provider\Resources\Venues\RelationManagers\MediaRelationManager;
 use App\Filament\Provider\Resources\Venues\RelationManagers\ResourcesRelationManager;
+use App\Filament\Provider\Resources\Venues\Schemas\VenueForm;
+use App\Filament\Provider\Resources\Venues\Schemas\VenueHours;
+use App\Filament\Provider\Resources\Venues\Schemas\VenueInfolist;
+use App\Filament\Provider\Resources\Venues\Tables\VenuesTable;
 use App\Filament\Provider\Support\ProviderAccess;
 use App\Filament\Support\Act;
 use App\Models\Venue;
@@ -29,10 +33,6 @@ use Filament\Support\Exceptions\Halt;
 use Filament\Tables\Table;
 use Illuminate\Auth\Access\Response;
 use Illuminate\Database\Eloquent\Model;
-use App\Filament\Provider\Resources\Venues\Schemas\VenueForm;
-use App\Filament\Provider\Resources\Venues\Schemas\VenueHours;
-use App\Filament\Provider\Resources\Venues\Schemas\VenueInfolist;
-use App\Filament\Provider\Resources\Venues\Tables\VenuesTable;
 
 /** The provider's own venues. Every state change goes through VenueService. */
 class VenueResource extends Resource

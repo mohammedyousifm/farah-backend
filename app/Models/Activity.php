@@ -20,6 +20,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $name_en
  * @property string|null $description_ar
  * @property string|null $description_en
+ * @property string|null $image
  * @property float $price_per_hour
  * @property int $slot_minutes
  * @property int $min_slots

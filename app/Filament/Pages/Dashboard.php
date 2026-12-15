@@ -2,7 +2,6 @@
 
 namespace App\Filament\Pages;
 
-use App\Filament\NavGroup;
 use App\Filament\Widgets\KpiStatsWidget;
 use App\Filament\Widgets\LatestOrdersWidget;
 use App\Filament\Widgets\OrdersBySectorChart;

@@ -2,8 +2,8 @@
 
 namespace App\Filament\Provider\Resources\Venues\Pages;
 
-use App\Filament\Provider\Resources\Venues\Schemas\VenueForm;
 use App\Filament\Concerns\KeepsDraft;
+use App\Filament\Provider\Resources\Venues\Schemas\VenueForm;
 use App\Filament\Provider\Resources\Venues\VenueResource;
 use App\Filament\Provider\Support\BankFields;
 use App\Filament\Provider\Support\ProviderAccess;
@@ -16,7 +16,6 @@ use Filament\Forms\Components\Field;
 use Filament\Forms\Components\TextInput;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Notifications\Notification;
-use Filament\Support\Exceptions\Halt;
 use Filament\Resources\Pages\CreateRecord;
 use Filament\Resources\Pages\CreateRecord\Concerns\HasWizard;
 use Filament\Schemas\Components\Component;
@@ -25,6 +24,7 @@ use Filament\Schemas\Components\Text;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Wizard;
 use Filament\Schemas\Components\Wizard\Step;
+use Filament\Support\Exceptions\Halt;
 use Filament\Support\Facades\FilamentView;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Model;

@@ -11,12 +11,15 @@ use App\Filament\Provider\Pages\Dashboard;
 use App\Filament\Provider\Pages\MyPlan;
 use App\Filament\Provider\Widgets\UpgradePlanWidget;
 use App\Models\HomeSection;
+use App\Models\Payment;
 use App\Models\Plan;
 use App\Models\User;
 use App\Services\HomeFeedService;
+use App\Services\PaymentService;
 use App\Services\SubscriptionService;
 use Filament\Facades\Filament;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Str;
 use Laravel\Sanctum\Sanctum;
 use Livewire\Livewire;
 use Tests\Feature\Provider\ProviderPanelTestCase;
@@ -94,7 +97,7 @@ class PlanTest extends ProviderPanelTestCase
     public function test_a_plan_request_has_one_checkout_and_a_second_capture_is_returned(): void
     {
         $service = app(SubscriptionService::class);
-        $payments = app(\App\Services\PaymentService::class);
+        $payments = app(PaymentService::class);
         $owner = $this->provider->owner;
         $request = $service->request($this->provider, $this->plan([[PlanFeature::SearchBoost, null, null]], price: 899), $owner);
 
@@ -105,8 +108,8 @@ class PlanTest extends ProviderPanelTestCase
         $this->assertSame(SubscriptionStatus::Active, $request->fresh()->status);
 
         // A payment for the same request captured through an older page is given back in full, never kept.
-        $late = \App\Models\Payment::create([
-            'reference' => (string) \Illuminate\Support\Str::uuid(), 'user_id' => $owner->id, 'amount' => 899, 'currency' => 'SAR',
+        $late = Payment::create([
+            'reference' => (string) Str::uuid(), 'user_id' => $owner->id, 'amount' => 899, 'currency' => 'SAR',
             'gateway' => 'fake', 'status' => 'failed', 'failure_reason' => 'superseded', 'payload' => ['subscription_id' => $request->id],
         ]);
         $payments->markPaid($late, 'pay_plan_2', 'mada');

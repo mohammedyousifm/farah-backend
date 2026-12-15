@@ -13,6 +13,8 @@ use App\Filament\Support\Fmt;
 use App\Models\Complaint;
 use App\Models\User;
 use App\Services\KpiService;
+use App\Support\Like;
+use App\Support\PhoneSearch;
 use Filament\Actions\ViewAction;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Resources\Resource;
@@ -125,7 +127,7 @@ class ComplaintResource extends Resource
                 TextColumn::make('user.name')->label(__('admin.fields.customer'))->placeholder(fn () => __('admin.no_value'))
                     // By the customer's name or mobile (05…, ٠٥…, +966…).
                     ->searchable(query: fn ($query, string $search) => $query->whereHas('user', fn ($u) => $u
-                        ->where('name', 'like', \App\Support\Like::contains($search))->orWhere('phone', 'like', \App\Support\PhoneSearch::pattern($search)))),
+                        ->where('name', 'like', Like::contains($search))->orWhere('phone', 'like', PhoneSearch::pattern($search)))),
                 TextColumn::make('provider.name_ar')->formatStateUsing(Fmt::localized('provider.name'))->label(__('admin.fields.provider'))->placeholder(fn () => __('admin.no_value'))->limit(25)->toggleable(),
                 TextColumn::make('priority')->label(__('admin.fields.priority'))->badge()
                     ->formatStateUsing(fn ($state) => __("admin.priorities.{$state}"))

@@ -21,6 +21,7 @@ use App\Services\ProviderService;
 use App\Services\VenueService;
 use App\Support\LocalTime;
 use App\Support\PhoneSearch;
+use Spatie\Permission\Models\Role;
 
 /** QA round 2026-11-29, admin panel: the bell, tabs that follow permissions, role map, review rules, search, local time. */
 class QaAdminFixesTest extends AdminTestCase
@@ -139,7 +140,7 @@ class QaAdminFixesTest extends AdminTestCase
 
     public function test_an_admin_without_the_dashboard_permission_still_lands_on_a_usable_page(): void
     {
-        $role = \Spatie\Permission\Models\Role::findOrCreate('qa-viewer', 'web');
+        $role = Role::findOrCreate('qa-viewer', 'web');
         $role->syncPermissions(['providers.view']);
         $user = $this->superAdmin('qa-viewer');
         $this->actingAs($user);

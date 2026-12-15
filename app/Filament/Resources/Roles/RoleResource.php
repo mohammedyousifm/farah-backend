@@ -12,10 +12,13 @@ use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\TextInput;
+use Filament\Notifications\Notification;
+use Filament\Resources\Pages\Page;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
+use Filament\Support\Exceptions\Halt;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Auth\Access\Response;
@@ -73,12 +76,12 @@ class RoleResource extends Resource
     }
 
     /** A role that allows nothing only locks its holder out: one permission at least (checked on the server). */
-    public static function assertHasPermissions(array $permissions, \Filament\Resources\Pages\Page $page): void
+    public static function assertHasPermissions(array $permissions, Page $page): void
     {
         if ($permissions === []) {
-            \Filament\Notifications\Notification::make()->danger()->title(__('admin.roles_form.no_permissions'))->send();
+            Notification::make()->danger()->title(__('admin.roles_form.no_permissions'))->send();
 
-            throw new \Filament\Support\Exceptions\Halt;
+            throw new Halt;
         }
     }
 

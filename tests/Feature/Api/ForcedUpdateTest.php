@@ -2,12 +2,15 @@
 
 namespace Tests\Feature\Api;
 
+use App\Enums\UserStatus;
+use App\Enums\UserType;
 use App\Filament\Resources\AppVersions\Pages\ManageAppVersions;
 use App\Models\AppVersion;
 use App\Models\DeviceToken;
 use App\Models\Setting;
 use App\Models\User;
 use App\Services\StoreReleases;
+use Database\Seeders\RolesAndPermissionsSeeder;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
@@ -79,7 +82,7 @@ class ForcedUpdateTest extends TestCase
 
     public function test_a_phone_reports_its_version_when_it_registers(): void
     {
-        Sanctum::actingAs($user = User::factory()->create(['status' => \App\Enums\UserStatus::Active]));
+        Sanctum::actingAs($user = User::factory()->create(['status' => UserStatus::Active]));
 
         $this->postJson('/api/v1/me/device-tokens', ['token' => 'tok-1', 'platform' => 'android'], $this->android('1.0.0'))->assertCreated();
 
@@ -128,8 +131,8 @@ class ForcedUpdateTest extends TestCase
 
     public function test_the_admin_edits_the_versions_but_not_above_the_latest(): void
     {
-        $this->seed(\Database\Seeders\RolesAndPermissionsSeeder::class);
-        $admin = User::factory()->create(['type' => \App\Enums\UserType::Admin]);
+        $this->seed(RolesAndPermissionsSeeder::class);
+        $admin = User::factory()->create(['type' => UserType::Admin]);
         $admin->assignRole('super_admin');
         Filament::setCurrentPanel(Filament::getPanel('admin'));
         $this->actingAs($admin);

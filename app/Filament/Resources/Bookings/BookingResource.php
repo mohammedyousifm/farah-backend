@@ -4,7 +4,6 @@ namespace App\Filament\Resources\Bookings;
 
 use App\Enums\BookingStatus;
 use App\Filament\Concerns\ModuleResource;
-use App\Filament\NavGroup;
 use App\Filament\Resources\Bookings\Pages\ListBookings;
 use App\Filament\Resources\Bookings\Pages\ViewBooking;
 use App\Filament\Resources\Orders\OrderResource;

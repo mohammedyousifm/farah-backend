@@ -5,21 +5,23 @@ namespace App\Filament\Provider\Resources\Venues\RelationManagers;
 use App\Enums\BookingStatus;
 use App\Enums\VenueStatus;
 use App\Exceptions\BusinessException;
-use App\Filament\Support\SaudiInput;
-use App\Rules\ArabicText;
 use App\Filament\Provider\Concerns\ProviderRelationManager;
 use App\Filament\Provider\Resources\Venues\VenueResource;
 use App\Filament\Provider\Support\ProviderAccess;
 use App\Filament\Support\Fmt;
+use App\Filament\Support\SaudiInput;
+use App\Filament\Support\Upload;
 use App\Models\Activity;
 use App\Models\Category;
 use App\Models\Sector;
+use App\Rules\ArabicText;
 use App\Services\VenueService;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
 use Filament\Actions\CreateAction;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
+use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
@@ -31,6 +33,7 @@ use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Filament\Support\Exceptions\Halt;
 use Filament\Tables\Columns\IconColumn;
+use Filament\Tables\Columns\ImageColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Model;
@@ -120,6 +123,12 @@ class ActivitiesRelationManager extends RelationManager
             TextInput::make('name_en')->label(__('provider.fields.name_en'))->maxLength(120),
             TextInput::make('description_ar')->label(__('provider.fields.description_ar'))->maxLength(1000),
             TextInput::make('description_en')->label(__('provider.fields.description_en'))->maxLength(1000),
+            // The activity's own picture: what customers see on its card. Asked for with the activity, so the
+            // store goes to review complete (one review for the account, the store and its activities).
+            FileUpload::make('image')->label(__('provider.fields.activity_image'))->required()->columnSpanFull()
+                ->acceptedFileTypes(Upload::IMAGES)->maxSize(4096)->disk('public')
+                ->directory(fn () => 'venues/'.$this->getOwnerRecord()->provider_id.'/'.$this->getOwnerRecord()->id.'/activities')
+                ->helperText(__('provider.venues.activity_image_hint')),
             // Never free: a typo of 0 would let customers book the table for nothing (the API has the same floor).
             SaudiInput::number(TextInput::make('price_per_hour'), decimal: true)->label(__('provider.fields.price_per_hour'))
                 ->minValue(1)->maxValue(100000)->required()->live(onBlur: true)
@@ -159,6 +168,7 @@ class ActivitiesRelationManager extends RelationManager
             ->emptyStateHeading(__('provider.venues.no_activities'))
             ->emptyStateDescription(__('provider.venues.no_activities_hint'))
             ->columns([
+                ImageColumn::make('image')->label('')->disk('public')->square()->imageSize(40),
                 TextColumn::make('name_ar')->label(__('provider.fields.name'))->weight('bold')
                     ->state(fn (Activity $r) => Fmt::tr($r, 'name')),
                 // On a phone only the name, the price, the state and the actions menu stay; the rest shows from "md" up.

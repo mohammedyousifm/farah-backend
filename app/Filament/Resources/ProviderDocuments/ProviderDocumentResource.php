@@ -5,7 +5,6 @@ namespace App\Filament\Resources\ProviderDocuments;
 use App\Enums\DocumentStatus;
 use App\Enums\DocumentType;
 use App\Filament\Concerns\ModuleResource;
-use App\Filament\NavGroup;
 use App\Filament\Resources\ProviderDocuments\Pages\ManageProviderDocuments;
 use App\Filament\Resources\Providers\ProviderResource;
 use App\Filament\Support\Act;

@@ -8,6 +8,7 @@ use App\Enums\ProviderStatus;
 use App\Exceptions\BusinessException;
 use App\Models\Provider;
 use App\Models\ProviderDocument;
+use App\Models\Setting;
 use App\Services\ProviderService;
 use Illuminate\Support\Facades\Storage;
 
@@ -99,7 +100,7 @@ class ApprovalRequestTest extends ProviderPanelTestCase
     public function test_a_refused_document_still_blocks_the_approval(): void
     {
         Storage::fake(ProviderDocument::DISK);
-        \App\Models\Setting::put('required_document_types', 'commercial_register', 'providers'); // the register is asked for in this case
+        Setting::put('required_document_types', 'commercial_register', 'providers'); // the register is asked for in this case
         $provider = $this->unsentProvider();
         $this->document($provider, DocumentStatus::Rejected);
         $service = app(ProviderService::class);

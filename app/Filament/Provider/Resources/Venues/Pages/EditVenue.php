@@ -11,7 +11,6 @@ use Filament\Actions\DeleteAction;
 use Filament\Actions\ViewAction;
 use Filament\Resources\Pages\EditRecord;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Facades\Storage;
 
 /** Edit through VenueService: a published / rejected venue goes back to review after saving. */
 class EditVenue extends EditRecord
@@ -46,16 +45,11 @@ class EditVenue extends EditRecord
 
     protected function handleRecordUpdate(Model $record, array $data): Model
     {
-        $oldCover = $record->cover_image;
         VenueForm::saveLogo($data);
         $service = app(VenueService::class);
 
         $venue = VenueResource::runService(fn () => $service->update($record, $data));
         $this->outcome = $service->outcome;
-
-        if ($oldCover && $oldCover !== $venue->cover_image && ! str_starts_with($oldCover, 'demo/')) {
-            Storage::disk('public')->delete($oldCover);
-        }
 
         return $venue;
     }

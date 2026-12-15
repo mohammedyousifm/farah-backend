@@ -66,7 +66,7 @@ class WalletTransactionResource extends Resource
             ->label(__($complaint ? 'admin.actions.compensate' : 'admin.actions.wallet_grant'))
             ->icon('heroicon-o-wallet')->color('warning')
             // Offered for customers only (the service refuses anyone else); $user is null on the list page, where the form asks for the customer.
-            ->visible(fn () => Act::can('wallet.manage') && (! $user || $user()->type === \App\Enums\UserType::Customer))
+            ->visible(fn () => Act::can('wallet.manage') && (! $user || $user()->type === UserType::Customer))
             ->modalDescription(function () use ($complaint) {
                 $text = __('admin.hints.wallet_grant', [
                     'max' => number_format((float) config('farah.wallet.max_grant'), 2),

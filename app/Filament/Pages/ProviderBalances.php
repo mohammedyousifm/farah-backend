@@ -10,6 +10,7 @@ use App\Filament\Support\Act;
 use App\Filament\Support\Fmt;
 use App\Models\Provider;
 use App\Services\SettlementService;
+use App\Support\LocalTime;
 use Filament\Actions\Action;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Toggle;
@@ -106,7 +107,7 @@ class ProviderBalances extends Page implements HasTable
                 Action::make('generate_settlement')->label(__('admin.actions.generate_settlement'))->icon('heroicon-o-document-currency-dollar')
                     ->visible(fn () => Act::can('settlements.manage'))
                     ->schema([
-                        DatePicker::make('until')->label(__('admin.fields.until'))->default(fn () => \App\Support\LocalTime::today())->required()
+                        DatePicker::make('until')->label(__('admin.fields.until'))->default(fn () => LocalTime::today())->required()
                             ->maxDate(now(config('farah.timezone'))->endOfDay())->helperText(__('admin.settlements.until_hint')),
                         Toggle::make('enforce_minimum')->label(__('admin.fields.enforce_minimum'))->default(true),
                     ])

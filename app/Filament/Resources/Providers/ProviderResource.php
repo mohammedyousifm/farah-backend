@@ -3,11 +3,8 @@
 namespace App\Filament\Resources\Providers;
 
 use App\Enums\InternalRating;
-use App\Enums\ProviderStatus;
 use App\Enums\ProviderType;
-use App\Enums\UserType;
 use App\Filament\Concerns\ModuleResource;
-use App\Filament\NavGroup;
 use App\Filament\Resources\Providers\Pages\CreateProvider;
 use App\Filament\Resources\Providers\Pages\EditProvider;
 use App\Filament\Resources\Providers\Pages\ListProviders;
@@ -26,12 +23,12 @@ use App\Models\Bank;
 use App\Models\City;
 use App\Models\Provider;
 use App\Models\User;
-use App\Services\OtpService;
 use App\Rules\CommercialRegister;
 use App\Rules\GoogleMapsLink;
 use App\Rules\VatNumber;
 use App\Services\KpiService;
 use App\Services\LedgerService;
+use App\Services\OtpService;
 use App\Support\Like;
 use App\Support\PhoneSearch;
 use Filament\Actions\EditAction;
@@ -57,6 +54,7 @@ use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
+use Illuminate\Validation\Rules\Password;
 
 class ProviderResource extends Resource
 {
@@ -145,7 +143,7 @@ class ProviderResource extends Resource
                             }
                         }),
                     TextInput::make('owner_password')->label(__('admin.providers.owner_password'))->password()->revealable()->required()
-                        ->rule(\Illuminate\Validation\Rules\Password::default())->autocomplete('new-password')
+                        ->rule(Password::default())->autocomplete('new-password')
                         ->helperText(__('admin.providers.owner_password_hint')),
                 ]),
                 Section::make(__('admin.providers.business'))->icon('heroicon-o-building-storefront')->columns(2)->columnSpanFull()->schema([
