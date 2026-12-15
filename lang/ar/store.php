@@ -5,8 +5,8 @@ return [
     'labels' => [
         'activity' => 'نشاط',
         'activities' => 'أنشطة',
-        'resource' => 'طاولة / مورد',
-        'resources' => 'طاولات / موارد',
+        'resource' => 'طاولة',
+        'resources' => 'طاولات',
         'media' => 'صورة أو فيديو',
         'medias' => 'صور وفيديو',
         'orders' => 'طلبات',
