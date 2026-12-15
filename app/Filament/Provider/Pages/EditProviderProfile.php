@@ -2,14 +2,13 @@
 
 namespace App\Filament\Provider\Pages;
 
+use App\Filament\Provider\Support\BankFields;
 use App\Filament\Provider\Support\ProviderAccess;
 use App\Filament\Support\SaudiInput;
 use App\Filament\Support\Fmt;
-use App\Models\Bank;
 use App\Models\City;
 use App\Models\Provider;
 use App\Rules\ArabicText;
-use App\Support\AdminEntry;
 use App\Rules\CommercialRegister;
 use App\Rules\VatNumber;
 use Filament\Facades\Filament;
@@ -56,13 +55,6 @@ class EditProviderProfile extends EditTenantProfile
         abort_unless(static::canView($this->tenant), 403);
     }
 
-    private function bankLocked(): bool
-    {
-        $admin = AdminEntry::admin();
-
-        return $admin !== null && ! $admin->can('settlements.manage');
-    }
-
     private function readOnly(): bool
     {
         return ! ProviderAccess::canManage('profile', 'profile.manage');
@@ -100,14 +92,10 @@ class EditProviderProfile extends EditTenantProfile
                     TextInput::make('website')->label(__('provider.fields.website'))->url()->rule('url:http,https')->maxLength(200)
                         ->placeholder('https://')->extraInputAttributes(['dir' => 'ltr']),
                 ]),
-                // Where payouts go: an admin working inside this dashboard changes it only if they could in the admin panel.
-                Tab::make(__('provider.profile.bank'))->icon('heroicon-o-building-library')->columns(3)->disabled(fn () => $this->bankLocked())->schema([
-                    // Picked from the banks the admin keeps (active ones), not typed.
-                    Select::make('bank_name')->label(__('provider.fields.bank_name'))->searchable()
-                        ->options(fn () => Bank::options($provider->bank_name))->placeholder(__('provider.profile.bank_placeholder')),
-                    TextInput::make('account_holder')->label(__('provider.fields.account_holder'))->maxLength(150),
-                    SaudiInput::iban()->label(__('provider.fields.iban'))->helperText(__('provider.profile.bank_hint')),
-                ]),
+                // Where payouts go, with the bank's IBAN certificate (BankFields): an admin working inside this
+                // dashboard changes it only if they could in the admin panel.
+                Tab::make(__('provider.profile.bank'))->icon('heroicon-o-building-library')->columns(2)->disabled(fn () => BankFields::locked())
+                    ->schema(BankFields::schema($provider)),
             ]),
         ]);
     }
@@ -126,7 +114,8 @@ class EditProviderProfile extends EditTenantProfile
         if (blank($record->cr_number) && filled($data['cr_number'] ?? null)) {
             $allowed[] = 'cr_number';
         }
-        $record->update(array_intersect_key($data, array_flip($allowed)));
+        $record->update(array_intersect_key($data, array_flip(array_diff($allowed, ['bank_name', 'account_holder', 'iban']))));
+        BankFields::save($record, $data);
 
         return $record;
     }

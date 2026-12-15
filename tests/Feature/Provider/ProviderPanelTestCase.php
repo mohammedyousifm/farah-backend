@@ -40,6 +40,9 @@ abstract class ProviderPanelTestCase extends ApiTestCase
 
         $this->owner = $this->customer('+966500000001', ['name' => 'Owner', 'email' => 'owner@example.com', 'password' => 'password']);
         $this->provider = $this->provider($this->owner, 'Layali');
+        // A business with its bank part complete (account + the bank's IBAN certificate), as the first step asks.
+        $this->provider->update(['bank_name' => 'Al Rajhi', 'account_holder' => 'Layali', 'iban' => 'SA0380000000608010167519']);
+        $this->provider->documents()->create(['type' => 'iban_letter', 'file_path' => 'providers/test/iban.pdf', 'status' => 'pending']);
         $this->venue = $this->venue($this->provider);
     }
 

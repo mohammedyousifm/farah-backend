@@ -178,7 +178,9 @@ return [
         'legal_hint' => 'As written in the commercial register and the VAT certificate.',
         'contact_hint' => 'The Farah team reaches the business on these. The number customers call is on the “Store” page.',
         'bank_placeholder' => 'Choose the bank',
-        'bank_hint' => 'Your payouts go here. Needed before the first settlement.',
+        'certificate_hint' => 'A bank certificate showing the IBAN and the account holder. PDF or image, up to 10 MB.',
+        'certificate_on_file' => 'The certificate is on file. Upload another file to replace it.',
+        'bank_hint' => 'Your payouts go here.',
         'status_title' => 'Account status',
         'status_text' => [
             'pending' => 'Complete the steps on the home page; the Farah team then reviews your request and tells you the result.',

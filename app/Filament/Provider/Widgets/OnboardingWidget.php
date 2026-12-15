@@ -13,6 +13,7 @@ use App\Filament\Provider\Pages\EditProviderProfile;
 use App\Filament\Provider\Pages\MyPlan;
 use App\Filament\Provider\Resources\Documents\DocumentResource;
 use App\Filament\Provider\Resources\Venues\VenueResource;
+use App\Filament\Provider\Support\BankFields;
 use App\Filament\Provider\Support\ProviderAccess;
 use App\Models\Provider;
 use App\Models\ProviderDocument;
@@ -51,7 +52,6 @@ class OnboardingWidget extends Widget
     /** Profile fields still empty, as translated labels. */
     public static function missingProfileFields(Provider $provider): array
     {
-        // Bank details are not asked here: they are needed for the first payout, not for the review.
         $fields = [
             'name_ar' => 'name_ar',
             'city_id' => 'city',
@@ -59,10 +59,11 @@ class OnboardingWidget extends Widget
             'cr_number' => 'cr_number',
         ];
 
-        return collect($fields)
+        // The bank account and the bank's IBAN certificate are part of the first step too (BankFields).
+        return [...collect($fields)
             ->filter(fn (string $label, string $attribute) => blank($provider->getAttribute($attribute)))
             ->map(fn (string $label) => __("provider.fields.{$label}"))
-            ->values()->all();
+            ->values()->all(), ...BankFields::missing($provider)];
     }
 
     /**

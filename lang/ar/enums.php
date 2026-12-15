@@ -11,7 +11,7 @@ return [
         'commercial_register' => 'السجل التجاري',
         'license' => 'ترخيص',
         'vat_certificate' => 'شهادة ضريبة القيمة المضافة',
-        'iban_letter' => 'خطاب الآيبان',
+        'iban_letter' => 'شهادة الآيبان',
         'other' => 'أخرى',
     ],
     'document_status' => ['pending' => 'بانتظار المراجعة', 'approved' => 'معتمد', 'rejected' => 'مرفوض', 'expired' => 'منتهي'],

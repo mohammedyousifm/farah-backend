@@ -245,7 +245,9 @@ class ProviderPanelTest extends ProviderPanelTestCase
             ->assertDontSee('provider.onboarding.');
 
         $missing = OnboardingWidget::missingProfileFields($this->provider->fresh());
-        $this->assertNotContains(__('provider.fields.iban'), $missing); // asked at the first payout, not for the review
+        // The bank account is part of the first step: this provider has none yet, so it is asked for.
+        $this->assertContains(__('provider.fields.iban'), $missing);
+        $this->assertContains(__('provider.fields.bank_name'), $missing);
         $this->assertSame([], OnboardingWidget::documentChecklist($this->provider)); // no extra request
         $this->assertSame([], OnboardingWidget::requiredDocuments($this->provider)); // no file is required by default
     }

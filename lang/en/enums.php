@@ -11,7 +11,7 @@ return [
         'commercial_register' => 'Commercial register',
         'license' => 'License',
         'vat_certificate' => 'VAT certificate',
-        'iban_letter' => 'IBAN letter',
+        'iban_letter' => 'IBAN certificate',
         'other' => 'Other',
     ],
     'document_status' => ['pending' => 'Awaiting review', 'approved' => 'Approved', 'rejected' => 'Rejected', 'expired' => 'Expired'],

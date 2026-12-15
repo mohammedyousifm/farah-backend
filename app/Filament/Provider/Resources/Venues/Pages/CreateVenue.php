@@ -5,6 +5,7 @@ namespace App\Filament\Provider\Resources\Venues\Pages;
 use App\Filament\Provider\Resources\Venues\Schemas\VenueForm;
 use App\Filament\Concerns\KeepsDraft;
 use App\Filament\Provider\Resources\Venues\VenueResource;
+use App\Filament\Provider\Support\BankFields;
 use App\Filament\Provider\Support\ProviderAccess;
 use App\Filament\Support\SaudiInput;
 use App\Models\City;
@@ -27,6 +28,7 @@ use Filament\Schemas\Components\Wizard\Step;
 use Filament\Support\Facades\FilamentView;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Arr;
 
 /** Creates the venue as a draft through VenueService, with its weekly working hours. */
 class CreateVenue extends CreateRecord
@@ -79,6 +81,9 @@ class CreateVenue extends CreateRecord
                     ...(blank($provider?->cr_number) ? [SaudiInput::digits('cr_number', 10)->label(__('provider.fields.cr_number'))->required()
                         ->rule(new CommercialRegister($provider?->id))] : []),
                 ]),
+            // Where the money goes, with the bank's IBAN certificate: part of this first step of the account.
+            ...($provider && ! BankFields::locked() ? [Step::make(__('provider.profile.bank'))->icon('heroicon-o-building-library')->columns(2)
+                ->schema(BankFields::schema($provider))] : []),
             // Short titles and no second line, so the steps fit in one row.
             ...$sections->map(fn (array $section, string $key) => Step::make($section['label'])
                 ->icon($section['icon'])
@@ -140,7 +145,7 @@ class CreateVenue extends CreateRecord
 
     protected function draftExcept(): array
     {
-        return ['logo'];
+        return ['logo', BankFields::CERTIFICATE];
     }
 
     public function getFooter(): ?View
@@ -157,8 +162,12 @@ class CreateVenue extends CreateRecord
         // The official details from the first step belong to the business; the name is the store's name too.
         $business = ['legal_name' => $data['legal_name'] ?? null, 'vat_number' => $data['vat_number'] ?? null];
         $crNumber = $data['cr_number'] ?? null;
-        unset($data['legal_name'], $data['vat_number'], $data['cr_number']);
+        $bank = Arr::only($data, ['bank_name', 'account_holder', 'iban', BankFields::CERTIFICATE]);
+        unset($data['legal_name'], $data['vat_number'], $data['cr_number'], $data['bank_name'], $data['account_holder'], $data['iban'], $data[BankFields::CERTIFICATE]);
         $provider = ProviderAccess::provider();
+        if ($provider && $bank !== []) {
+            BankFields::save($provider, $bank);
+        }
         // What sign-up would have asked for and this business still lacks: its register number, and its city
         // (the store's city). Never replaces a value that is already there.
         if ($provider) {
