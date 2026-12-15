@@ -197,8 +197,9 @@ class AppServiceProvider extends ServiceProvider
         $timezone = fn (): string => LocalTime::timezone();
 
         FilamentTimezone::set($timezone); // DateTimePicker: shown in local time, saved back as UTC
-        TextColumn::configureUsing(fn (TextColumn $column) => $column->timezone($timezone));
-        TextEntry::configureUsing(fn (TextEntry $entry) => $entry->timezone($timezone));
+        // An empty cell or line never shows as a blank: it says "none" (a column or entry may still set its own text).
+        TextColumn::configureUsing(fn (TextColumn $column) => $column->timezone($timezone)->placeholder(fn () => __('admin.no_value')));
+        TextEntry::configureUsing(fn (TextEntry $entry) => $entry->timezone($timezone)->placeholder(fn () => __('admin.no_value')));
         // Opening hours are wall-clock strings ("10:00"), not moments: they must not be shifted.
         TimePicker::configureUsing(fn (TimePicker $picker) => $picker->timezone(config('app.timezone')));
     }

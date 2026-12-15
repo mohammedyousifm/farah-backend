@@ -85,13 +85,13 @@ class ProviderBalances extends Page implements HasTable
             ->columns([
                 TextColumn::make('name_ar')->formatStateUsing(Fmt::localized('name'))->label(__('admin.fields.provider'))->searchable(['name_ar', 'name_en'])->weight('bold')
                     ->description(fn (Provider $r) => $r->iban ? (ProviderResource::seesIban() ? $r->iban : Fmt::maskIban($r->iban)) : __('admin.settlements.missing_iban')),
-                TextColumn::make('pending_balance')->label(__('admin.balances.pending'))->formatStateUsing($money)->sortable()
+                TextColumn::make('pending_balance')->label(__('admin.balances.pending'))->default(0)->formatStateUsing($money)->sortable()
                     ->color('warning')->summarize($sum()),
-                TextColumn::make('available_balance')->label(__('admin.balances.available'))->formatStateUsing($money)->sortable()
+                TextColumn::make('available_balance')->label(__('admin.balances.available'))->default(0)->formatStateUsing($money)->sortable()
                     ->weight('bold')->color('success')->summarize($sum()),
-                TextColumn::make('in_settlement_balance')->label(__('admin.balances.in_settlement'))->formatStateUsing($money)->sortable()
+                TextColumn::make('in_settlement_balance')->label(__('admin.balances.in_settlement'))->default(0)->formatStateUsing($money)->sortable()
                     ->summarize($sum()),
-                TextColumn::make('paid_out_balance')->label(__('admin.balances.paid_out'))->formatStateUsing(fn ($state) => Fmt::sar(-(float) $state))
+                TextColumn::make('paid_out_balance')->label(__('admin.balances.paid_out'))->default(0)->formatStateUsing(fn ($state) => Fmt::sar(-(float) $state))
                     ->sortable(),
             ])
             ->filters([
