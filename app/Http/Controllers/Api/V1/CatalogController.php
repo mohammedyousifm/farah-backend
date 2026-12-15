@@ -12,6 +12,7 @@ use App\Models\Category;
 use App\Models\City;
 use App\Models\Page;
 use App\Models\Sector;
+use App\Models\AppVersion;
 use App\Models\Setting;
 use App\Models\Venue;
 use App\Services\AvailabilityService;
@@ -39,8 +40,8 @@ class CatalogController extends Controller
                 'email' => Setting::get('support_email'),
             ],
             'min_app_version' => [
-                'ios' => Setting::get('min_app_version_ios'),
-                'android' => Setting::get('min_app_version_android'),
+                'ios' => AppVersion::minimum('ios'),
+                'android' => AppVersion::minimum('android'),
             ],
             'maintenance_mode' => (bool) Setting::get('maintenance_mode'),
             'order_payment_timeout_minutes' => (int) Setting::get('order_payment_timeout_minutes'),

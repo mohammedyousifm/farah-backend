@@ -55,8 +55,17 @@ return [
         'platform_name_ar' => 'فرة',
         'platform_name_en' => 'Farah',
         'maintenance_mode' => false,
-        'min_app_version_ios' => '1.0.0',
-        'min_app_version_android' => '1.0.0',
+        // on: a new release in the stores becomes the oldest version accepted (StoreReleases); versions live in app_versions
+        'force_update' => false,
+    ],
+
+    /*
+    | The app's ids in the two stores, read hourly by farah:store-releases to note the live version.
+    */
+    'stores' => [
+        'follow' => (bool) env('STORES_FOLLOW', true),
+        'android_id' => env('STORE_ANDROID_ID', 'sa.farah.farah_app'),
+        'ios_bundle' => env('STORE_IOS_BUNDLE', 'sa.farah.farahApp'),
     ],
 
     /*

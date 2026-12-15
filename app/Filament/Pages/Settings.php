@@ -50,8 +50,7 @@ class Settings extends Page
         'support_whatsapp' => ['app', 'string'],
         'support_email' => ['app', 'string'],
         'maintenance_mode' => ['app', 'bool'],
-        'min_app_version_ios' => ['app', 'string'],
-        'min_app_version_android' => ['app', 'string'],
+        'force_update' => ['app', 'bool'],
     ];
 
     public ?array $data = [];
@@ -125,10 +124,11 @@ class Settings extends Page
                         TextInput::make('support_phone')->label($label('support_phone'))->tel(),
                         TextInput::make('support_whatsapp')->label($label('support_whatsapp'))->tel()->helperText(__('admin.settings.hints.support_whatsapp')),
                         TextInput::make('support_email')->label($label('support_email'))->email(),
-                        TextInput::make('min_app_version_ios')->label($label('min_app_version_ios'))->regex('/^\d+\.\d+\.\d+$/'),
-                        TextInput::make('min_app_version_android')->label($label('min_app_version_android'))->regex('/^\d+\.\d+\.\d+$/'),
                         Toggle::make('maintenance_mode')->label($label('maintenance_mode'))->inline(false)
                             ->helperText(__('admin.settings.hints.maintenance_mode')),
+                        // The versions themselves are on their own page (app versions); this only lets the hourly store check raise the minimum.
+                        Toggle::make('force_update')->label($label('force_update'))->inline(false)
+                            ->helperText(__('admin.settings.hints.force_update')),
                     ]),
                 ]),
             ]);

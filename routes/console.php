@@ -138,3 +138,5 @@ $saudi = config('farah.timezone');
 Schedule::command('farah:prune')->dailyAt('03:30')->timezone($saudi)->withoutOverlapping();
 Schedule::command('farah:generate-settlements')->dailyAt('05:00')->timezone($saudi)->withoutOverlapping(); // = 02:00 UTC, as before
 Schedule::command('farah:plan-reminders')->dailyAt('09:00')->timezone($saudi)->withoutOverlapping();
+// The versions live in the two stores; raises the required minimum only while the forced update is on (StoreReleases).
+Schedule::command('farah:store-releases')->hourly()->withoutOverlapping(10);

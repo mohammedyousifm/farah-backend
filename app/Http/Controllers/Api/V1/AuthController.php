@@ -13,6 +13,7 @@ use App\Http\Requests\Api\Auth\RequestOtpRequest;
 use App\Http\Requests\Api\Auth\UpdateProfileRequest;
 use App\Http\Requests\Api\Auth\VerifyOtpRequest;
 use App\Http\Resources\UserResource;
+use App\Models\AppVersion;
 use App\Models\DeviceToken;
 use App\Models\Refund;
 use App\Models\User;
@@ -243,6 +244,13 @@ class AuthController extends Controller
         return response()->json(['message' => __('api.auth.deleted')]);
     }
 
+    private function appVersion(Request $request): ?string
+    {
+        $version = trim((string) $request->header('X-App-Version'));
+
+        return preg_match(AppVersion::FORMAT, $version) ? $version : null;
+    }
+
     public function storeDeviceToken(DeviceTokenRequest $request): JsonResponse
     {
         // A phone signed in to another account before: its pushes now belong to this account only.
@@ -250,7 +258,8 @@ class AuthController extends Controller
 
         $request->user()->deviceTokens()->updateOrCreate(
             ['token' => $request->token],
-            ['platform' => $request->platform, 'last_used_at' => now()],
+            // The version this phone runs: a release is required of everyone only once a real phone reports it (StoreReleases).
+            ['platform' => $request->platform, 'app_version' => $this->appVersion($request), 'last_used_at' => now()],
         );
 
         return response()->json(['message' => __('api.saved')], 201);
