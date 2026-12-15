@@ -37,11 +37,13 @@ class PaymentResource extends Resource
 
     protected static string $langKey = 'payments';
 
-    protected static string|\UnitEnum|null $navigationGroup = NavGroup::Orders;
+    protected static string|\UnitEnum|null $navigationGroup = NavGroup::Finance;
 
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-credit-card';
 
-    protected static ?int $navigationSort = 20;
+    protected static ?int $navigationSort = 70;
+
+    protected static bool $isGloballySearchable = false;
 
     protected static ?string $recordTitleAttribute = 'reference';
 
@@ -55,7 +57,7 @@ class PaymentResource extends Resource
     {
         return TextEntry::make($name)->label($label ?? __('admin.fields.payload'))->columnSpanFull()
             ->state(fn (Model $record) => filled($record->{$attribute})
-                ? json_encode($record->{$attribute}, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)
+                ? json_encode(\App\Support\Redactor::redact($record->{$attribute}), JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)
                 : null)
             ->formatStateUsing(fn (?string $state) => $state ? '<pre class="farah-json">'.e($state).'</pre>' : null)
             ->html()
@@ -98,7 +100,7 @@ class PaymentResource extends Resource
     {
         return $table
             ->modifyQueryUsing(fn (Builder $query) => $query->with('user')->withCount('orders'))
-            ->defaultSort('created_at', 'desc')
+            ->defaultSort('id', 'desc')
             ->columns([
                 TextColumn::make('reference')->label(__('admin.fields.reference'))->fontFamily('mono')->limit(13)->searchable(['reference', 'gateway_payment_id'])->copyable(),
                 TextColumn::make('user.name')->label(__('admin.fields.customer'))->placeholder(fn () => __('admin.no_value'))->searchable(query: fn (Builder $query, string $search) => $query->whereHas('user', fn ($u) => $u
@@ -113,7 +115,6 @@ class PaymentResource extends Resource
                     ->formatStateUsing(fn ($state) => Fmt::label('reasons', $state)),
                 TextColumn::make('created_at')->label(__('admin.fields.created_at'))->dateTime('Y-m-d H:i')->sortable(),
                 TextColumn::make('paid_at')->label(__('admin.fields.paid_at'))->dateTime('Y-m-d H:i')->placeholder(fn () => __('admin.no_value'))->sortable()->toggleable(),
-                TextColumn::make('created_at')->label(__('admin.fields.created_at'))->dateTime('Y-m-d H:i')->sortable()->toggleable(isToggledHiddenByDefault: true),
             ])
             ->filters([
                 SelectFilter::make('status')->label(__('admin.fields.status'))->options(PaymentStatus::class),

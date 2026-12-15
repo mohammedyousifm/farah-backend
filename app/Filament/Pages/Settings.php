@@ -29,21 +29,18 @@ class Settings extends Page
 
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-cog-6-tooth';
 
-    protected static ?int $navigationSort = 30;
+    protected static ?int $navigationSort = 10;
 
     protected static ?string $slug = 'settings';
 
     /** key => [group, cast] */
     public const FIELDS = [
         'vat_rate' => ['finance', 'float'],
-        'prices_include_vat' => ['finance', 'bool'],
         'settlement_hold_days' => ['finance', 'int'],
-        'settlement_cycle' => ['finance', 'string'],
         'settlement_min_amount' => ['finance', 'float'],
         'settlement_two_person' => ['finance', 'bool'],
         'wallet_daily_grant_per_customer' => ['finance', 'float'],
         'wallet_daily_grant_per_staff' => ['finance', 'float'],
-        'ledger_adjustment_max' => ['finance', 'float'],
         'max_pending_orders_per_customer' => ['orders', 'int'],
         'order_payment_timeout_minutes' => ['orders', 'int'],
         'max_bookings_per_order' => ['orders', 'int'],
@@ -51,8 +48,6 @@ class Settings extends Page
         'support_phone' => ['app', 'string'],
         'support_whatsapp' => ['app', 'string'],
         'support_email' => ['app', 'string'],
-        'platform_name_ar' => ['app', 'string'],
-        'platform_name_en' => ['app', 'string'],
         'maintenance_mode' => ['app', 'bool'],
         'min_app_version_ios' => ['app', 'string'],
         'min_app_version_android' => ['app', 'string'],
@@ -101,18 +96,13 @@ class Settings extends Page
             ->components([
                 Section::make(__('admin.settings.groups.finance'))->icon('heroicon-o-banknotes')->columns(2)->schema([
                     TextInput::make('vat_rate')->label($label('vat_rate'))->numeric()->minValue(0)->maxValue(100)->suffix('%')->required(),
-                    Toggle::make('prices_include_vat')->label($label('prices_include_vat'))->inline(false),
                     TextInput::make('settlement_hold_days')->label($label('settlement_hold_days'))->integer()->minValue(0)->maxValue(90)->required()
                         ->helperText(__('admin.settings.hints.settlement_hold_days')),
-                    Select::make('settlement_cycle')->label($label('settlement_cycle'))->required()
-                        ->options(collect(['weekly', 'biweekly', 'monthly'])->mapWithKeys(fn ($c) => [$c => __("admin.settings.cycles.{$c}")])),
                     TextInput::make('settlement_min_amount')->label($label('settlement_min_amount'))->numeric()->minValue(0)
                         ->suffix(__('admin.currency'))->required(),
                     TextInput::make('wallet_daily_grant_per_customer')->label($label('wallet_daily_grant_per_customer'))->numeric()->minValue(0)->maxValue(100000)
                         ->suffix(__('admin.currency'))->required(),
                     TextInput::make('wallet_daily_grant_per_staff')->label($label('wallet_daily_grant_per_staff'))->numeric()->minValue(0)->maxValue(1000000)
-                        ->suffix(__('admin.currency'))->required(),
-                    TextInput::make('ledger_adjustment_max')->label($label('ledger_adjustment_max'))->numeric()->minValue(1)->maxValue(1000000)
                         ->suffix(__('admin.currency'))->required(),
                     Toggle::make('settlement_two_person')->label($label('settlement_two_person'))->inline(false)
                         ->helperText(__('admin.settings.hints.settlement_two_person')),
@@ -130,8 +120,6 @@ class Settings extends Page
                         ->helperText(__('admin.settings.hints.required_document_types')),
                 ]),
                 Section::make(__('admin.settings.groups.app'))->icon('heroicon-o-device-phone-mobile')->columns(2)->schema([
-                    TextInput::make('platform_name_ar')->label($label('platform_name_ar'))->required(),
-                    TextInput::make('platform_name_en')->label($label('platform_name_en'))->required(),
                     TextInput::make('support_phone')->label($label('support_phone'))->tel(),
                     TextInput::make('support_whatsapp')->label($label('support_whatsapp'))->tel()->helperText(__('admin.settings.hints.support_whatsapp')),
                     TextInput::make('support_email')->label($label('support_email'))->email(),

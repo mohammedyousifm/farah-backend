@@ -8,6 +8,9 @@ use Filament\Widgets\Concerns\InteractsWithPageFilters;
 
 class SalesChart extends ChartWidget
 {
+    /** Figures load with the page; they do not ask the server again every few seconds. */
+    protected ?string $pollingInterval = null;
+
     protected static bool $isLazy = false;
 
     use InteractsWithPageFilters;

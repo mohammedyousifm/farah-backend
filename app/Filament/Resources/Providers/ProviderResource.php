@@ -132,7 +132,7 @@ class ProviderResource extends Resource
                             ->whereDoesntHave('ownedProvider')
                             ->where(fn ($q) => $q->where('name', 'like', Like::contains($search))->orWhere('phone', 'like', PhoneSearch::pattern($search))->orWhere('email', 'like', Like::contains($search)))
                             ->limit(20)->get()->mapWithKeys(fn (User $u) => [$u->id => $u->name.' ('.implode(' · ', array_filter([SaudiInput::localMobile($u->phone), $u->email])).')']))
-                        ->getOptionLabelUsing(fn ($value) => User::find($value)?->name),
+                        ->getOptionLabelUsing(fn ($value) => User::where('type', '!=', UserType::Admin->value)->whereDoesntHave('ownedProvider')->find($value)?->name),
                     Hidden::make('type')->default(ProviderType::Establishment->value),
                     TextInput::make('name_ar')->label(__('admin.fields.name_ar'))->required()->maxLength(255),
                     TextInput::make('name_en')->label(__('admin.fields.name_en'))->maxLength(255),
@@ -182,7 +182,6 @@ class ProviderResource extends Resource
                 Grid::make(1)->columnSpan(fn (Provider $r) => filled($r->logo) ? 2 : 3)->schema([
                     TextEntry::make('name_ar')->formatStateUsing(Fmt::localized('name'))->label(__('admin.fields.name'))->hiddenLabel()->weight('bold')->size('lg')
                         ->helperText(fn (Provider $r) => $r->name_en),
-                    TextEntry::make('type')->label(__('admin.fields.provider_type'))->hiddenLabel()->badge(),
                 ]),
                 TextEntry::make('status')->label(__('admin.fields.status'))->badge()
                     ->formatStateUsing(fn ($state, Provider $record) => $record->isDraft() ? __('admin.providers.draft') : $state->getLabel())
@@ -214,7 +213,10 @@ class ProviderResource extends Resource
             Section::make(__('admin.tabs.bank'))->icon('heroicon-o-building-library')->compact()->schema([
                 TextEntry::make('bank_name')->label(__('admin.fields.bank_name'))->placeholder(fn () => __('admin.no_value')),
                 TextEntry::make('account_holder')->label(__('admin.fields.account_holder'))->placeholder(fn () => __('admin.no_value')),
-                TextEntry::make('iban')->label(__('admin.fields.iban'))->placeholder(fn () => __('admin.no_value'))->copyable()->fontFamily('mono'),
+                TextEntry::make('iban')->label(__('admin.fields.iban'))->placeholder(fn () => __('admin.no_value'))->fontFamily('mono')
+                    // In full for finance only; everyone else sees the last four characters.
+                    ->formatStateUsing(fn (?string $state) => static::seesIban() ? $state : Fmt::maskIban($state))
+                    ->copyable(fn () => static::seesIban()),
             ]),
             Section::make(__('admin.tabs.balances'))->icon('heroicon-o-banknotes')->compact()->columnSpanFull()->columns(6)
                 ->visible(fn () => auth()->user()?->can('ledger.view') || auth()->user()?->can('settlements.view'))
@@ -241,6 +243,13 @@ class ProviderResource extends Resource
         ]);
     }
 
+    public static function seesIban(): bool
+    {
+        $user = auth()->user();
+
+        return (bool) ($user?->can('settlements.view') || $user?->can('settlements.manage'));
+    }
+
     /** Cached per request so the six balance entries run the queries once. */
     public static function balances(Provider $provider): array
     {
@@ -264,7 +273,6 @@ class ProviderResource extends Resource
                         ->orWhere('phone', 'like', PhoneSearch::pattern($search))->orWhere('email', 'like', Like::contains($search))))
                     // Two requests with the same name are told apart by the register number and the owner's mobile.
                     ->description(fn (Provider $r) => collect([$r->name_en, $r->cr_number, Fmt::phone($r->phone)])->filter()->implode(' · ')),
-                TextColumn::make('type')->label(__('admin.fields.provider_type'))->badge(),
                 TextColumn::make('status')->label(__('admin.fields.status'))->badge()
                     ->formatStateUsing(fn ($state, Provider $r) => $r->isDraft() ? __('admin.providers.draft') : $state->getLabel())
                     ->color(fn ($state, Provider $r) => $r->isDraft() ? 'gray' : $state->getColor()),
@@ -283,8 +291,6 @@ class ProviderResource extends Resource
                 TextColumn::make('created_at')->label(__('admin.fields.created_at'))->date()->sortable(),
             ])
             ->filters([
-                SelectFilter::make('status')->label(__('admin.fields.status'))->options(ProviderStatus::class),
-                SelectFilter::make('type')->label(__('admin.fields.provider_type'))->options(ProviderType::class),
                 SelectFilter::make('internal_rating')->label(__('admin.fields.internal_rating'))->options(InternalRating::class),
                 SelectFilter::make('city_id')->label(__('admin.fields.city'))->relationship('city', 'name_ar')->getOptionLabelFromRecordUsing(fn ($record) => Fmt::tr($record, 'name')),
                 SelectFilter::make('sector')->label(__('admin.fields.sector'))->relationship('sectors', 'name_ar')->getOptionLabelFromRecordUsing(fn ($record) => Fmt::tr($record, 'name')),

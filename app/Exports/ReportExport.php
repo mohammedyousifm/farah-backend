@@ -40,7 +40,9 @@ class ReportExport implements FromArray, ShouldAutoSize, WithColumnFormatting, W
     public function array(): array
     {
         $keys = array_keys($this->report['columns']);
-        $line = fn (array $row) => array_map(fn ($k) => $row[$k] ?? null, $keys);
+        // A text cell that starts like a formula (a provider can name itself "=…") is written as plain text.
+        $safe = fn ($v) => is_string($v) && $v !== '' && in_array($v[0], ['=', '+', '-', '@', "\t", "\r"], true) && ! is_numeric($v) ? "'".$v : $v;
+        $line = fn (array $row) => array_map(fn ($k) => $safe($row[$k] ?? null), $keys);
 
         $rows = array_map($line, $this->report['rows']);
         if ($this->report['totals']) {

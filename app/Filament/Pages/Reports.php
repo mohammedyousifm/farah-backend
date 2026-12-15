@@ -30,11 +30,11 @@ use Maatwebsite\Excel\Facades\Excel;
  */
 class Reports extends Page
 {
-    protected static string|\UnitEnum|null $navigationGroup = NavGroup::Reports;
+    protected static string|\UnitEnum|null $navigationGroup = null;
 
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-chart-bar-square';
 
-    protected static ?int $navigationSort = 10;
+    protected static ?int $navigationSort = 40;
 
     protected static ?string $slug = 'reports';
 

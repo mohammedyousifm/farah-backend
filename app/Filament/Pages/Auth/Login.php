@@ -34,8 +34,15 @@ class Login extends BaseLogin
 
         // Filament's own limit is per address. This one follows the account, so guesses spread over many
         // addresses are stopped too: 10 wrong passwords for one e-mail pause that e-mail for 15 minutes.
-        $account = 'panel-login:'.sha1(Str::lower(trim((string) ($this->data['email'] ?? ''))));
-        if (RateLimiter::tooManyAttempts($account, self::ACCOUNT_ATTEMPTS)) {
+        // Counted per e-mail and address, so a stranger cannot keep an admin locked out from elsewhere;
+        // the e-mail alone is paused only after many more wrong tries from all addresses together.
+        $email = sha1(Str::lower(trim((string) ($this->data['email'] ?? ''))));
+        $account = 'panel-login:'.$email.':'.sha1((string) request()->ip());
+        $global = 'panel-login-all:'.$email;
+        if (RateLimiter::tooManyAttempts($global, self::ACCOUNT_ATTEMPTS * 5)) {
+            $account = $global;
+        }
+        if (RateLimiter::tooManyAttempts($account, $account === $global ? self::ACCOUNT_ATTEMPTS * 5 : self::ACCOUNT_ATTEMPTS)) {
             $this->data['password'] = null;
             $this->resetErrorBag();
             Notification::make()->danger()
@@ -58,6 +65,9 @@ class Login extends BaseLogin
             return $response;
         } catch (ValidationException $e) {
             RateLimiter::hit($account, self::ACCOUNT_LOCK_SECONDS);
+            if ($account !== $global) {
+                RateLimiter::hit($global, self::ACCOUNT_LOCK_SECONDS);
+            }
 
             throw $e;
         } finally {

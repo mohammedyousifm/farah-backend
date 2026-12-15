@@ -8,7 +8,6 @@ use App\Filament\Resources\Sectors\Pages\CreateSector;
 use App\Filament\Resources\Sectors\Pages\EditSector;
 use App\Filament\Resources\Sectors\Pages\ListSectors;
 use App\Filament\Resources\Sectors\RelationManagers\CategoriesRelationManager;
-use App\Filament\Resources\Sectors\RelationManagers\FieldsRelationManager;
 use App\Filament\Support\Upload;
 use App\Models\Sector;
 use Filament\Actions\EditAction;
@@ -36,11 +35,11 @@ class SectorResource extends Resource
 
     protected static string $langKey = 'sectors';
 
-    protected static string|\UnitEnum|null $navigationGroup = null;
+    protected static string|\UnitEnum|null $navigationGroup = NavGroup::System;
 
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-squares-2x2';
 
-    protected static ?int $navigationSort = 30;
+    protected static ?int $navigationSort = 20;
 
     public static function form(Schema $schema): Schema
     {
@@ -75,7 +74,6 @@ class SectorResource extends Resource
                 TextColumn::make('name_ar')->label(__('admin.fields.name_ar'))->searchable()->weight('bold'),
                 TextColumn::make('name_en')->label(__('admin.fields.name_en'))->searchable(),
                 TextColumn::make('categories_count')->label(__('admin.resources.categories.plural'))->counts('categories')->badge(),
-                TextColumn::make('fields_count')->label(__('admin.fields.dynamic_fields'))->counts('fields')->badge()->color('info'),
                 TextColumn::make('activities_count')->label(__('admin.fields.activities'))->counts('activities')->badge()->color('gray'),
                 IconColumn::make('requires_license')->label(__('admin.fields.requires_license'))->boolean(),
                 ToggleColumn::make('is_active')->label(__('admin.fields.is_active'))->disabled(fn () => ! static::canManage()),
@@ -85,7 +83,7 @@ class SectorResource extends Resource
 
     public static function getRelations(): array
     {
-        return [CategoriesRelationManager::class, FieldsRelationManager::class];
+        return [CategoriesRelationManager::class];
     }
 
     public static function getPages(): array

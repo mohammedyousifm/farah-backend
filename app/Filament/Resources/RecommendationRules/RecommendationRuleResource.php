@@ -39,7 +39,10 @@ class RecommendationRuleResource extends Resource
 
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-sparkles';
 
-    protected static ?int $navigationSort = 40;
+    protected static ?int $navigationSort = 93;
+
+    /** Tuning for engineers: reached by address, not from the sidebar. */
+    protected static bool $shouldRegisterNavigation = false;
 
     /** @return array<string, string> */
     public static function strategies(): array

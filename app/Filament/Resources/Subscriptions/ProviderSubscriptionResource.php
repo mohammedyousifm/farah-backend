@@ -44,7 +44,7 @@ class ProviderSubscriptionResource extends Resource
 
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-identification';
 
-    protected static ?int $navigationSort = 71;
+    protected static ?int $navigationSort = 60;
 
     public static function canCreate(): bool
     {

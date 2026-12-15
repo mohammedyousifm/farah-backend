@@ -74,7 +74,7 @@ class AdminPanelProvider extends PanelProvider
             // The bell: everything this person was notified about. New rows and the badge refresh every 15 s
             // without a reload; each row has an "Open" button to its record; Clear / × archive (AdminNotifications).
             ->databaseNotifications(livewireComponent: AdminNotifications::class, isLazy: false) // renders with the page: one Livewire request less
-            ->databaseNotificationsPolling('15s')
+            ->databaseNotificationsPolling('60s')
             ->authenticatedRoutes(fn () => Route::get('notifications/{id}/open', [AdminNotificationController::class, 'open'])->name('notifications.open'))
             // Leaving a half-filled form asks first.
             ->unsavedChangesAlerts()

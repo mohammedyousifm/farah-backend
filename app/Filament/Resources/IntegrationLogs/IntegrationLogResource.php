@@ -36,7 +36,10 @@ class IntegrationLogResource extends Resource
 
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-arrows-right-left';
 
-    protected static ?int $navigationSort = 50;
+    protected static ?int $navigationSort = 92;
+
+    /** Technical log: reached by address, not from the sidebar. */
+    protected static bool $shouldRegisterNavigation = false;
 
     public static function readOnly(): bool
     {

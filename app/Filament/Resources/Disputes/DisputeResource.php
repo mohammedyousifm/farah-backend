@@ -49,11 +49,14 @@ class DisputeResource extends Resource
 
     protected static string $langKey = 'disputes';
 
-    protected static string|\UnitEnum|null $navigationGroup = NavGroup::Orders;
+    protected static string|\UnitEnum|null $navigationGroup = NavGroup::Finance;
 
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-scale';
 
-    protected static ?int $navigationSort = 40;
+    protected static ?int $navigationSort = 90;
+
+    /** Nothing in the product opens a dispute: kept out of the sidebar. */
+    protected static bool $shouldRegisterNavigation = false;
 
     protected static ?string $recordTitleAttribute = 'number';
 

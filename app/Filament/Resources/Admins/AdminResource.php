@@ -46,11 +46,17 @@ class AdminResource extends Resource
 
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-user-circle';
 
-    protected static ?int $navigationSort = 10;
+    protected static ?int $navigationSort = 50;
 
     protected static ?string $recordTitleAttribute = 'name';
 
     protected static bool $isGloballySearchable = false;
+
+    /** Admin accounts and roles decide everything else: only the super admin changes them (others may look). */
+    public static function canManage(): bool
+    {
+        return (bool) auth()->user()?->hasRole('super_admin');
+    }
 
     public static function getEloquentQuery(): Builder
     {
@@ -59,7 +65,10 @@ class AdminResource extends Resource
 
     public static function canDelete(Model $record): bool
     {
-        return $record->getKey() !== auth()->id() && static::canManage();
+        // Never the last active super admin: nobody could manage the panel after that.
+        $lastSuper = $record->hasRole('super_admin') && ! User::role('super_admin')->where('status', UserStatus::Active)->whereKeyNot($record->getKey())->exists();
+
+        return $record->getKey() !== auth()->id() && static::canManage() && ! $lastSuper;
     }
 
     public static function roleLabel(string $name): string

@@ -150,7 +150,7 @@ class WalletService
             throw new BusinessException(__('api.wallet.note_required'), 'note_required');
         }
 
-        return DB::transaction(function () use ($original, $by, $reason) {
+        $reversal = DB::transaction(function () use ($original, $by, $reason) {
             $user = User::withTrashed()->whereKey($original->user_id)->lockForUpdate()->firstOrFail();
 
             if (WalletTransaction::where('reverses_id', $original->id)->exists()) {
@@ -168,6 +168,10 @@ class WalletService
                 'order_id' => $original->order_id,
             ]);
         });
+
+        AuditLog::record('wallet.reversed', User::withTrashed()->findOrFail($original->user_id), [], ['amount' => $original->amount, 'reverses_id' => $original->id, 'note' => Str::limit($reason, 200)]);
+
+        return $reversal;
     }
 
     /** Additions made by staff since the start of today in Saudi time, net of the ones reversed today. */

@@ -32,11 +32,14 @@ class WebhookEventResource extends Resource
 
     protected static string $langKey = 'webhook_events';
 
-    protected static string|\UnitEnum|null $navigationGroup = NavGroup::Finance;
+    protected static string|\UnitEnum|null $navigationGroup = NavGroup::System;
 
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-bolt';
 
-    protected static ?int $navigationSort = 80;
+    protected static ?int $navigationSort = 91;
+
+    /** Raw gateway messages, for technical checks: reached by address, not from the sidebar. */
+    protected static bool $shouldRegisterNavigation = false;
 
     public static function readOnly(): bool
     {
@@ -62,7 +65,7 @@ class WebhookEventResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
-            ->defaultSort('created_at', 'desc')
+            ->defaultSort('id', 'desc')
             ->columns([
                 TextColumn::make('created_at')->label(__('admin.fields.received_at'))->dateTime('Y-m-d H:i:s')->sortable(),
                 TextColumn::make('gateway')->label(__('admin.fields.gateway'))->badge()->color('gray'),

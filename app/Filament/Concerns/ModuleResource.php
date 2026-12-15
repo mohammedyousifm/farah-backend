@@ -47,6 +47,12 @@ trait ModuleResource
         return static::canManage() ? Response::allow() : Response::deny();
     }
 
+    /** The top search box shows a few matches per kind, not fifty. */
+    public static function getGlobalSearchResultsLimit(): int
+    {
+        return 8;
+    }
+
     public static function canManage(): bool
     {
         return (bool) auth()->user()?->can(static::$permissionModule.'.manage');

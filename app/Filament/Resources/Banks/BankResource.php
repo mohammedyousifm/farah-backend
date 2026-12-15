@@ -33,7 +33,7 @@ class BankResource extends Resource
 
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-building-library';
 
-    protected static ?int $navigationSort = 31;
+    protected static ?int $navigationSort = 40;
 
     public static function form(Schema $schema): Schema
     {
@@ -59,8 +59,9 @@ class BankResource extends Resource
                 EditAction::make()
                     // Providers keep the bank by its Arabic name: renaming the bank renames it for them too.
                     ->after(function (Bank $record): void {
-                        $old = $record->getOriginal('name_ar');
-                        if ($old !== $record->name_ar) {
+                        // After the save getOriginal() already holds the new name: the earlier one is in getPrevious().
+                        $old = $record->getPrevious()['name_ar'] ?? null;
+                        if (filled($old) && $old !== $record->name_ar) {
                             Provider::withTrashed()->where('bank_name', $old)->update(['bank_name' => $record->name_ar]);
                         }
                     }),

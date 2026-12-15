@@ -44,11 +44,11 @@ class OrderResource extends Resource
 
     protected static string $langKey = 'orders';
 
-    protected static string|\UnitEnum|null $navigationGroup = NavGroup::Orders;
+    protected static string|\UnitEnum|null $navigationGroup = null;
 
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-shopping-bag';
 
-    protected static ?int $navigationSort = 10;
+    protected static ?int $navigationSort = 20;
 
     protected static ?string $recordTitleAttribute = 'number';
 
@@ -121,9 +121,8 @@ class OrderResource extends Resource
                 TextEntry::make('customer_email_display')->label(__('admin.fields.email'))
                     ->state(fn (Order $r) => $r->user?->email ?? $r->customer_email)->placeholder(fn () => __('admin.no_value')),
             ]),
-            Section::make(__('admin.orders.amounts'))->columnSpan(2)->columns(4)->schema([
+            Section::make(__('admin.orders.amounts'))->columnSpan(2)->columns(3)->schema([
                 TextEntry::make('subtotal')->label(__('admin.fields.subtotal'))->formatStateUsing(static::money()),
-                TextEntry::make('discount')->label(__('admin.fields.discount'))->formatStateUsing(static::money()),
                 TextEntry::make('vat_amount')->label(__('admin.fields.vat_amount'))->formatStateUsing(static::money()),
                 TextEntry::make('total')->label(__('admin.fields.total'))->formatStateUsing(static::money())->weight('bold'),
                 TextEntry::make('refunded_amount')->label(__('admin.fields.refunded_amount'))->formatStateUsing(static::money())
@@ -150,10 +149,6 @@ class OrderResource extends Resource
                 TextEntry::make('payment.status')->label(__('admin.fields.payment_status'))->badge()->placeholder(fn () => __('admin.no_value')),
                 TextEntry::make('payment.paid_at')->label(__('admin.fields.paid_at'))->dateTime()->placeholder(fn () => __('admin.no_value')),
             ]),
-            Section::make(__('admin.orders.accounting'))->columnSpanFull()->columns(2)->collapsible()->schema([
-                TextEntry::make('accounting_ref')->label(__('admin.fields.accounting_ref'))->placeholder(__('admin.orders.not_synced')),
-                TextEntry::make('accounting_synced_at')->label(__('admin.fields.accounting_synced_at'))->dateTime()->placeholder(fn () => __('admin.no_value')),
-            ]),
         ]);
     }
 
@@ -175,10 +170,8 @@ class OrderResource extends Resource
                 TextColumn::make('venue.name_ar')->formatStateUsing(Fmt::localized('venue.name'))->label(__('admin.fields.venue'))->limit(30)
                     ->searchable(query: fn (Builder $query, string $search) => $query->whereHas('venue', fn ($v) => $v->where('name_ar', 'like', Like::contains($search))->orWhere('name_en', 'like', Like::contains($search)))),
                 TextColumn::make('provider.name_ar')->formatStateUsing(Fmt::localized('provider.name'))->label(__('admin.fields.provider'))->limit(25)->toggleable(),
-                TextColumn::make('total')->label(__('admin.fields.total'))->formatStateUsing(static::money())->sortable()
-                    ->summarize(Sum::make()->label('')->formatStateUsing(static::money())),
-                TextColumn::make('commission_amount')->label(__('admin.fields.commission'))->formatStateUsing(static::money())->sortable()->toggleable()
-                    ->summarize(Sum::make()->label('')->formatStateUsing(static::money())),
+                TextColumn::make('total')->label(__('admin.fields.total'))->formatStateUsing(static::money())->sortable(),
+                TextColumn::make('commission_amount')->label(__('admin.fields.commission'))->formatStateUsing(static::money())->sortable()->toggleable(),
                 TextColumn::make('status')->label(__('admin.fields.status'))->badge(),
                 TextColumn::make('channel')->label(__('admin.fields.channel'))->badge()->color('gray')
                     ->formatStateUsing(fn ($state) => __("admin.orders.channels.{$state}")),

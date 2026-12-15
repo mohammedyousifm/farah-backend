@@ -39,7 +39,7 @@ class ReviewResource extends Resource
 
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-star';
 
-    protected static ?int $navigationSort = 20;
+    protected static ?int $navigationSort = 30;
 
     public static function canCreate(): bool
     {
@@ -87,7 +87,7 @@ class ReviewResource extends Resource
 
         return $table
             ->modifyQueryUsing(fn (Builder $query) => $query->with(['user', 'venue', 'provider', 'order'])->withCount('reports'))
-            ->defaultSort('created_at', 'desc')
+            ->defaultSort('id', 'desc')
             ->columns([
                 TextColumn::make('rating')->label(__('admin.fields.rating'))->formatStateUsing(fn ($state) => static::stars($state))
                     ->color(fn ($state) => $state <= 2 ? 'danger' : 'warning')->sortable(),

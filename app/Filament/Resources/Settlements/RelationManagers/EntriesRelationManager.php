@@ -3,7 +3,7 @@
 namespace App\Filament\Resources\Settlements\RelationManagers;
 
 use App\Filament\Concerns\ModuleRelationManager;
-use App\Filament\Resources\Ledger\LedgerEntryResource;
+use App\Filament\Support\LedgerColumns;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
@@ -33,6 +33,6 @@ class EntriesRelationManager extends RelationManager
         return $table
             ->modifyQueryUsing(fn (Builder $query) => $query->with(['order', 'settlement']))
             ->defaultSort('id')
-            ->columns(LedgerEntryResource::columns(withProvider: false));
+            ->columns(LedgerColumns::columns(withProvider: false));
     }
 }

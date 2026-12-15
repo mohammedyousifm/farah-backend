@@ -45,11 +45,11 @@ class WalletTransactionResource extends Resource
 
     protected static ?string $slug = 'wallet';
 
-    protected static string|\UnitEnum|null $navigationGroup = NavGroup::Finance;
+    protected static string|\UnitEnum|null $navigationGroup = NavGroup::Support;
 
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-wallet';
 
-    protected static ?int $navigationSort = 65;
+    protected static ?int $navigationSort = 40;
 
     public static function readOnly(): bool
     {
@@ -65,7 +65,8 @@ class WalletTransactionResource extends Resource
         return Action::make($name)
             ->label(__($complaint ? 'admin.actions.compensate' : 'admin.actions.wallet_grant'))
             ->icon('heroicon-o-wallet')->color('warning')
-            ->visible(fn () => Act::can('wallet.manage'))
+            // Offered for customers only (the service refuses anyone else); $user is null on the list page, where the form asks for the customer.
+            ->visible(fn () => Act::can('wallet.manage') && (! $user || $user()->type === \App\Enums\UserType::Customer))
             ->modalDescription(function () use ($complaint) {
                 $text = __('admin.hints.wallet_grant', [
                     'max' => number_format((float) config('farah.wallet.max_grant'), 2),

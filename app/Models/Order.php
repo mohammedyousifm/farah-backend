@@ -170,7 +170,7 @@ class Order extends Model
 
     public function customerDisplayName(): string
     {
-        return $this->user?->name ?? $this->customer_name ?? '-';
+        return $this->user?->name ?? $this->customer_name ?? __('admin.no_value');
     }
 
     public function user(): BelongsTo

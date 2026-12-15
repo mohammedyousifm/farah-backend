@@ -38,7 +38,7 @@ class ListProviders extends ListRecords
         // Stores sent for review, whatever the state of their company.
         $tabs['store_review'] = Tab::make(__('admin.providers.store_review_tab'))
             ->modifyQueryUsing(fn ($query) => $query->whereHas('venues', fn ($q) => $q->where('status', VenueStatus::PendingReview)))
-            ->badge(fn () => app(KpiService::class)->queue()['venues'] ?: null)
+            ->badge(fn () => ProviderResource::getEloquentQuery()->whereHas('venues', fn ($q) => $q->where('status', VenueStatus::PendingReview))->count() ?: null)
             ->badgeColor('warning');
 
         return $tabs;

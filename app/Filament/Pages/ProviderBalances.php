@@ -34,7 +34,7 @@ class ProviderBalances extends Page implements HasTable
 
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-scale';
 
-    protected static ?int $navigationSort = 55;
+    protected static ?int $navigationSort = 10;
 
     protected static ?string $slug = 'provider-balances';
 
@@ -84,7 +84,7 @@ class ProviderBalances extends Page implements HasTable
             ->defaultSort('available_balance', 'desc')
             ->columns([
                 TextColumn::make('name_ar')->formatStateUsing(Fmt::localized('name'))->label(__('admin.fields.provider'))->searchable(['name_ar', 'name_en'])->weight('bold')
-                    ->description(fn (Provider $r) => $r->iban ?: __('admin.settlements.missing_iban')),
+                    ->description(fn (Provider $r) => $r->iban ? (ProviderResource::seesIban() ? $r->iban : Fmt::maskIban($r->iban)) : __('admin.settlements.missing_iban')),
                 TextColumn::make('pending_balance')->label(__('admin.balances.pending'))->formatStateUsing($money)->sortable()
                     ->color('warning')->summarize($sum()),
                 TextColumn::make('available_balance')->label(__('admin.balances.available'))->formatStateUsing($money)->sortable()
@@ -106,7 +106,7 @@ class ProviderBalances extends Page implements HasTable
                 Action::make('generate_settlement')->label(__('admin.actions.generate_settlement'))->icon('heroicon-o-document-currency-dollar')
                     ->visible(fn () => Act::can('settlements.manage'))
                     ->schema([
-                        DatePicker::make('until')->label(__('admin.fields.until'))->default(now()->toDateString())->required()
+                        DatePicker::make('until')->label(__('admin.fields.until'))->default(fn () => \App\Support\LocalTime::today())->required()
                             ->maxDate(now(config('farah.timezone'))->endOfDay())->helperText(__('admin.settlements.until_hint')),
                         Toggle::make('enforce_minimum')->label(__('admin.fields.enforce_minimum'))->default(true),
                     ])

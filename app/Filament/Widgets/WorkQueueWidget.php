@@ -12,6 +12,9 @@ use Filament\Widgets\StatsOverviewWidget\Stat;
 /** Items waiting for an admin decision; each card links to its work-queue. */
 class WorkQueueWidget extends StatsOverviewWidget
 {
+    /** Figures load with the page; they do not ask the server again every few seconds. */
+    protected ?string $pollingInterval = null;
+
     protected static bool $isLazy = false;
 
     protected static bool $isDiscovered = false;
@@ -40,12 +43,11 @@ class WorkQueueWidget extends StatsOverviewWidget
         $cards = [
             'providers' => ['providers?tab=pending', 'heroicon-o-building-storefront', 'providers'],
             'documents' => ['provider-documents', 'heroicon-o-document-check', 'documents'],
-            'venues' => ['venues?tab=pending_review', 'heroicon-o-map-pin', 'venues'],
+            'venues' => ['providers?tab=store_review', 'heroicon-o-building-storefront', 'providers'],
             'activities' => ['venues?tab=all&filters[pending_activities][isActive]=1', 'heroicon-o-puzzle-piece', 'venues'],
             'sector_requests' => ['sector-requests', 'heroicon-o-squares-plus', 'sectors'],
             'subscriptions' => ['subscriptions?filters[status][value]=pending', 'heroicon-o-rectangle-stack', 'plans'],
             'refunds' => ['refunds', 'heroicon-o-arrow-uturn-left', 'refunds'],
-            'disputes' => ['disputes', 'heroicon-o-scale', 'disputes'],
             'complaints' => ['complaints', 'heroicon-o-chat-bubble-left-right', 'complaints'],
             'settlements' => ['settlements?tab=pending_approval', 'heroicon-o-building-library', 'settlements'],
         ];

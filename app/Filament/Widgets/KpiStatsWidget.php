@@ -10,6 +10,9 @@ use Filament\Widgets\StatsOverviewWidget\Stat;
 
 class KpiStatsWidget extends StatsOverviewWidget
 {
+    /** Figures load with the page; they do not ask the server again every few seconds. */
+    protected ?string $pollingInterval = null;
+
     protected static bool $isLazy = false;
 
     use InteractsWithPageFilters;

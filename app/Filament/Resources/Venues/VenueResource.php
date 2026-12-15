@@ -173,7 +173,7 @@ class VenueResource extends Resource
                     TextEntry::make('min_age')->label(__('admin.fields.min_age'))->placeholder(fn () => __('admin.no_value')),
                     TextEntry::make('min_price')->label(__('admin.fields.min_price'))->formatStateUsing(fn ($state) => Fmt::sar($state)),
                     TextEntry::make('advance_booking_days')->label(__('admin.fields.advance_booking_days')),
-                    TextEntry::make('refund_policy')->label(__('admin.fields.refund_policy'))->formatStateUsing(fn ($state) => Fmt::label('venues.refund_policies', $state))
+                    TextEntry::make('refund_policy')->hidden()->label(__('admin.fields.refund_policy'))->formatStateUsing(fn ($state) => Fmt::label('venues.refund_policies', $state))
                         ->helperText(fn (Venue $r) => $r->refund_policy_note),
                     TextEntry::make('views_count')->label(__('admin.fields.views'))->numeric(),
                     TextEntry::make('rating_avg')->label(__('admin.fields.rating'))

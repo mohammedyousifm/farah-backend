@@ -30,7 +30,7 @@ class ListSettlements extends ListRecords
                 ->visible($can)
                 ->modalDescription(__('admin.hints.generate_all_settlements'))
                 ->schema([
-                    DatePicker::make('until')->label(__('admin.fields.until'))->default(now()->subDay()->toDateString())->required()
+                    DatePicker::make('until')->label(__('admin.fields.until'))->default(fn () => \App\Support\LocalTime::now()->subDay()->toDateString())->required()
                         ->maxDate(now(config('farah.timezone'))->endOfDay())->helperText(__('admin.settlements.until_hint')),
                 ])
                 ->action(function (array $data) {
@@ -46,7 +46,7 @@ class ListSettlements extends ListRecords
                 ->schema([
                     Select::make('provider_id')->label(__('admin.fields.provider'))->required()->searchable()
                         ->options(fn () => Provider::where('status', ProviderStatus::Approved)->orderBy('name_ar')->pluck('name_ar', 'id')),
-                    DatePicker::make('until')->label(__('admin.fields.until'))->default(now()->toDateString())->required()
+                    DatePicker::make('until')->label(__('admin.fields.until'))->default(fn () => \App\Support\LocalTime::today())->required()
                         ->maxDate(now(config('farah.timezone'))->endOfDay())->helperText(__('admin.settlements.until_hint')),
                     Toggle::make('enforce_minimum')->label(__('admin.fields.enforce_minimum'))->default(true),
                 ])
@@ -63,7 +63,8 @@ class ListSettlements extends ListRecords
     {
         $tabs = ['all' => Tab::make(__('admin.tabs.all'))];
 
-        foreach (SettlementStatus::cases() as $status) {
+        // "Draft" is never used: a settlement starts as awaiting approval.
+        foreach (array_filter(SettlementStatus::cases(), fn ($s) => $s !== SettlementStatus::Draft) as $status) {
             $tabs[$status->value] = Tab::make($status->getLabel())
                 ->modifyQueryUsing(fn ($query) => $query->where('status', $status))
                 ->badge(fn () => $status === SettlementStatus::PendingApproval ? (SettlementResource::getNavigationBadge() ?: null) : null)

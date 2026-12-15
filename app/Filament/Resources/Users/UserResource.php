@@ -42,7 +42,7 @@ class UserResource extends Resource
 
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-users';
 
-    protected static ?int $navigationSort = 30;
+    protected static ?int $navigationSort = 10;
 
     protected static ?string $recordTitleAttribute = 'name';
 
@@ -101,8 +101,6 @@ class UserResource extends Resource
                     ->visible(fn ($record) => filled($record->status_reason)),
                 TextEntry::make('birth_date')->label(__('admin.fields.birth_date'))->date()->placeholder(fn () => __('admin.no_value')),
                 TextEntry::make('locale')->label(__('admin.fields.locale'))->placeholder(fn () => __('admin.no_value'))->formatStateUsing(fn ($state) => Fmt::label('locales', $state)),
-                IconEntry::make('marketing_consent')->label(__('admin.fields.marketing_consent'))->boolean(),
-                IconEntry::make('tracking_consent')->label(__('admin.fields.tracking_consent'))->boolean(),
                 TextEntry::make('ownedProvider.name_ar')->formatStateUsing(Fmt::localized('ownedProvider.name'))->label(__('admin.fields.provider'))->placeholder(fn () => __('admin.no_value')),
                 TextEntry::make('wallet_balance')->label(__('admin.fields.wallet_balance'))->formatStateUsing(fn ($state) => Fmt::sar($state))->weight('bold'),
                 TextEntry::make('created_at')->label(__('admin.fields.created_at'))->dateTime(),
@@ -115,7 +113,7 @@ class UserResource extends Resource
     {
         return $table
             ->modifyQueryUsing(fn (Builder $query) => $query->with('city')->withCount('orders'))
-            ->defaultSort('created_at', 'desc')
+            ->defaultSort('id', 'desc')
             ->columns([
                 TextColumn::make('name')->label(__('admin.fields.name'))->weight('bold')->sortable()
                     ->searchable(query: fn (Builder $query, string $search) => ArabicSearch::whereName($query, 'name', $search)),

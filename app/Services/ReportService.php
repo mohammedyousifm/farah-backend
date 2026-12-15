@@ -37,9 +37,7 @@ class ReportService
     /** @return array<string, string> key => "RPT-01 · title" */
     public function reports(): array
     {
-        return collect(self::REPORTS)->mapWithKeys(fn (string $key, int $i) => [
-            $key => sprintf('RPT-%02d · %s', $i + 1, __("admin.reports.{$key}")),
-        ])->all();
+        return collect(self::REPORTS)->mapWithKeys(fn (string $key) => [$key => __("admin.reports.{$key}")])->all();
     }
 
     public function title(string $key): string

@@ -42,7 +42,7 @@ class SettlementResource extends Resource
 
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-building-library';
 
-    protected static ?int $navigationSort = 50;
+    protected static ?int $navigationSort = 20;
 
     protected static ?string $recordTitleAttribute = 'number';
 
@@ -128,7 +128,6 @@ class SettlementResource extends Resource
                 TextColumn::make('paid_at')->label(__('admin.fields.paid_at'))->date()->placeholder(fn () => __('admin.no_value'))->sortable(),
             ])
             ->filters([
-                SelectFilter::make('status')->label(__('admin.fields.status'))->options(SettlementStatus::class),
                 SelectFilter::make('provider_id')->label(__('admin.fields.provider'))->relationship('provider', 'name_ar')->getOptionLabelFromRecordUsing(fn ($record) => Fmt::tr($record, 'name'))->searchable(),
                 Filter::make('created_at')->columns(2)->columnSpan(2)
                     ->schema([

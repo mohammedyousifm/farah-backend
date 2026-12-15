@@ -31,10 +31,6 @@ class ViewOrder extends ViewRecord
                 ->action(fn (Order $record, array $data) => Act::run(fn () => app(RefundService::class)
                     ->createByAdmin($record, (float) $data['amount'], null, $data['reason'], auth()->user()))),
 
-            Action::make('resync_accounting')->label(__('admin.actions.resync_accounting'))->icon('heroicon-o-arrow-path')->color('gray')
-                ->visible(fn (Order $record) => OrderResource::canManage() && $record->isPaid())
-                ->requiresConfirmation()
-                ->action(fn (Order $record) => Act::run(fn () => app(OrderService::class)->syncAccounting($record))),
         ];
     }
 }

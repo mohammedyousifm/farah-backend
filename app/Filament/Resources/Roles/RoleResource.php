@@ -46,7 +46,7 @@ class RoleResource extends Resource
 
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-shield-check';
 
-    protected static ?int $navigationSort = 20;
+    protected static ?int $navigationSort = 60;
 
     protected static bool $isGloballySearchable = false;
 
@@ -59,6 +59,12 @@ class RoleResource extends Resource
         }
 
         return static::moduleAuthorizationResponse($action, $record);
+    }
+
+    /** Admin accounts and roles decide everything else: only the super admin changes them (others may look). */
+    public static function canManage(): bool
+    {
+        return (bool) auth()->user()?->hasRole('super_admin');
     }
 
     public static function getEloquentQuery(): Builder

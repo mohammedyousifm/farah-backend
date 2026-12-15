@@ -62,4 +62,10 @@ class Fmt
     {
         return filled($phone) ? "\u{200E}".$phone : null;
     }
+
+    /** "SA66…1234": an IBAN for someone who only needs to recognise it. */
+    public static function maskIban(?string $iban): ?string
+    {
+        return filled($iban) ? '•••• '.mb_substr((string) $iban, -4) : $iban;
+    }
 }

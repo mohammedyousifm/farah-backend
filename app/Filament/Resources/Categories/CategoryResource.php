@@ -45,7 +45,10 @@ class CategoryResource extends Resource
 
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-tag';
 
-    protected static ?int $navigationSort = 32;
+    protected static ?int $navigationSort = 94;
+
+    /** Customers never see categories: kept out of the sidebar (still edited inside an activity type). */
+    protected static bool $shouldRegisterNavigation = false;
 
     public static function form(Schema $schema): Schema
     {

@@ -79,8 +79,10 @@
     .fi-ta-text-item { font-variant-numeric: tabular-nums; }
     /* Tables stay on one line per row and scroll sideways; a cell never breaks into stacked lines. */
     .fi-ta-content { overflow-x: auto; }
-    .fi-ta-table th, .fi-ta-table td, .fi-ta-table .fi-ta-text-item, .fi-ta-table .fi-ta-text-item-label, .fi-ta-table .fi-ta-header-cell-label { white-space: nowrap !important; }
-    .fi-ta-table .fi-ta-text > p, .fi-ta-table .fi-ta-col-description { max-width: 22rem; overflow: hidden; text-overflow: ellipsis; }
+    .fi-ta-table th, .fi-ta-table td, .fi-ta-table .fi-ta-text:not(.fi-wrapped) .fi-ta-text-item, .fi-ta-table .fi-ta-text:not(.fi-wrapped) .fi-ta-text-item-label, .fi-ta-table .fi-ta-header-cell-label { white-space: nowrap !important; }
+    /* Columns written to wrap (long replies, reasons, notes) stay readable in full, in a column of fixed width. */
+    .fi-ta-table td:has(.fi-ta-text.fi-wrapped), .fi-ta-table .fi-ta-text.fi-wrapped, .fi-ta-table .fi-ta-text.fi-wrapped * { white-space: normal !important; }
+    .fi-ta-table .fi-ta-text.fi-wrapped { min-width: 18rem; max-width: 32rem; }
     /* Light/dark switch lives in the top bar; the copy inside the account menu is hidden. */
     .fi-theme-switcher, .fi-dropdown-list:has(> .fi-theme-switcher) { display: none !important; }
     .farah-theme-toggle { display: inline-flex; align-items: center; justify-content: center; width: 2.25rem; height: 2.25rem; border-radius: .6rem; color: var(--farah-ink-muted); }

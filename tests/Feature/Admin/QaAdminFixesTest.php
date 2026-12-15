@@ -200,18 +200,6 @@ class QaAdminFixesTest extends AdminTestCase
         $this->assertSame(1, $this->provider->owner->notifications()->where('data->key', 'provider_reactivated')->count());
     }
 
-    public function test_an_expired_document_is_not_approved_and_does_not_count(): void
-    {
-        \App\Models\Setting::put('required_document_types', 'commercial_register', 'providers'); // the register is asked for in this case
-        $document = $this->provider->documents()->first();
-        $document->update(['expires_at' => now()->subYear()->toDateString()]);
-
-        $this->assertBusiness('document_expired', fn () => app(ProviderService::class)->approveDocument($document->fresh(), $this->admin()));
-
-        $document->update(['status' => DocumentStatus::Approved]);
-        $this->assertBusiness('missing_commercial_register', fn () => app(ProviderService::class)->assertRequiredDocuments($this->provider, []));
-    }
-
     // ------------------------------------------------------------------ ADM1-21 / ADM2-21, ADM1-12
 
     public function test_a_mobile_is_found_however_it_is_typed(): void

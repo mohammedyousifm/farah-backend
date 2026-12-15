@@ -45,7 +45,7 @@ class PushCampaignResource extends Resource
 
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-megaphone';
 
-    protected static ?int $navigationSort = 30;
+    protected static ?int $navigationSort = 20;
 
     /** @return array<string, string> */
     public static function audiences(): array

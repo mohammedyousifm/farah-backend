@@ -34,6 +34,10 @@ class ProviderService
      */
     public function register(User $owner, array $data, bool $submit = true): Provider
     {
+        // An admin account never becomes a provider: that would take its admin access away.
+        if ($owner->type === UserType::Admin) {
+            throw new BusinessException(__('api.providers.already_registered'), 'owner_is_admin');
+        }
         if ($owner->ownedProvider()->exists()) {
             throw new BusinessException(__('api.providers.already_registered'), 'already_registered');
         }
@@ -158,9 +162,7 @@ class ProviderService
     /** $withPending: documents still under review count too (the provider's approval accepts them with it). */
     public function assertRequiredDocuments(Provider $provider, array $sectorIds, bool $withPending = false): void
     {
-        // Approved and still valid: a register or licence past its expiry date does not count.
-        $approved = fn () => $provider->documents()->whereIn('status', $withPending ? [DocumentStatus::Approved, DocumentStatus::Pending] : [DocumentStatus::Approved])
-            ->where(fn ($q) => $q->whereNull('expires_at')->orWhere('expires_at', '>=', now(AvailabilityService::timezone())->toDateString()));
+        $approved = fn () => $provider->documents()->whereIn('status', $withPending ? [DocumentStatus::Approved, DocumentStatus::Pending] : [DocumentStatus::Approved]);
 
         foreach (self::requiredDocumentTypes() as $type) {
             if ($approved()->where('type', $type)->exists()) {
@@ -302,11 +304,6 @@ class ProviderService
 
     public function approveDocument(ProviderDocument $document, User $by): void
     {
-        // A document already past its expiry date proves nothing: the owner uploads the renewed one.
-        if ($document->expires_at && $document->expires_at->toDateString() < now(AvailabilityService::timezone())->toDateString()) {
-            throw new BusinessException(__('admin.documents.expired_cannot_approve', ['date' => $document->expires_at->toDateString()]), 'document_expired');
-        }
-
         // A second click (or a second admin at the same moment) must not decide or notify twice.
         if (! Once::first($document, 'status', DocumentStatus::Approved)) {
             return;

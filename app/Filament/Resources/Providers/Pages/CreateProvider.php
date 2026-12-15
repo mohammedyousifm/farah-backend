@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Providers\Pages;
 
+use App\Enums\UserType;
 use App\Filament\Resources\Providers\ProviderResource;
 use App\Models\User;
 use App\Services\ProviderService;
@@ -15,7 +16,8 @@ class CreateProvider extends CreateRecord
 
     protected function handleRecordCreation(array $data): Model
     {
-        $owner = User::findOrFail($data['owner_id']);
+        // Only a non-admin account that owns nothing yet: the picker's search already says so, the save enforces it.
+        $owner = User::where('type', '!=', UserType::Admin->value)->whereDoesntHave('ownedProvider')->findOrFail($data['owner_id']);
         unset($data['owner_id']);
 
         return app(ProviderService::class)->register($owner, $data);

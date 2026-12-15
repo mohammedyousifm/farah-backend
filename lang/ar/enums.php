@@ -1,11 +1,11 @@
 <?php
 
 return [
-    'user_type' => ['customer' => 'عميل', 'provider' => 'مقدم خدمة', 'admin' => 'إداري'],
+    'user_type' => ['customer' => 'عميل', 'provider' => 'مقدم خدمة', 'admin' => 'مشرف'],
     'user_status' => ['active' => 'نشط', 'suspended' => 'موقوف'],
     'provider_type' => ['establishment' => 'منشأة'],
     'provider_status' => ['pending' => 'بانتظار الاعتماد', 'approved' => 'معتمد', 'rejected' => 'مرفوض', 'suspended' => 'موقوف'],
-    'internal_rating' => ['green' => 'أخضر', 'yellow' => 'أصفر', 'red' => 'أحمر'],
+    'internal_rating' => ['green' => 'موثوق', 'yellow' => 'تحت الملاحظة', 'red' => 'مخاطر'],
     'document_type' => [
         'national_id' => 'الهوية الوطنية',
         'commercial_register' => 'السجل التجاري',
@@ -14,8 +14,8 @@ return [
         'iban_letter' => 'خطاب الآيبان',
         'other' => 'أخرى',
     ],
-    'document_status' => ['pending' => 'قيد المراجعة', 'approved' => 'مقبول', 'rejected' => 'مرفوض', 'expired' => 'منتهي'],
-    'request_status' => ['pending' => 'قيد المراجعة', 'approved' => 'مقبول', 'rejected' => 'مرفوض'],
+    'document_status' => ['pending' => 'بانتظار المراجعة', 'approved' => 'معتمد', 'rejected' => 'مرفوض', 'expired' => 'منتهي'],
+    'request_status' => ['pending' => 'بانتظار المراجعة', 'approved' => 'معتمد', 'rejected' => 'مرفوض'],
     'venue_status' => [
         'draft' => 'مسودة',
         'pending_review' => 'بانتظار المراجعة',
@@ -29,7 +29,7 @@ return [
         'checked_in' => 'تم الحضور',
         'completed' => 'مكتمل',
         'cancelled' => 'ملغي',
-        'expired' => 'منتهي الصلاحية',
+        'expired' => 'لم يُدفع',
     ],
     'order_status' => [
         'pending_payment' => 'بانتظار الدفع',
@@ -38,10 +38,10 @@ return [
         'refunded' => 'مسترد',
         'partially_refunded' => 'مسترد جزئياً',
         'completed' => 'مكتمل',
-        'expired' => 'منتهي الصلاحية',
+        'expired' => 'لم يُدفع',
     ],
     'payment_status' => [
-        'initiated' => 'بدأت',
+        'initiated' => 'لم تكتمل',
         'paid' => 'مدفوع',
         'failed' => 'فشل',
         'refunded' => 'مسترد',
@@ -50,16 +50,16 @@ return [
     'settlement_status' => [
         'draft' => 'مسودة',
         'pending_approval' => 'بانتظار الاعتماد',
-        'approved' => 'معتمدة',
-        'paid' => 'مصروفة',
+        'approved' => 'بانتظار التحويل',
+        'paid' => 'مدفوعة',
         'rejected' => 'مرفوضة',
     ],
     'refund_status' => [
-        'requested' => 'مطلوب',
+        'requested' => 'بانتظار القرار',
         'approved' => 'معتمد',
         'rejected' => 'مرفوض',
-        'processed' => 'منفّذ',
-        'failed' => 'فشل',
+        'processed' => 'تم الاسترداد',
+        'failed' => 'فشل التنفيذ',
     ],
     'dispute_status' => [
         'open' => 'مفتوح',
@@ -74,9 +74,9 @@ return [
         'sale' => 'مبيعات',
         'commission' => 'عمولة',
         'refund' => 'استرداد',
-        'commission_reversal' => 'عكس عمولة',
-        'payout' => 'صرف تسوية',
-        'adjustment' => 'تسوية يدوية',
+        'commission_reversal' => 'عمولة مُعادة',
+        'payout' => 'دفع تسوية',
+        'adjustment' => 'تعديل يدوي',
     ],
     'plan_feature' => [
         'search_boost' => 'أولوية الظهور في أعلى نتائج البحث',
