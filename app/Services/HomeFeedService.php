@@ -77,11 +77,23 @@ class HomeFeedService
                 ->orderBy('sort_order')->limit($limit)->get(),
             // Best rated first; with a position, only the stores near the customer.
             'providers' => $point
-                ? $this->withDistances(Provider::where('status', ProviderStatus::Approved)->orderByDesc('rating_avg')->get(), $point)
+                ? $this->withDistances($this->providersWithPicture()->orderByDesc('rating_avg')->get(), $point)
                     ->filter(fn ($provider) => $provider->distance_km === null || $provider->distance_km <= $this->radius())->take($limit)->values()
-                : Provider::where('status', ProviderStatus::Approved)->orderByDesc('rating_avg')->limit($limit)->get(),
+                : $this->providersWithPicture()->orderByDesc('rating_avg')->limit($limit)->get(),
             default => collect(),
         };
+    }
+
+    /**
+     * Approved providers, each with the picture of its store at hand: a business that uploaded no logo is shown
+     * with its store's picture in the row, not with a blank icon (one sub-select, no query per provider).
+     */
+    private function providersWithPicture(): \Illuminate\Database\Eloquent\Builder
+    {
+        return Provider::where('status', ProviderStatus::Approved)->select('providers.*')->addSelect([
+            'store_picture' => Venue::select('cover_image')->whereColumn('provider_id', 'providers.id')
+                ->whereNotNull('cover_image')->whereNull('deleted_at')->orderBy('id')->limit(1),
+        ]);
     }
 
     private function venues(HomeSection $section, array $params, int $limit, ?User $user, ?int $cityId, ?array $point): Collection

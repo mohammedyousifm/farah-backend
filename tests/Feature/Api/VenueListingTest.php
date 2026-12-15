@@ -335,4 +335,19 @@ class VenueListingTest extends ApiTestCase
         $venue->update(['cover_image' => 'venues/old-cover.jpg']);
         $this->getJson('/api/v1/venues')->assertOk()->assertJsonPath('data.0.cover_url', fn ($url) => is_string($url) && str_contains($url, 'old-cover'));
     }
+
+    /** The providers row on the home page: the logo, or the store's picture when the business has no logo. */
+    public function test_a_provider_without_a_logo_shows_its_store_picture_in_the_home_row(): void
+    {
+        $provider = $this->provider();
+        $this->venue($provider, ['cover_image' => 'venues/hall.jpg']);
+        HomeSection::create(['title_ar' => 'مقدمو خدمات', 'type' => 'providers', 'layout' => 'carousel', 'source' => 'top_rated', 'sort_order' => 0, 'is_active' => true]);
+        $logoOf = fn () => collect($this->getJson('/api/v1/home')->assertOk()->json('data'))->firstWhere('type', 'providers')['items'][0]['logo_url'];
+
+        $this->assertStringContainsString('hall', (string) $logoOf());
+
+        $provider->update(['logo' => 'providers/logo.png']);
+        \Illuminate\Support\Facades\Cache::flush(); // the home feed is kept for a short while
+        $this->assertStringContainsString('logo', (string) $logoOf());
+    }
 }

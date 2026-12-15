@@ -23,7 +23,8 @@ class ProviderSummaryResource extends JsonResource
             'name_en' => $this->name_en,
             'slug' => $this->slug,
             'type' => $this->type?->toArray(),
-            'logo_url' => Thumb::url($this->logo, Thumb::LOGO),
+            // The logo; without one, the store's picture when the list loaded it (the home row), so no blank icon.
+            'logo_url' => Thumb::url($this->logo ?: ($this->resource->getAttributes()['store_picture'] ?? null), Thumb::LOGO),
             'rating_avg' => $this->rating_avg,
             'rating_count' => $this->rating_count,
             'distance_km' => isset($this->distance_km) ? round((float) $this->distance_km, 1) : null,
