@@ -175,12 +175,23 @@ class Venue extends Model
     }
 
     /**
-     * The one picture that stands for the store: the logo of its business. There is no separate "cover" to upload
-     * any more; a store that still has one from before keeps showing it.
+     * The picture customers see for the store (cards, its page header, bookings): the picture of its first
+     * activity on offer, since that is what they come to book; the business logo for a store whose activities
+     * have none. A store that still has a "cover" from before keeps showing it.
      */
     public function picture(): ?string
     {
-        return $this->cover_image ?: $this->provider?->logo;
+        if ($this->cover_image) {
+            return $this->cover_image;
+        }
+
+        $activities = $this->relationLoaded('activities')
+            ? $this->activities
+            : $this->activities()->whereNotNull('image')->get();
+        $shown = $activities->filter(fn (Activity $a) => filled($a->image) && $a->is_active && $a->isApproved())
+            ->sortBy('sort_order')->first();
+
+        return $shown?->image ?: $this->provider?->logo;
     }
 
     public function coverUrl(): ?string

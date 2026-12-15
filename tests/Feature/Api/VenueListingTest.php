@@ -333,6 +333,11 @@ class VenueListingTest extends ApiTestCase
         $this->assertNull($venue->cover_image);
         $this->getJson('/api/v1/venues')->assertOk()->assertJsonPath('data.0.cover_url', fn ($url) => is_string($url) && str_contains($url, 'logo'));
 
+        // The picture of the activity on offer comes before the logo.
+        $venue->activities()->first()->update(['image' => 'venues/1/1/activities/football.jpg']);
+        \Illuminate\Support\Facades\Cache::flush();
+        $this->getJson('/api/v1/venues')->assertOk()->assertJsonPath('data.0.cover_url', fn ($url) => is_string($url) && str_contains($url, 'football'));
+
         $venue->update(['cover_image' => 'venues/old-cover.jpg']);
         $this->getJson('/api/v1/venues')->assertOk()->assertJsonPath('data.0.cover_url', fn ($url) => is_string($url) && str_contains($url, 'old-cover'));
     }
