@@ -62,7 +62,7 @@ class ActivitiesRelationManager extends RelationManager
                     ->color(fn ($state) => match ($state) {
                         Activity::PENDING => 'warning', Activity::REJECTED => 'danger', default => 'success'
                     })
-                    ->description(fn (Activity $r) => $r->review_status === Activity::REJECTED ? $r->review_note : null),
+                    ->wrap()->description(fn (Activity $r) => $r->review_status === Activity::REJECTED ? $r->review_note : null),
                 IconColumn::make('is_active')->label(__('admin.fields.is_active'))->boolean(),
             ])
             // An activity added to a live store waits here for a decision.

@@ -102,6 +102,9 @@ class QaFixesApiTest extends ApiTestCase
         User::whereKey($customer->id)->update(['wallet_balance' => 0]);
         $this->deleteJson('/api/v1/me')->assertOk();
         $this->assertSoftDeleted($customer);
+        // The deleted account does not keep the number or the e-mail from being used again.
+        $gone = $customer->newQueryWithoutScopes()->find($customer->id);
+        $this->assertSame([null, null], [$gone->phone, $gone->email]);
     }
 
     public function test_the_email_of_a_deleted_account_is_free_again(): void

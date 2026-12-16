@@ -61,7 +61,7 @@ class AdminAuthSecurityTest extends AdminTestCase
 
     public function test_two_step_login_keeps_the_password_off_the_page_and_still_works(): void
     {
-        // The panel's SMS provider was built at boot: give it a fake sender that keeps the texts.
+        // The panel's code provider was built at boot: give it a fake sender that keeps the texts.
         $sender = new class implements SmsSender
         {
             public array $sent = [];
@@ -73,11 +73,11 @@ class AdminAuthSecurityTest extends AdminTestCase
                 return true;
             }
         };
-        $sms = Filament::getPanel('admin')->getMultiFactorAuthenticationProviders()['sms_code'];
+        $sms = Filament::getPanel('admin')->getMultiFactorAuthenticationProviders()['account_code'];
         (new \ReflectionProperty($sms, 'sms'))->setValue($sms, $sender);
         $this->usePanel();
         $admin = $this->boss();
-        $admin->forceFill(['phone' => '+966501112299', 'has_sms_authentication' => true])->save();
+        $admin->forceFill(['phone' => '+966501112299', 'has_sms_authentication' => true, 'otp_channel' => 'sms'])->save();
 
         $page = Livewire::test(AdminLogin::class)
             ->fillForm(['email' => 'boss@farah.test', 'password' => self::SECRET])
@@ -88,7 +88,7 @@ class AdminAuthSecurityTest extends AdminTestCase
         $this->assertStringNotContainsString(self::SECRET, (string) session('auth.pending_login_password')); // encrypted
 
         preg_match('/\b(\d{6})\b/', (string) end($sender->sent), $m);
-        $page->set('data.multiFactor.sms_code.code', $m[1])->call('authenticate')->assertRedirect();
+        $page->set('data.multiFactor.account_code.code', $m[1])->call('authenticate')->assertRedirect();
         $this->assertAuthenticatedAs($admin);
         $this->assertNull(session('auth.pending_login_password'));
         $this->assertStringNotContainsString(self::SECRET, $this->reply($page));

@@ -238,6 +238,9 @@ class AuthController extends Controller
         DB::transaction(function () use ($user) {
             $user->tokens()->delete();
             $user->deviceTokens()->delete();
+            // The number and the e-mail are free again: kept on the deleted row, they were refused as "used in
+            // another account" when their owner put them on a store or team account.
+            $user->forceFill(['phone' => null, 'email' => null])->saveQuietly();
             $user->delete();
         });
 

@@ -98,7 +98,10 @@ class VenueForm
                         ->formatStateUsing(fn (?string $state) => VenueResource::plainText($state)),
                     // Kept on the business record (one logo for the business), edited here because customers see it.
                     FileUpload::make('logo')->label(__('provider.fields.logo'))->acceptedFileTypes(Upload::IMAGES)->maxSize(4096)
-                        ->disk('public')->directory(fn () => 'providers/'.$provider?->id)->helperText(__('provider.venues.logo_hint')),
+                        ->disk('public')->directory(fn () => 'providers/'.$provider?->id)->helperText(__('provider.venues.logo_hint'))
+                        // The path guard looks for it on the store's own row: without this a store with a logo
+                        // saw an empty box and could not save any change.
+                        ->preventFilePathTampering(allowFilePathUsing: fn (string $file): bool => $file === ProviderAccess::provider()?->logo),
                 ],
             ],
             'location' => [

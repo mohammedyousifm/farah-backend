@@ -152,7 +152,18 @@ class AppServiceProvider extends ServiceProvider
         // An upload field's value is a path the browser sends back: without this a dashboard user could point their
         // record at another provider's file (a private document, someone else's logo) and read it or have it deleted.
         // Only the path the record already had, or a fresh upload, is accepted.
-        FileUpload::configureUsing(fn (FileUpload $upload) => $upload->preventFilePathTampering());
+        FileUpload::configureUsing(fn (FileUpload $upload) => $upload->preventFilePathTampering()
+            // Public pictures carry the website's address, and the dashboards live on another one: the browser refuses
+            // to load them into the upload box. The same file is served here too, so the box gets its path alone.
+            ->getUploadedFileUsing(function (FileUpload $component, string $file, string|array|null $storedFileNames): ?array {
+                $info = $component->getUploadedFile($file, $storedFileNames);
+                $base = rtrim((string) config('app.url'), '/').'/';
+                if ($info && $component->getDiskName() === 'public' && str_starts_with((string) $info['url'], $base)) {
+                    $info['url'] = '/'.substr($info['url'], strlen($base));
+                }
+
+                return $info;
+            }));
 
         $this->showLocalTime();
         // Deleting a role (from the list or its page) leaves a trace; creating / changing one is logged by its pages.

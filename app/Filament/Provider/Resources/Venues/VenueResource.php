@@ -98,6 +98,13 @@ class VenueResource extends Resource
     }
 
     /** "My venue" opens the provider's venue directly; the list is for a provider with none yet (or, on older accounts, several). */
+    /** "Activities and games" is a tab of the store page with its own menu item: only one of the two is lit. */
+    public static function getNavigationItems(): array
+    {
+        return array_map(fn ($item) => $item->isActiveWhen(fn () => request()->routeIs(static::getRouteBaseName().'.*')
+            && ! (request()->routeIs(static::getRouteBaseName().'.view') && request()->query('relation') === '0')), parent::getNavigationItems());
+    }
+
     public static function getNavigationUrl(): string
     {
         $ids = ProviderAccess::provider()?->venues()->limit(2)->pluck('id') ?? collect();

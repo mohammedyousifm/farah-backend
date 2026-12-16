@@ -327,6 +327,41 @@ class VenueManagementTest extends ProviderPanelTestCase
         $this->assertSame('12:00', $fresh->hours()->where('weekday', 0)->first()->opens());
     }
 
+    public function test_a_store_with_a_logo_shows_it_and_can_still_be_saved(): void
+    {
+        Storage::fake('public');
+        Storage::disk('public')->put('providers/1/logo.png', 'x');
+        Storage::disk('public')->put('providers/2/other.png', 'x');
+        $this->provider->update(['logo' => 'providers/1/logo.png']);
+        $this->venue->update(['lat' => 24.7, 'lng' => 46.7]);
+        $this->asOwner();
+        $page = ['record' => $this->venue->getRouteKey()];
+
+        Livewire::test(EditVenue::class, $page)->fillForm(['advance_booking_days' => 25])->call('save')->assertHasNoFormErrors();
+        $this->assertSame(25, (int) $this->venue->fresh()->advance_booking_days);
+        $this->assertSame('providers/1/logo.png', $this->provider->fresh()->logo);
+        Storage::disk('public')->assertExists('providers/1/logo.png');
+
+        // The box loads the picture from the dashboard's own address, not the website's (the browser refuses that one).
+        $box = Livewire::test(EditVenue::class, $page)->instance()->form->getComponent('logo', withHidden: true);
+        $this->assertSame(['/storage/providers/1/logo.png'], array_column($box->getUploadedFiles(), 'url'));
+
+        // Another business's file is still refused.
+        Livewire::test(EditVenue::class, $page)->set('data.logo', ['providers/2/other.png'])->call('save')->assertHasFormErrors(['logo']);
+        $this->assertSame('providers/1/logo.png', $this->provider->fresh()->logo);
+    }
+
+    public function test_an_approved_activity_without_a_picture_can_still_change_its_price(): void
+    {
+        $this->asOwner();
+        $activity = $this->venue->activities()->firstOrFail();
+        $activity->forceFill(['image' => null, 'review_status' => Activity::APPROVED])->saveQuietly();
+
+        Livewire::test(ActivitiesRelationManager::class, ['ownerRecord' => $this->venue, 'pageClass' => ViewVenue::class])
+            ->callTableAction('edit', $activity, ['price_per_hour' => 77])->assertHasNoTableActionErrors();
+        $this->assertSame(77.0, (float) $activity->fresh()->price_per_hour);
+    }
+
     public function test_suspended_venue_is_locked_and_records_with_bookings_cannot_be_deleted(): void
     {
         $order = $this->booking();

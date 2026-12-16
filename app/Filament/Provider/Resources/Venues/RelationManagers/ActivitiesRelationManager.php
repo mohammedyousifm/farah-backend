@@ -146,7 +146,9 @@ class ActivitiesRelationManager extends RelationManager
             TextInput::make('description_en')->label(__('provider.fields.description_en'))->maxLength(1000),
             // The activity's own picture: what customers see on its card. Asked for with the activity, so the
             // store goes to review complete (one review for the account, the store and its activities).
-            FileUpload::make('image')->label(__('provider.fields.activity_image'))->required()->columnSpanFull()
+            // An approved activity from before pictures were asked for can still change its price without one.
+            FileUpload::make('image')->label(__('provider.fields.activity_image'))->columnSpanFull()
+                ->required(fn (?Activity $record) => ! ($record?->isApproved() && blank($record->image)))
                 ->acceptedFileTypes(Upload::IMAGES)->maxSize(4096)->disk('public')
                 ->directory(fn () => 'venues/'.$this->getOwnerRecord()->provider_id.'/'.$this->getOwnerRecord()->id.'/activities')
                 ->helperText(__('provider.venues.activity_image_hint')),
@@ -198,11 +200,12 @@ class ActivitiesRelationManager extends RelationManager
                 TextColumn::make('slot_minutes')->label(__('provider.fields.slot_minutes'))->visibleFrom('md')
                     ->formatStateUsing(fn ($state) => self::lengthLabel($state))
                     ->description(fn (Activity $r) => Fmt::sar($r->slotPrice())),
-                TextColumn::make('slots_range')->label(__('provider.fields.slots_range'))->visibleFrom('lg')
+                TextColumn::make('slots_range')->label(__('provider.fields.slots_range'))->visibleFrom('2xl')
                     ->state(fn (Activity $r) => $r->min_slots.' - '.$r->max_slots),
                 TextColumn::make('resources_count')->label(__('provider.fields.resources'))->numeric()->visibleFrom('md')
                     ->color(fn ($state) => $state ? null : 'danger'),
-                TextColumn::make('review_status')->label(__('provider.fields.review_status'))->badge()
+                // A long refusal note wraps: on one line it pushed the row's menu off the screen.
+                TextColumn::make('review_status')->label(__('provider.fields.review_status'))->badge()->wrap()
                     ->formatStateUsing(fn ($state) => __('provider.venues.review.'.($state ?: Activity::APPROVED)))
                     ->color(fn ($state) => match ($state) {
                         Activity::PENDING => 'warning', Activity::REJECTED => 'danger', default => 'success'
