@@ -8,6 +8,7 @@ use App\Services\OtpService;
 use Filament\Auth\Pages\EditProfile as BaseEditProfile;
 use Filament\Notifications\Notification;
 use Filament\Schemas\Components\Component;
+use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Illuminate\Validation\ValidationException;
@@ -21,21 +22,32 @@ class EditProfile extends BaseEditProfile
 {
     public function form(Schema $schema): Schema
     {
-        return $schema->components([
-            $this->getNameFormComponent(),
-            // Says whether the address was confirmed: an unconfirmed one is not a trusted way to receive codes.
-            $this->getEmailFormComponent()->helperText(fn () => __($this->getUser()->email_verified_at ? 'two_factor.email_verified' : 'two_factor.email_unverified')),
-            $this->getPhoneFormComponent(),
-            $this->getPasswordFormComponent()->helperText(__('two_factor.password_hint')),
-            $this->getPasswordConfirmationFormComponent(),
+        return $schema->inlineLabel(false)->components([
+            Section::make(__('two_factor.details'))->icon('heroicon-o-user')->columns(['md' => 2, 'xl' => 3])->schema([
+                $this->getNameFormComponent(),
+                // Says whether the address was confirmed: an unconfirmed one is not a trusted way to receive codes.
+                $this->getEmailFormComponent()->extraInputAttributes(['dir' => 'ltr'])
+                    ->helperText(fn () => __($this->getUser()->email_verified_at ? 'two_factor.email_verified' : 'two_factor.email_unverified')),
+                $this->getPhoneFormComponent(),
+            ]),
+            Section::make(__('two_factor.password'))->icon('heroicon-o-key')->columns(['md' => 2])->schema([
+                $this->getPasswordFormComponent()->helperText(__('two_factor.password_hint')),
+                $this->getPasswordConfirmationFormComponent(),
+            ]),
+            // Appears by itself, right above the save button, when a change needs it (e-mail, mobile or password).
             $this->getCurrentPasswordFormComponent(),
         ]);
     }
 
-    /** What two-step login is and what "disabled" means, before the person reaches the switches below. */
-    public function getSubheading(): ?string
+    /** Two-step login: what it is stands beside its switches, not on top of the page. */
+    public function getMultiFactorAuthenticationContentComponent(): ?Component
     {
-        return __('two_factor.explain');
+        $section = parent::getMultiFactorAuthenticationContentComponent();
+
+        return $section instanceof Section
+            ? $section->label(null)->heading(__('two_factor.title'))->description(__('two_factor.explain'))
+                ->icon('heroicon-o-shield-check')->compact(false)->secondary(false)
+            : $section;
     }
 
     protected function getPhoneFormComponent(): Component

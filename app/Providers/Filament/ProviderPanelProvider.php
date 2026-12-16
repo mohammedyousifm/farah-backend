@@ -7,6 +7,7 @@ use App\Filament\Pages\Auth\EditProfile;
 use App\Filament\Pages\Auth\Login;
 use App\Filament\Pages\Auth\RequestPasswordReset;
 use App\Filament\Pages\Auth\ResetPassword;
+use App\Filament\Provider\Livewire\Sidebar;
 use App\Filament\Provider\Pages\Auth\EmailVerificationPrompt;
 use App\Filament\Provider\Pages\Auth\RegisterProvider;
 use App\Filament\Provider\Pages\Dashboard;
@@ -92,6 +93,7 @@ class ProviderPanelProvider extends PanelProvider
             ->font('Almarai', url: asset('fonts/almarai/almarai.css'), provider: LocalFontProvider::class) // self-hosted: no Google round trips
             ->defaultAvatarProvider(UserIconAvatar::class)
             ->sidebarCollapsibleOnDesktop()
+            ->sidebarLivewireComponent(Sidebar::class) // keeps the store menu on "My account" too
             ->maxContentWidth('full')
             // Built with lazy labels: NavigationGroup::fromEnum() would translate once at boot,
             // before SetAdminLocale runs, freezing the group names in Arabic.

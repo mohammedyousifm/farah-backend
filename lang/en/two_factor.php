@@ -2,7 +2,10 @@
 
 // Two-step login for the admin and provider dashboards (a code by SMS or by e-mail).
 return [
-    'explain' => 'Edit your details and password here. Below is two-step login: after the password we send a code to your e-mail or mobile, so nobody else gets in even with your password. “Disabled” means you have not switched it on yet; it is optional and recommended.',
+    'title' => 'Two-step login',
+    'details' => 'My details',
+    'password' => 'Password',
+    'explain' => 'After your password we send you a code, so nobody else gets in even if they know it. Optional and recommended.',
     'email_verified' => 'E-mail confirmed.',
     'email_unverified' => 'E-mail not confirmed yet.',
     'phone_verified' => 'Mobile confirmed.',
@@ -16,7 +19,7 @@ return [
     'too_many' => 'Too many attempts. Wait a minute and try again.',
     'invalid' => 'The code is wrong or has expired.',
     'phone' => 'Mobile number',
-    'phone_hint' => 'Used to text you a verification code when you sign in.',
+    'phone_hint' => 'Your sign-in code is sent here.',
     'phone_taken' => 'This number belongs to another account.',
 
     'sms' => [

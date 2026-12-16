@@ -173,14 +173,11 @@ return [
 
     'profile' => [
         'title' => 'Business details',
-        'subheading' => 'Only the Farah team sees this.',
+        'subheading' => 'Seen by the Farah team only. What customers see is edited on the “Store” page.',
         'bank_placeholder' => 'Choose the bank',
         'certificate_hint' => 'A bank certificate showing the IBAN and the account holder. PDF or image, up to 10 MB.',
         'certificate_on_file' => 'The certificate is on file. Upload another file to replace it.',
         'bank_hint' => 'Starts with SA followed by 22 digits. Example: SA0380000000608010167519',
-        'edit_store' => 'Edit what customers see',
-        'missing' => 'Missing: :items',
-        'bank_use' => 'We send your earnings here.',
         'cr_locked' => 'Contact support to change it.',
         'hints' => [
             'legal_name' => 'If different from the trade name.',
