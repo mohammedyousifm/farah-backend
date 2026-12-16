@@ -5,7 +5,10 @@ Notable changes to the Farah back end and dashboards. Newest first.
 ## Unreleased
 
 ### App home page (16 Dec 2026)
-- "Featured places": stores whose plan pays for the home page come first, before those marked by an admin.
+- Top banner: premium stores only (nearest first); with none, the best rated and most booked stores. Admin slides that open a store no longer show there once there are stores to show.
+- "Featured places" and "Featured providers": paying stores first (premium, then professional), then those marked by an admin, then the best rated.
+- "Suggested for you": what the customer booked (more for each time), marked as favourite, or has within 5 km weighs most; with a position, only places near it.
+- Search and activity lists: premium, then professional, then the rest, nearest first inside each. With a position a paying store counts only within the home radius (75 km).
 
 ### Store dashboard (16 Dec 2026)
 - Fixed: an activity whose category the admin had switched off could not be saved. A type without categories shows "No category" and the activity is not saved.

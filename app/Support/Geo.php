@@ -43,6 +43,12 @@ class Geo
         return $query->orderByRaw('distance_km IS NULL')->orderBy('distance_km');
     }
 
+    /** How far from the customer a store still counts as near them, in km. */
+    public static function homeRadius(): float
+    {
+        return (float) max(1, (int) config('farah.api.home_radius_km', 75));
+    }
+
     public static function km(float $lat1, float $lng1, float $lat2, float $lng2): float
     {
         $cos = cos(deg2rad($lat1)) * cos(deg2rad($lat2)) * cos(deg2rad($lng2) - deg2rad($lng1))

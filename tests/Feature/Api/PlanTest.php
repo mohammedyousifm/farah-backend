@@ -174,7 +174,7 @@ class PlanTest extends ProviderPanelTestCase
         $this->assertCount(1, $slides());
 
         app(SubscriptionService::class)->assign($other, $this->plan([[PlanFeature::HomeSlider, null, null]]), $this->admin);
-        $this->assertSame(['venue', (string) $planned->id], [$slides()->last()['link']['type'], (string) $slides()->last()['link']['value']]);
+        $this->assertSame(['venue', (string) $planned->id], [$slides()->first()['link']['type'], (string) $slides()->first()['link']['value']]);
         $this->assertCount(2, $slides());
 
         // No banner set up by the admins: one is opened for the plan stores.

@@ -8,14 +8,22 @@ use Illuminate\Database\Eloquent\Builder;
 class Promoted
 {
     /**
-     * @param  array<int, int>  $ids  ids from the database, cast to int before they are inlined
+     * Ranks the stores that pay above the others, tier by tier (premium first, then professional). Within a tier
+     * the caller's own order decides. With $withinKm (the query then has `distance_km`, see Geo) the tiers count
+     * only near the customer: a paying store in another city does not go above the ones around the corner.
+     *
+     * @param  array<int, array<int, int>>  $tiers  provider ids, best tier first
      */
-    public static function first(Builder $query, array $ids, string $column = 'venues.id'): Builder
+    public static function tiers(Builder $query, array $tiers, ?float $withinKm = null): Builder
     {
-        if ($ids !== []) {
-            $query->orderByRaw("{$column} in (".implode(',', array_map('intval', $ids)).') desc');
+        $near = $withinKm === null ? '' : ' and distance_km <= '.$withinKm;
+        $when = '';
+        foreach (array_values($tiers) as $rank => $ids) {
+            if ($ids !== []) {
+                $when .= ' when venues.provider_id in ('.implode(',', array_map('intval', $ids)).")$near then $rank";
+            }
         }
 
-        return $query;
+        return $when === '' ? $query : $query->orderByRaw("case$when else ".count($tiers).' end');
     }
 }

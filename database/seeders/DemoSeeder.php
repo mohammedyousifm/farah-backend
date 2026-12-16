@@ -720,8 +720,8 @@ class DemoSeeder extends Seeder
 
         HomeSection::create(['title_ar' => 'الأنشطة', 'title_en' => 'Activities', 'type' => 'sectors', 'layout' => 'carousel', 'source' => 'latest', 'sort_order' => 1]);
         HomeSection::create(['title_ar' => 'مقترحة لك', 'title_en' => 'Recommended for you', 'type' => 'venues', 'layout' => 'carousel', 'source' => 'recommended', 'sort_order' => 2]);
-        HomeSection::create(['title_ar' => 'الأعلى تقييماً', 'title_en' => 'Top rated', 'type' => 'venues', 'layout' => 'grid', 'source' => 'top_rated', 'sort_order' => 3]);
-        HomeSection::create(['title_ar' => 'أماكن مميزة', 'title_en' => 'Featured venues', 'type' => 'venues', 'layout' => 'carousel', 'source' => 'featured', 'sort_order' => 4]);
+        HomeSection::create(['title_ar' => 'الأعلى تقييماً', 'title_en' => 'Top rated', 'type' => 'venues', 'layout' => 'grid', 'source' => 'top_rated', 'sort_order' => 4]);
+        HomeSection::create(['title_ar' => 'أماكن مميزة', 'title_en' => 'Featured venues', 'type' => 'venues', 'layout' => 'carousel', 'source' => 'featured', 'sort_order' => 3]);
         HomeSection::create(['title_ar' => 'أضيفت حديثاً', 'title_en' => 'Newly added', 'type' => 'venues', 'layout' => 'list', 'source' => 'latest', 'sort_order' => 5]);
         HomeSection::create([
             'title_ar' => 'عروض نهاية الأسبوع', 'title_en' => 'Weekend picks', 'type' => 'venues', 'layout' => 'carousel', 'source' => 'featured',

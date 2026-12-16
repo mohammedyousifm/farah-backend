@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Enums\OrderStatus;
-use App\Enums\PlanFeature;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\Customer\AvailabilityRequest;
 use App\Http\Requests\Api\Customer\VenueIndexRequest;
@@ -87,12 +86,14 @@ class VenueController extends Controller
             Geo::withDistance($query, $point['lat'], $point['lng'], $request->filled('radius') ? (float) $request->radius : null);
         }
 
+        // "Nearest" and "recommended" (what the app opens with): the stores that pay first, then everyone by
+        // distance or rating. A sort the customer picks by price, rating or date is left as it is.
         match ($request->input('sort', $hasGeo ? 'nearest' : 'recommended')) {
             'latest' => $query->latest('published_at'),
             'price' => $query->orderBy('min_price'),
             'rating' => $query->orderByDesc('rating_avg')->orderByDesc('rating_count'),
-            'nearest' => $hasGeo ? Geo::orderByDistance($query) : $this->recommended($query),
-            default => $this->recommended($query),
+            'nearest' => $hasGeo ? Geo::orderByDistance($this->paidFirst($query, true)) : $this->recommended($query),
+            default => $this->recommended($query, $hasGeo),
         };
 
         return VenueCardResource::collection($query->orderBy('venues.id')->paginate($request->integer('per_page', 20))->withQueryString());
@@ -141,7 +142,7 @@ class VenueController extends Controller
         $user = $request->user('sanctum');
 
         return VenueCardResource::collection(
-            $recommendations->forUser($user, min($request->integer('limit', 10) ?: 10, 30), $request->integer('city_id') ?: $user?->city_id)
+            $recommendations->forUser($user, min($request->integer('limit', 10) ?: 10, 30), $request->integer('city_id') ?: $user?->city_id, point: $user?->location())
         );
     }
 
@@ -245,12 +246,16 @@ class VenueController extends Controller
         return new ProviderProfileResource($provider);
     }
 
-    /** Stores whose plan includes "top of search" first, then featured, then the best rated. */
-    private function recommended(Builder $query): Builder
+    /** Stores that pay first, then featured, then the best rated. */
+    private function recommended(Builder $query, bool $hasGeo = false): Builder
     {
-        Promoted::first($query, app(SubscriptionService::class)->providerIdsWith(PlanFeature::SearchBoost), 'venues.provider_id');
+        return $this->paidFirst($query, $hasGeo)->orderByDesc('is_featured')->orderByDesc('rating_avg')->orderByDesc('rating_count');
+    }
 
-        return $query->orderByDesc('is_featured')->orderByDesc('rating_avg')->orderByDesc('rating_count');
+    /** Premium stores, then professional ones; with a position, only those near the customer. */
+    private function paidFirst(Builder $query, bool $hasGeo): Builder
+    {
+        return Promoted::tiers($query, app(SubscriptionService::class)->searchTiers(), $hasGeo ? Geo::homeRadius() : null);
     }
 
     private function withFavorite(Builder $query, Request $request): Builder

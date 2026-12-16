@@ -429,6 +429,30 @@ class SubscriptionService
             ->all());
     }
 
+    /**
+     * Who comes first in the app's search and activity lists: "top of search" (premium), then "search
+     * optimisation" (professional). Everyone else follows.
+     *
+     * @return array<int, array<int, int>>
+     */
+    public function searchTiers(): array
+    {
+        return [$this->providerIdsWith(PlanFeature::SearchBoost), $this->providerIdsWith(PlanFeature::Seo)];
+    }
+
+    /**
+     * Who comes first in the home page's "featured" rows: the stores that pay for them, premium before
+     * professional.
+     *
+     * @return array<int, array<int, int>>
+     */
+    public function homeTiers(): array
+    {
+        $paying = $this->providerIdsWith(PlanFeature::HomeFeatured);
+
+        return [array_values(array_intersect($paying, $this->providerIdsWith(PlanFeature::HomeSlider))), $paying];
+    }
+
     private function running(int $providerId, PlanFeature $feature)
     {
         return SubscriptionFeature::query()

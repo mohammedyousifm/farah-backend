@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\OrderStatus;
 use App\Enums\PlanFeature;
 use App\Enums\ProviderStatus;
 use App\Models\Category;
@@ -23,6 +24,11 @@ use Illuminate\Support\Collection;
  */
 class HomeFeedService
 {
+    /** Slides of the top banner: premium stores, or the top stores when there are none. */
+    private const MAX_SLIDES = 10;
+
+    private const TOP_SLIDES = 5;
+
     public function __construct(
         private RecommendationService $recommendations,
         private SubscriptionService $subscriptions,
@@ -39,14 +45,14 @@ class HomeFeedService
 
         // A position with nothing around it (travelling, abroad, an old saved point) says nothing useful:
         // the page then follows the customer's city as if no position was shared.
-        if ($point && ! Geo::withDistance(Venue::visible(), $point['lat'], $point['lng'], $this->radius())->exists()) {
+        if ($point && ! Geo::withDistance(Venue::visible(), $point['lat'], $point['lng'], Geo::homeRadius())->exists()) {
             $point = null;
         }
 
         // Stores whose plan includes the moving banner get a slide in the first banner; with no banner set up
         // by the admins, one is opened for them at the top of the page.
         $banner = $sections->firstWhere('type', 'banner');
-        if (! $banner && $this->sliderVenues()->isNotEmpty()) {
+        if (! $banner && $this->subscriptions->providerIdsWith(PlanFeature::HomeSlider) !== []) {
             $sections->prepend(new HomeSection(['type' => 'banner', 'layout' => 'hero', 'source' => 'manual', 'max_items' => 10]));
         }
 
@@ -62,7 +68,14 @@ class HomeFeedService
         $limit = $section->max_items;
 
         if ($section->type === 'banner') {
-            return $this->isFirstBanner($section) ? $this->manual($section)->concat($this->slides()) : $this->manual($section);
+            $manual = $this->manual($section);
+            if (! $this->isFirstBanner($section) || ($slides = $this->slides($cityId, $point))->isEmpty()) {
+                return $manual;
+            }
+
+            // A place in the top banner is paid for: what an admin adds there shows after the stores, and only
+            // when it is not a store itself (an offer, a page, an activity type).
+            return $slides->concat($manual->where('link_type', '!=', 'venue'))->values();
         }
         if ($section->source === 'manual' && $section->type !== 'venues') {
             return $this->manual($section);
@@ -77,13 +90,28 @@ class HomeFeedService
             'sectors' => Sector::where('is_active', true)
                 ->whereHas('activities', fn ($a) => $a->where('is_active', true)->whereHas('venue', fn ($v) => $v->withoutTrashed()->visible()))
                 ->orderBy('sort_order')->limit($limit)->get(),
-            // Best rated first; with a position, only the stores near the customer.
-            'providers' => $point
-                ? $this->withDistances($this->providersWithPicture()->orderByDesc('rating_avg')->get(), $point)
-                    ->filter(fn ($provider) => $provider->distance_km === null || $provider->distance_km <= $this->radius())->take($limit)->values()
-                : $this->providersWithPicture()->orderByDesc('rating_avg')->limit($limit)->get(),
+            'providers' => $this->providers($limit, $point),
             default => collect(),
         };
+    }
+
+    /** Stores that pay first (premium, then professional), then the best rated; with a position, only those near. */
+    private function providers(int $limit, ?array $point): Collection
+    {
+        [$premium, $paying] = $this->subscriptions->homeTiers();
+        $rows = $this->providersWithPicture()->orderByDesc('rating_avg')->get();
+
+        if ($point) {
+            $rows = $this->withDistances($rows, $point)
+                ->filter(fn ($provider) => $provider->distance_km === null || $provider->distance_km <= Geo::homeRadius());
+        }
+
+        // The sort is stable: inside each group the best rated stay first.
+        return $rows->sortBy(fn ($provider) => match (true) {
+            in_array($provider->id, $premium, true) => 0,
+            in_array($provider->id, $paying, true) => 1,
+            default => 2,
+        })->take($limit)->values();
     }
 
     /**
@@ -101,7 +129,7 @@ class HomeFeedService
     private function venues(HomeSection $section, array $params, int $limit, ?User $user, ?int $cityId, ?array $point): Collection
     {
         if ($section->source === 'recommended') {
-            $venues = $this->recommendations->forUser($user, $limit, $cityId);
+            $venues = $this->recommendations->forUser($user, $limit, $cityId, point: $point);
 
             // The recommendation order is kept; the position only adds the distance shown on each card.
             return $point ? $this->withDistances($venues, $point) : $venues;
@@ -114,8 +142,8 @@ class HomeFeedService
         // and lists only what is near them. A venue with no map point counts as near in the customer's own city.
         if ($point) {
             // A box around the customer first (plain column comparisons), then the exact distance inside it.
-            $dLat = $this->radius() / 111;
-            $dLng = $this->radius() / (111 * max(0.1, cos(deg2rad($point['lat']))));
+            $dLat = Geo::homeRadius() / 111;
+            $dLng = Geo::homeRadius() / (111 * max(0.1, cos(deg2rad($point['lat']))));
 
             Geo::withDistance($query, $point['lat'], $point['lng'])
                 ->where(fn ($near) => $near
@@ -123,7 +151,7 @@ class HomeFeedService
                     ->orWhere(fn ($box) => $box
                         ->whereBetween('venues.lat', [$point['lat'] - $dLat, $point['lat'] + $dLat])
                         ->whereBetween('venues.lng', [$point['lng'] - $dLng, $point['lng'] + $dLng])))
-                ->havingRaw('(distance_km IS NULL OR distance_km <= ?)', [$this->radius()]);
+                ->havingRaw('(distance_km IS NULL OR distance_km <= ?)', [Geo::homeRadius()]);
         }
 
         // Venues are matched to a sector / category through their active activities.
@@ -131,13 +159,9 @@ class HomeFeedService
             ->whereHas('activities', fn ($q) => $q->where('is_active', true)->where($column, $id ?? 0))
             ->orderByDesc('is_featured')->orderByDesc('rating_avg');
 
-        // "Featured" rows also carry the stores whose plan includes the home-page feature, and those come first.
-        $planned = $section->source === 'featured' ? $this->subscriptions->providerIdsWith(PlanFeature::HomeFeatured) : [];
-
         match ($section->source) {
             'manual' => $query->whereIn('id', $section->items->where('link_type', 'venue')->pluck('link_value')),
-            'featured' => Promoted::first($query->where(fn ($q) => $q->where('is_featured', true)->orWhereIn('venues.provider_id', $planned)), $planned, 'venues.provider_id')
-                ->orderByDesc('rating_avg'),
+            'featured' => $this->featured($query, $point !== null),
             // Only stores customers have rated: an unrated store is not "top rated".
             'top_rated' => $query->where('rating_count', '>', 0)->orderByDesc('rating_avg')->orderByDesc('rating_count'),
             'popular' => $query->withCount('orders')->orderByDesc('orders_count'),
@@ -150,6 +174,23 @@ class HomeFeedService
         return $query->limit($limit)->get();
     }
 
+    /**
+     * "Featured": the stores that pay first (premium, then professional, the nearest first inside each when the
+     * position is known), then those an admin marked, then the best rated, so the row is there with no plan sold.
+     */
+    private function featured(Builder $query, bool $hasPoint): Builder
+    {
+        $tiers = $this->subscriptions->homeTiers();
+        $paying = $tiers[1];
+
+        Promoted::tiers($query->where(fn ($q) => $q->where('is_featured', true)->orWhere('rating_count', '>', 0)->orWhereIn('venues.provider_id', $paying)), $tiers);
+        if ($hasPoint && $paying !== []) {
+            $query->orderByRaw('case when venues.provider_id in ('.implode(',', array_map('intval', $paying)).') then distance_km end');
+        }
+
+        return $query->orderByDesc('is_featured')->orderByDesc('rating_avg');
+    }
+
     /** Sets `distance_km` from the point on each loaded venue / provider (null without coordinates); the order is kept. */
     private function withDistances(Collection $rows, array $point): Collection
     {
@@ -160,12 +201,6 @@ class HomeFeedService
         });
     }
 
-    /** How far from the customer a venue may be to appear on their home page, in km. */
-    private function radius(): float
-    {
-        return (float) max(1, (int) config('farah.api.home_radius_km', 75));
-    }
-
     /** Is this the banner that carries the plan slides (the first live banner, or the one opened for them)? */
     private function isFirstBanner(HomeSection $section): bool
     {
@@ -174,10 +209,25 @@ class HomeFeedService
         return ! $section->exists || $section->id === $first;
     }
 
-    /** One slide per store with the "moving banner" plan feature: its cover, its name, a tap opens it. */
-    private function slides(): Collection
+    /**
+     * The big banner at the top: the premium stores ("moving banner" plan feature), the nearest first. When none
+     * of them is there to show, the best rated and most booked stores take it.
+     */
+    private function slides(?int $cityId, ?array $point): Collection
     {
-        return $this->sliderVenues()->map(fn (Venue $venue) => new HomeSectionItem([
+        $premium = $this->subscriptions->providerIdsWith(PlanFeature::HomeSlider);
+        $stores = $premium === [] ? collect() : $this->withPicture($cityId, $point)->whereIn('venues.provider_id', $premium)
+            ->when($point, fn ($q) => Geo::orderByDistance($q))
+            ->orderByDesc('rating_avg')->limit(self::MAX_SLIDES)->get();
+
+        if ($stores->isEmpty()) {
+            $stores = $this->withPicture($cityId, $point)
+                ->withCount(['orders as bookings_made' => fn ($q) => $q->whereIn('status', [OrderStatus::Confirmed, OrderStatus::Completed])])
+                ->where(fn ($q) => $q->where('rating_count', '>', 0)->orWhereHas('orders', fn ($o) => $o->whereIn('status', [OrderStatus::Confirmed, OrderStatus::Completed])))
+                ->orderByDesc('rating_avg')->orderByDesc('bookings_made')->limit(self::TOP_SLIDES)->get();
+        }
+
+        return $stores->map(fn (Venue $venue) => new HomeSectionItem([
             'title_ar' => $venue->name_ar,
             'title_en' => $venue->name_en,
             'media_type' => 'image',
@@ -187,17 +237,16 @@ class HomeFeedService
         ]));
     }
 
-    /** Visible venues with a cover photo whose store's plan includes the moving banner (memoized per request). */
-    private function sliderVenues(): Collection
+    /** Visible venues with a picture for a slide: near the customer, or their city first when no position is known. */
+    private function withPicture(?int $cityId, ?array $point): Builder
     {
-        return once(function () {
-            $providers = $this->subscriptions->providerIdsWith(PlanFeature::HomeSlider);
+        $query = Venue::visible()->with('provider')
+            // the business logo (or a cover kept from before)
+            ->where(fn ($q) => $q->whereNotNull('cover_image')->orWhereHas('provider', fn ($p) => $p->whereNotNull('logo')));
 
-            return $providers === [] ? collect() : Venue::visible()->whereIn('provider_id', $providers)
-                // a slide needs a picture: the business logo (or a cover kept from before)
-                ->where(fn ($q) => $q->whereNotNull('cover_image')->orWhereHas('provider', fn ($p) => $p->whereNotNull('logo')))
-                ->with('provider')->orderByDesc('rating_avg')->limit(10)->get();
-        });
+        return $point
+            ? Geo::withDistance($query, $point['lat'], $point['lng'], Geo::homeRadius())
+            : $query->when($cityId, fn ($q) => $q->orderByRaw('venues.city_id = ? desc', [$cityId]));
     }
 
     private function manual(HomeSection $section): Collection

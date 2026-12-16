@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\OrderStatus;
 use App\Enums\PlanFeature;
 use App\Http\Resources\VenueCardResource;
 use App\Models\Activity;
@@ -9,6 +10,7 @@ use App\Models\BehaviorEvent;
 use App\Models\RecommendationRule;
 use App\Models\User;
 use App\Models\Venue;
+use App\Support\Geo;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 
@@ -20,8 +22,23 @@ use Illuminate\Support\Collection;
  */
 class RecommendationService
 {
-    /** @return Collection<int, Venue> */
-    public function forUser(?User $user, int $limit = 10, ?int $cityId = null, ?Venue $context = null): Collection
+    /** What the customer did themselves weighs more than any rule an admin sets (those go up to about 40). */
+    private const BOOKED = 60;
+
+    private const BOOKED_AGAIN = 15;
+
+    private const FAVORITE = 50;
+
+    private const CLOSE_BY = 45;
+
+    /** "Close by", in km. */
+    private const CLOSE_KM = 5;
+
+    /**
+     * @param  array{lat: float, lng: float}|null  $point  the customer's position: only stores near it are listed
+     * @return Collection<int, Venue>
+     */
+    public function forUser(?User $user, int $limit = 10, ?int $cityId = null, ?Venue $context = null, ?array $point = null): Collection
     {
         $scores = [];
         $signals = $this->signals($user, $context);
@@ -49,11 +66,30 @@ class RecommendationService
             }
         }
 
+        // Places the customer booked (more for each time they came back) and the ones they marked as favourite.
+        foreach ($this->bookedTimes($user) as $id => $times) {
+            $scores[$id] = ($scores[$id] ?? 0) + self::BOOKED + self::BOOKED_AGAIN * min($times - 1, 4);
+        }
+        foreach ($user?->favorites()->pluck('venues.id') ?? [] as $id) {
+            $scores[$id] = ($scores[$id] ?? 0) + self::FAVORITE;
+        }
+
+        // With a position: close by counts, and what is out of reach is not suggested at all.
+        $distances = $point ? Geo::withDistance($this->base(), $point['lat'], $point['lng'], Geo::homeRadius())->get()->pluck('distance_km', 'id')->all() : null;
+        if ($distances) {
+            $scores = array_intersect_key($scores, $distances);
+            foreach ($distances as $id => $km) {
+                if ($km <= self::CLOSE_KM) {
+                    $scores[$id] = ($scores[$id] ?? 0) + self::CLOSE_BY * (1 - $km / self::CLOSE_KM / 2);
+                }
+            }
+        }
+
         unset($scores[$context?->id]);
 
         arsort($scores);
         // Stores whose plan includes "recommendations" take the first places (up to a third of the list).
-        $ids = array_slice(array_values(array_unique([...$this->promoted($cityId, $context, max(1, intdiv($limit, 3))), ...array_keys($scores)])), 0, $limit);
+        $ids = array_slice(array_values(array_unique([...$this->promoted($cityId, $context, max(1, intdiv($limit, 3)), $distances ?: null), ...array_keys($scores)])), 0, $limit);
 
         if ($ids === []) {
             return $this->cards($this->base(), $user)
@@ -62,7 +98,8 @@ class RecommendationService
                 ->limit($limit)->get();
         }
 
-        return $this->cards(Venue::query(), $user)->whereIn('id', $ids)->get()
+        // Visible only: a place booked or marked earlier may have closed since.
+        return $this->cards($this->base(), $user)->whereIn('id', $ids)->get()
             ->sortBy(fn (Venue $v) => array_search($v->id, $ids))->values();
     }
 
@@ -98,11 +135,13 @@ class RecommendationService
     }
 
     /**
-     * Visible venues of stores holding the "recommendations" plan feature, the user's city first, best rated first.
+     * Visible venues of stores holding the "recommendations" plan feature, the user's city first, best rated first;
+     * with a position, only those near it.
      *
+     * @param  array<int, float>|null  $distances  venue id => km, of the venues near the customer
      * @return array<int, int>
      */
-    private function promoted(?int $cityId, ?Venue $context, int $take): array
+    private function promoted(?int $cityId, ?Venue $context, int $take, ?array $distances): array
     {
         $providers = app(SubscriptionService::class)->providerIdsWith(PlanFeature::Recommended);
         if ($providers === []) {
@@ -111,8 +150,18 @@ class RecommendationService
 
         return $this->base()->whereIn('provider_id', $providers)
             ->when($context, fn ($q) => $q->whereKeyNot($context->id))
+            ->when($distances, fn ($q) => $q->whereIn('id', array_keys($distances)))
             ->when($cityId, fn ($q) => $q->orderByRaw('city_id = ? desc', [$cityId]))
             ->orderByDesc('rating_avg')->limit($take)->pluck('id')->all();
+    }
+
+    /** @return array<int, int> venue id => paid orders the customer made there */
+    private function bookedTimes(?User $user): array
+    {
+        return $user
+            ? $user->orders()->whereIn('status', [OrderStatus::Confirmed, OrderStatus::Completed])->toBase()
+                ->selectRaw('venue_id, count(*) as times')->groupBy('venue_id')->pluck('times', 'venue_id')->map(fn ($n) => (int) $n)->all()
+            : [];
     }
 
     private function base(): Builder

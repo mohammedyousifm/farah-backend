@@ -213,7 +213,7 @@ Only **published** venues of **approved** providers are visible; anything else a
 | `audience` | `families` | `all, families, men, women, kids` (venues for `all` always match) |
 | `featured` | `1` | |
 | `lat`, `lng`, `radius` | `24.71`, `46.67`, `25` | both required together, and they default to the saved location; `radius` in km, no limit when omitted; adds `distance_km` |
-| `sort` | `recommended` | `recommended` (default; featured first, then best rated), `price` (cheapest first), `rating`, `nearest` (default when lat/lng given; needs them), `latest` |
+| `sort` | `recommended` | `recommended` (default; stores with a premium plan first, then professional, then featured, then best rated), `price` (cheapest first), `rating`, `nearest` (default when lat/lng given; needs them; premium stores near the customer first, then professional, then everyone, nearest first inside each), `latest` |
 | `per_page`, `page` | `20` | max 50 |
 
 `VenueCard`:
