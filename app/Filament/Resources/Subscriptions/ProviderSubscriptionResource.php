@@ -25,8 +25,8 @@ use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
- * Providers' plans: requests to activate (once paid), running and past subscriptions. An admin can also
- * give a plan directly. Activating a new plan closes the one running (an upgrade replaces it).
+ * Providers' plans: running, past, and chosen but not paid. A paid plan starts by itself; an admin can also give
+ * one directly (a bank transfer, a gift), and stop one.
  */
 class ProviderSubscriptionResource extends Resource
 {
@@ -51,18 +51,6 @@ class ProviderSubscriptionResource extends Resource
         return false;
     }
 
-    public static function getNavigationBadge(): ?string
-    {
-        $count = ProviderSubscription::where('status', SubscriptionStatus::Pending)->count();
-
-        return $count ? (string) $count : null;
-    }
-
-    public static function getNavigationBadgeColor(): ?string
-    {
-        return 'warning';
-    }
-
     /** "Give a plan": the admin picks the provider and the plan; it starts now. */
     public static function assignAction(): Action
     {
@@ -85,7 +73,7 @@ class ProviderSubscriptionResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
-            ->modifyQueryUsing(fn (Builder $query) => $query->with(['provider', 'plan', 'decider'])->orderByRaw("status = 'pending' desc"))
+            ->modifyQueryUsing(fn (Builder $query) => $query->with(['provider', 'plan', 'decider']))
             ->defaultSort('id', 'desc')
             ->columns([
                 TextColumn::make('provider.name_ar')->formatStateUsing(Fmt::localized('provider.name'))->label(__('admin.fields.provider'))->weight('bold')->searchable(),
@@ -118,13 +106,6 @@ class ProviderSubscriptionResource extends Resource
                 SelectFilter::make('plan_id')->label(__('admin.subscriptions.plan'))->relationship('plan', 'name_ar'),
             ])
             ->recordActions([
-                Action::make('activate')->label(__('admin.subscriptions.activate'))->icon('heroicon-o-check-circle')->color('success')
-                    ->visible(fn (ProviderSubscription $r) => $r->status === SubscriptionStatus::Pending && static::canManage())
-                    ->modalDescription(__('admin.subscriptions.activate_hint'))
-                    ->schema([TextInput::make('payment_reference')->label(__('admin.fields.payment_reference'))->maxLength(120)])
-                    ->action(fn (ProviderSubscription $record, array $data) => Act::run(fn () => app(SubscriptionService::class)->activate($record, auth()->user(), $data['payment_reference'] ?? null))),
-                Act::withReason('reject', __('admin.actions.reject'), fn (ProviderSubscription $r, string $reason) => app(SubscriptionService::class)->reject($r, auth()->user(), $reason))
-                    ->visible(fn (ProviderSubscription $r) => $r->status === SubscriptionStatus::Pending && static::canManage()),
                 Action::make('stop')->label(__('admin.subscriptions.stop'))->icon('heroicon-o-stop-circle')->color('danger')
                     // Running or queued to start later: both can be stopped (a queued one must not come back by itself).
                     ->visible(fn (ProviderSubscription $r) => ($r->isCurrent() || $r->isQueued()) && static::canManage())

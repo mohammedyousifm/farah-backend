@@ -26,9 +26,9 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 /**
- * Provider plans. Every provider is on the free plan (Plan::free()) until a paid plan runs. A provider asks
- * for a paid plan (pending), from the first day of sign-up on; an admin activates it once it is paid and the
- * provider is approved. On activation the plan's features are copied to subscription_features, each with its
+ * Provider plans. Every provider is on the free plan (Plan::free()) until a paid plan runs. An approved provider
+ * chooses a paid plan and pays it online (buy): the gateway's confirmation starts it, no admin is involved. An
+ * admin can also give a plan directly (assign), e.g. after a bank transfer. On activation the plan's features are copied to subscription_features, each with its
  * own end date, so a feature can stop before the subscription does. Everything that depends on a feature asks
  * has() here: hiding a button in a dashboard is never the check.
  */
@@ -56,17 +56,45 @@ class SubscriptionService
             ]), 'subscription_queued');
         }
 
-        $subscription = $provider->subscriptions()->create([
+        // Nobody is told: it is only a plan waiting to be paid, and the payment starts it.
+        return $provider->subscriptions()->create([
             'plan_id' => $plan->id,
             'status' => SubscriptionStatus::Pending,
             'price' => $plan->price,
             'duration_days' => $plan->duration_days,
             'requested_by' => $by?->id,
         ]);
+    }
 
-        AdminNotifier::send(['finance'], 'subscription_requested', ['provider' => $provider->name_ar, 'plan' => $plan->name_ar], ['subscription_id' => $subscription->id]);
+    /**
+     * Choose a plan and pay it, in one step: returns the gateway's checkout. A choice left unpaid earlier is
+     * taken up again when it is the same plan at the same price, otherwise it is closed and replaced.
+     */
+    public function buy(Provider $provider, Plan $plan, User $by, ?string $returnUrl = null): Payment
+    {
+        if (! $provider->isApproved()) {
+            throw new BusinessException(__('api.plans.pay_after_approval'), 'provider_not_approved');
+        }
 
-        return $subscription;
+        $subscription = DB::transaction(function () use ($provider, $plan, $by) {
+            // Locked, so two taps at the same moment never make two choices.
+            Provider::whereKey($provider->id)->lockForUpdate()->first();
+            $waiting = $provider->subscriptions()->where('status', SubscriptionStatus::Pending)->latest('id')->get();
+
+            // Its money may be in already, with only the start missing (finished by PaymentService::finishPaid).
+            if ($waiting->contains(fn (ProviderSubscription $s) => Payment::where('status', PaymentStatus::Paid)->where('payload->subscription_id', $s->id)->exists())) {
+                throw new BusinessException(__('api.plans.paid_elsewhere'), 'subscription_paid');
+            }
+
+            $same = $plan->is_active
+                ? $waiting->first(fn (ProviderSubscription $s) => $s->plan_id === $plan->id && $s->duration_days === $plan->duration_days && abs($s->price - $plan->price) < 0.001)
+                : null;
+            $waiting->reject(fn (ProviderSubscription $s) => $same && $s->is($same))->each(fn (ProviderSubscription $s) => $this->cancel($s, $by));
+
+            return $same ?? $this->request($provider, $plan, $by);
+        });
+
+        return $this->checkout($subscription, $by, $returnUrl);
     }
 
     /** An admin gives a plan straight away (paid outside the platform, a gift, a trial). */
@@ -280,17 +308,6 @@ class SubscriptionService
             'plan' => $subscription->plan->name_ar,
             'date' => $subscription->ends_at->timezone(config('farah.timezone'))->format('Y-m-d'),
         ], ['subscription_id' => $subscription->id]);
-    }
-
-    public function reject(ProviderSubscription $subscription, User $by, string $reason): void
-    {
-        if ($subscription->status !== SubscriptionStatus::Pending || ! Once::first($subscription, 'status', SubscriptionStatus::Rejected)) {
-            return;
-        }
-
-        $subscription->update(['status' => SubscriptionStatus::Rejected, 'note' => $reason, 'decided_by' => $by->id, 'decided_at' => now()]);
-        DB::transaction(fn () => app(PaymentService::class)->void($this->openCheckouts($subscription), PaymentService::VOID_SUPERSEDED));
-        SystemNotification::send($subscription->provider->owner, 'subscription_rejected', ['plan' => $subscription->plan->name_ar, 'reason' => $reason], ['subscription_id' => $subscription->id]);
     }
 
     /**

@@ -4,6 +4,11 @@ Notable changes to the Farah back end and dashboards. Newest first.
 
 ## Unreleased
 
+### Plans: choose and pay (16 Dec 2026)
+- "My plan" redesigned: one line for the current plan, the plans side by side, one "Subscribe and pay" button that
+  opens the payment page. The payment starts the plan; no request, no admin activation (`SubscriptionService::buy`).
+- Admin: activate / reject, the badge and the dashboard card of plan requests removed; "give a plan" and "stop" stay.
+
 ### Money and booking safety (16 Dec 2026)
 - Wallet payments count as paid in the transaction that takes the money; a broken-off payment is finished, never taken twice.
 - `farah:finish-payments` (every minute): a paid order left unconfirmed is confirmed, or refunded if the table is gone;

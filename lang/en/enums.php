@@ -85,5 +85,5 @@ return [
         'recommended' => 'In the recommendations',
         'seo' => 'Search engine visibility (SEO)',
     ],
-    'subscription_status' => ['pending' => 'Awaiting activation', 'active' => 'Active', 'rejected' => 'Rejected', 'cancelled' => 'Cancelled', 'expired' => 'Expired'],
+    'subscription_status' => ['pending' => 'Not paid', 'active' => 'Active', 'rejected' => 'Rejected', 'cancelled' => 'Cancelled', 'expired' => 'Expired'],
 ];

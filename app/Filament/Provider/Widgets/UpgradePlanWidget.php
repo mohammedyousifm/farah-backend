@@ -2,7 +2,6 @@
 
 namespace App\Filament\Provider\Widgets;
 
-use App\Enums\SubscriptionStatus;
 use App\Filament\Provider\Pages\MyPlan;
 use App\Filament\Provider\Support\ProviderAccess;
 use App\Models\Plan;
@@ -31,8 +30,7 @@ class UpgradePlanWidget extends Widget
         }
 
         return Plan::active()->where('is_free', false)->exists()
-            && ! app(SubscriptionService::class)->current($provider)
-            && ! $provider->subscriptions()->where('status', SubscriptionStatus::Pending)->exists();
+            && ! app(SubscriptionService::class)->current($provider);
     }
 
     protected function getViewData(): array

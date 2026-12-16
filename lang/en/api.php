@@ -199,10 +199,10 @@ return [
         'plan_inactive' => 'This plan is no longer offered.',
         'free_is_automatic' => 'You are on the free plan automatically; there is nothing to request.',
         'approve_provider_first' => 'Approve the provider first, then activate its plan.',
-        'already_pending' => 'You already have a plan request waiting. Cancel it first to choose another one.',
+        'already_pending' => 'You have a plan that is not paid yet. Pay it, or cancel it to choose another one.',
         'pay_after_approval' => 'The plan is paid once the Farah team has approved your account.',
         'not_payable' => 'This request does not need a payment now (it is no longer waiting for one).',
-        'requested' => 'Request sent. The plan starts once the platform activates it.',
+        'requested' => 'Plan chosen. It starts as soon as the payment is confirmed.',
         'request_cancelled' => 'Request cancelled.',
     ],
 ];

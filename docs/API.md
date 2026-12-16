@@ -525,7 +525,7 @@ Staff holding `team.manage` can only add / edit `staff` members with permissions
 | GET | `/provider/finance/settlements/{id}` | finance.view | with ledger `entries` |
 | GET | `/provider/plans` | member | active plans, free plan first |
 | GET | `/provider/subscription` | finance.view | `current`, `free_plan`, `pending`, `history` |
-| POST | `/provider/subscription` | profile.manage | `{plan_id}` asks for a paid plan. Pay it online with the next endpoint, or by bank transfer and an admin activates it |
+| POST | `/provider/subscription` | profile.manage | `{plan_id}` chooses a paid plan. Pay it with the next endpoint: the payment starts it, no admin approval |
 | POST | `/provider/subscription/pending/pay` | profile.manage | open an online payment for the pending request: `201 {reference, amount, currency, checkout_url}`. Open `checkout_url`; the plan starts when the gateway confirms the payment. `404` when nothing is pending |
 | DELETE | `/provider/subscription/pending` | profile.manage | cancel the pending request |
 | GET | `/provider/reviews` | member | `?venue_id=&rating=&replied=0\|1` |

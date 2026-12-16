@@ -2,8 +2,6 @@
 
 namespace App\Filament\Widgets;
 
-use App\Enums\SubscriptionStatus;
-use App\Models\ProviderSubscription;
 use App\Services\KpiService;
 use Filament\Facades\Filament;
 use Filament\Widgets\StatsOverviewWidget;
@@ -36,7 +34,6 @@ class WorkQueueWidget extends StatsOverviewWidget
     protected function getStats(): array
     {
         $q = app(KpiService::class)->queue();
-        $q['subscriptions'] = ProviderSubscription::where('status', SubscriptionStatus::Pending)->count();
 
         // [link, icon, module]. Each link opens the list already narrowed to what the card counts
         // (a status tab, or Filament's `filters[...]` query key). A card shows only to someone who may open its page.
@@ -46,7 +43,6 @@ class WorkQueueWidget extends StatsOverviewWidget
             'venues' => ['providers?tab=store_review', 'heroicon-o-building-storefront', 'providers'],
             'activities' => ['venues?tab=all&filters[pending_activities][isActive]=1', 'heroicon-o-puzzle-piece', 'venues'],
             'sector_requests' => ['sector-requests', 'heroicon-o-squares-plus', 'sectors'],
-            'subscriptions' => ['subscriptions?filters[status][value]=pending', 'heroicon-o-rectangle-stack', 'plans'],
             'refunds' => ['refunds', 'heroicon-o-arrow-uturn-left', 'refunds'],
             'complaints' => ['complaints', 'heroicon-o-chat-bubble-left-right', 'complaints'],
             'settlements' => ['settlements?tab=pending_approval', 'heroicon-o-building-library', 'settlements'],

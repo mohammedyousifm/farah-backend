@@ -13,9 +13,8 @@ use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
 /**
- * The provider's plan. Every provider is on the free plan until a paid one runs. Asking for a paid plan sends a
- * request; once approved the provider pays it online (pay) and the gateway's signed confirmation starts it, or
- * an admin activates it after a bank transfer. Every feature is enforced by the server (SubscriptionService),
+ * The provider's plan. Every provider is on the free plan until a paid one runs. An approved provider chooses a
+ * paid plan and pays it online (pay): the gateway's signed confirmation starts it, no admin is involved. Every feature is enforced by the server (SubscriptionService),
  * whatever this API is sent.
  */
 class PlanController extends ProviderController

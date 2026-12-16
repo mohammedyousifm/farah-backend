@@ -85,5 +85,5 @@ return [
         'recommended' => 'الظهور في المقترحات',
         'seo' => 'تحسين الظهور في محركات البحث',
     ],
-    'subscription_status' => ['pending' => 'بانتظار التفعيل', 'active' => 'سارية', 'rejected' => 'مرفوضة', 'cancelled' => 'ملغاة', 'expired' => 'منتهية'],
+    'subscription_status' => ['pending' => 'لم تُدفع', 'active' => 'سارية', 'rejected' => 'مرفوضة', 'cancelled' => 'ملغاة', 'expired' => 'منتهية'],
 ];

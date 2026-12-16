@@ -1019,7 +1019,6 @@ return [
         'system' => 'Settings',
     ],
     'queue' => [
-        'subscriptions' => 'Subscriptions to activate',
         'providers' => 'Approval requests',
         'documents' => 'Documents to review',
         'venues' => 'Stores to review',
@@ -1152,8 +1151,6 @@ return [
         'assign_hint' => 'It starts now, or after the running paid plan ends. To start at once, stop the running subscription first.',
         'plan' => 'Plan',
         'days_left' => ':days days left',
-        'activate' => 'Activate',
-        'activate_hint' => 'Activate after the payment is received. It starts now, or after the running plan ends.',
         'stop' => 'Stop subscription',
     ],
     'bell' => [

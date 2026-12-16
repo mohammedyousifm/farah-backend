@@ -344,8 +344,11 @@ class PlanTest extends ProviderPanelTestCase
         Filament::setTenant($provider);
         $this->assertTrue(UpgradePlanWidget::canView());
 
-        // A request that is waiting: the offer steps aside.
-        app(SubscriptionService::class)->request($provider, $paid, $user);
+        // Chosen but not paid: still on the free plan, so the offer stays. It steps aside once a plan runs.
+        $chosen = app(SubscriptionService::class)->request($provider, $paid, $user);
+        $this->assertTrue(UpgradePlanWidget::canView());
+        $provider->update(['status' => ProviderStatus::Approved]);
+        app(SubscriptionService::class)->activate($chosen->fresh(), null, 'pay_ref');
         $this->assertFalse(UpgradePlanWidget::canView());
     }
 
@@ -355,6 +358,47 @@ class PlanTest extends ProviderPanelTestCase
         app(SubscriptionService::class)->assign($this->provider, $this->plan([[PlanFeature::SearchBoost, null, 7]]), $this->admin);
         $this->asOwner();
 
-        $this->get(MyPlan::getUrl())->assertOk()->assertSee('احترافية')->assertSee(__('provider.plans.free_returns'));
+        $this->get(MyPlan::getUrl())->assertOk()->assertSee('احترافية')->assertSee(__('provider.plans.starts_after'));
+    }
+
+    public function test_choosing_a_plan_goes_straight_to_payment_and_the_payment_starts_it(): void
+    {
+        $this->plan([], price: 0, free: true);
+        $pro = $this->plan([[PlanFeature::SearchBoost, null, null]]);
+        $top = $this->plan([[PlanFeature::HomeFeatured, null, null]], price: 899);
+        $this->asOwner();
+        $latest = fn () => Payment::latest('id')->firstOrFail();
+
+        // One tap: no request screen, no admin. Tapping again opens the same page.
+        $page = Livewire::test(MyPlan::class)->callAction('buy', arguments: ['plan' => $pro->id]);
+        $page->assertRedirect($latest()->checkout_url);
+        Livewire::test(MyPlan::class)->callAction('buy', arguments: ['plan' => $pro->id]);
+        $this->assertSame(1, Payment::count());
+        $this->assertSame(0, $this->admin->notifications()->count());
+
+        // Changed their mind before paying: the first page is closed, the other plan is paid and starts.
+        Livewire::test(MyPlan::class)->callAction('buy', arguments: ['plan' => $top->id]);
+        $this->assertSame(['failed', 'initiated'], Payment::orderBy('id')->get()->map(fn ($p) => $p->status->value)->all());
+        $this->assertEquals(899.0, $latest()->amount);
+        app(PaymentService::class)->markPaid($latest(), 'pay_top', 'mada');
+
+        $service = app(SubscriptionService::class);
+        $this->assertSame($top->id, $service->current($this->provider->fresh())?->plan_id);
+        $this->assertTrue($service->has($this->provider, PlanFeature::HomeFeatured));
+        $this->assertSame(1, $this->provider->subscriptions()->where('status', SubscriptionStatus::Active)->count());
+    }
+
+    public function test_a_store_waiting_for_approval_cannot_pay_a_plan_yet(): void
+    {
+        $plan = $this->plan([[PlanFeature::SearchBoost, null, null]]);
+        $this->provider->update(['status' => ProviderStatus::Pending]);
+
+        try {
+            app(SubscriptionService::class)->buy($this->provider->fresh(), $plan, $this->owner);
+            $this->fail('A store that is not approved opened a payment.');
+        } catch (BusinessException $e) {
+            $this->assertSame('provider_not_approved', $e->errorCode);
+        }
+        $this->assertSame(0, Payment::count());
     }
 }
