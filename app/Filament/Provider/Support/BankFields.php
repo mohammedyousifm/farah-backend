@@ -14,6 +14,8 @@ use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Components\Component;
+use Filament\Schemas\Components\Group;
+use Filament\Schemas\Components\View;
 
 /**
  * Where the provider's money goes: the bank, the account holder, the IBAN and the bank's IBAN certificate.
@@ -45,6 +47,14 @@ class BankFields
         return $document !== null && $document->status !== DocumentStatus::Rejected;
     }
 
+    /** An approved certificate is not replaced from here (the same rule as the documents page). */
+    public static function certificateLocked(Provider $provider): bool
+    {
+        $document = static::certificate($provider);
+
+        return $document?->status === DocumentStatus::Approved && ! $document->isExpiringSoon();
+    }
+
     /** What is still missing, as labels (empty when the bank part is complete). */
     public static function missing(Provider $provider): array
     {
@@ -68,12 +78,20 @@ class BankFields
                 ->default($provider->account_holder),
             SaudiInput::iban()->label(__('provider.fields.iban'))->required()->default($provider->iban)
                 ->helperText(__('provider.profile.bank_hint')),
-            // A private paper: kept on the private disk with the other documents, never on the public one.
-            FileUpload::make(self::CERTIFICATE)->label(DocumentType::IbanLetter->getLabel())
-                ->disk(ProviderDocument::DISK)->directory("providers/{$provider->id}/documents")->visibility('private')
-                ->acceptedFileTypes(['application/pdf', 'image/jpeg', 'image/png'])->maxSize(10240)
-                ->required(fn () => ! static::hasCertificate($provider))
-                ->helperText(fn () => static::hasCertificate($provider) ? __('provider.profile.certificate_on_file') : __('provider.profile.certificate_hint')),
+            Group::make([
+                // The certificate on file shows here with its state; the box under it only adds or replaces one.
+                View::make('filament.provider.iban-certificate')
+                    ->visible(fn () => static::certificate($provider) !== null)
+                    ->viewData(fn () => ['document' => static::certificate($provider), 'locked' => static::certificateLocked($provider)]),
+                // A private paper: kept on the private disk with the other documents, never on the public one.
+                FileUpload::make(self::CERTIFICATE)
+                    ->label(fn () => static::certificate($provider) ? __('provider.documents.replace') : DocumentType::IbanLetter->getLabel())
+                    ->visible(fn () => ! static::certificateLocked($provider))
+                    ->disk(ProviderDocument::DISK)->directory("providers/{$provider->id}/documents")->visibility('private')
+                    ->acceptedFileTypes(['application/pdf', 'image/jpeg', 'image/png'])->maxSize(10240)
+                    ->required(fn () => ! static::hasCertificate($provider))
+                    ->helperText(__('provider.profile.certificate_hint')),
+            ]),
         ];
     }
 
@@ -93,8 +111,10 @@ class BankFields
         $path = $data[self::CERTIFICATE] ?? null;
         $path = is_array($path) ? (array_values($path)[0] ?? null) : $path;
 
-        if (filled($path)) {
-            DocumentResource::store(['type' => DocumentType::IbanLetter->value, 'file_path' => $path], static::certificate($provider));
+        $current = static::certificate($provider);
+        // Saving again before the page is reloaded sends the same file: filing it twice would delete it.
+        if (filled($path) && $path !== $current?->file_path) {
+            DocumentResource::store(['type' => DocumentType::IbanLetter->value, 'file_path' => $path], $current);
         }
     }
 }

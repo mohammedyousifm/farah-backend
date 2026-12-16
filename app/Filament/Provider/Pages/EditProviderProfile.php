@@ -105,6 +105,12 @@ class EditProviderProfile extends EditTenantProfile
         return $this->readOnly() ? [] : parent::getFormActions();
     }
 
+    /** The new certificate moves from the upload box to its place above it. */
+    protected function afterSave(): void
+    {
+        $this->fillForm();
+    }
+
     protected function handleRecordUpdate(Model $record, array $data): Model
     {
         abort_if($this->readOnly(), 403);
