@@ -38,14 +38,14 @@ class EditVenue extends EditRecord
     protected function mutateFormDataBeforeFill(array $data): array
     {
         // The logo is kept on the business and edited with the store, where customers see it.
-        $data['logo'] = ProviderAccess::provider()?->logo;
+        $data['logo'] = VenueForm::currentLogo($this->getRecord());
 
         return parent::mutateFormDataBeforeFill($data);
     }
 
     protected function handleRecordUpdate(Model $record, array $data): Model
     {
-        VenueForm::saveLogo($data);
+        VenueForm::saveLogo($data, $record);
         $service = app(VenueService::class);
 
         $venue = VenueResource::runService(fn () => $service->update($record, $data));

@@ -26,6 +26,7 @@ use Filament\Schemas\Components\Text;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Storage;
 
 /** The store form of the provider panel: its sections (tabs when editing, wizard steps when creating). */
@@ -101,7 +102,7 @@ class VenueForm
                         ->disk('public')->directory(fn () => 'providers/'.$provider?->id)->helperText(__('provider.venues.logo_hint'))
                         // The path guard looks for it on the store's own row: without this a store with a logo
                         // saw an empty box and could not save any change.
-                        ->preventFilePathTampering(allowFilePathUsing: fn (string $file): bool => $file === ProviderAccess::provider()?->logo),
+                        ->preventFilePathTampering(allowFilePathUsing: fn (string $file, ?Model $record): bool => $file === self::currentLogo($record)),
                 ],
             ],
             'location' => [
@@ -167,7 +168,7 @@ class VenueForm
     }
 
     /** Takes the logo out of the store's form data and keeps it on the business, removing the file it replaces. */
-    public static function saveLogo(array &$data): void
+    public static function saveLogo(array &$data, ?Model $record = null): void
     {
         if (! array_key_exists('logo', $data)) {
             return;
@@ -176,14 +177,27 @@ class VenueForm
         unset($data['logo']);
 
         $provider = ProviderAccess::provider();
-        if (! $provider || $provider->logo === $logo) {
+        if (! $provider || $logo === ($record ? self::currentLogo($record) : $provider->logo)) {
             return;
         }
-        $old = $provider->logo;
+        $old = [$provider->logo];
         $provider->update(['logo' => $logo]);
-        if ($old && ! str_starts_with($old, 'demo/')) {
-            Storage::disk('public')->delete($old);
+        // The earlier "cover" is shown before the logo: left in place, it would hide the picture just chosen.
+        if ($record instanceof Venue && $record->cover_image) {
+            $old[] = $record->cover_image;
+            $record->update(['cover_image' => null]);
         }
+        foreach (array_filter($old) as $file) {
+            if ($file !== $logo && ! str_starts_with($file, 'demo/')) {
+                Storage::disk('public')->delete($file);
+            }
+        }
+    }
+
+    /** The picture in the logo box: the business logo, or the "cover" a store from before still shows as its logo. */
+    public static function currentLogo(?Model $record): ?string
+    {
+        return ProviderAccess::provider()?->logo ?: ($record instanceof Venue ? $record->cover_image : null);
     }
 
     public static function configure(Schema $schema): Schema

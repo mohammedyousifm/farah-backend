@@ -351,6 +351,30 @@ class VenueManagementTest extends ProviderPanelTestCase
         $this->assertSame('providers/1/logo.png', $this->provider->fresh()->logo);
     }
 
+    public function test_the_old_cover_shows_in_the_logo_box_and_a_new_logo_replaces_it(): void
+    {
+        Storage::fake('public');
+        Storage::disk('public')->put('demo/venues/cover.jpg', 'x');
+        $this->provider->update(['logo' => null]);
+        $this->venue->update(['lat' => 24.7, 'lng' => 46.7, 'cover_image' => 'demo/venues/cover.jpg']);
+        $this->venue->activities()->update(['image' => null]);
+        $this->asOwner();
+        $page = ['record' => $this->venue->getRouteKey()];
+
+        // Shown, and an ordinary save leaves it as it was.
+        $edit = Livewire::test(EditVenue::class, $page);
+        $this->assertSame(['demo/venues/cover.jpg'], array_values($edit->get('data.logo')));
+        $edit->fillForm(['advance_booking_days' => 25])->call('save')->assertHasNoFormErrors();
+        $this->assertSame('demo/venues/cover.jpg', $this->venue->fresh()->picture());
+
+        // A new picture is what customers see from now on.
+        Livewire::test(EditVenue::class, $page)->set('data.logo', [])->fillForm(['logo' => UploadedFile::fake()->image('new.png')])
+            ->call('save')->assertHasNoFormErrors();
+        $this->assertNotNull($this->provider->fresh()->logo);
+        $this->assertSame($this->provider->fresh()->logo, $this->venue->fresh()->picture());
+        Storage::disk('public')->assertExists(['demo/venues/cover.jpg', $this->provider->fresh()->logo]);
+    }
+
     public function test_an_approved_activity_without_a_picture_can_still_change_its_price(): void
     {
         $this->asOwner();
