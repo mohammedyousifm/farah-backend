@@ -4,6 +4,9 @@ Notable changes to the Farah back end and dashboards. Newest first.
 
 ## Unreleased
 
+### Payment result page (16 Dec 2026)
+- Redesigned in Cairo; after a plan payment it shows the plan and its end date. Admins get a bell alert when a store pays a plan.
+
 ### Website (16 Dec 2026)
 - A signed-in store owner sees "Dashboard" instead of sign in / sign up. Google Play button links to the app.
 

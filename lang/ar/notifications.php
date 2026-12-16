@@ -52,6 +52,7 @@ return [
     'admin_refund_requested' => ['title' => 'طلب استرداد جديد', 'body' => 'طلب استرداد :amount ر.س للطلب :number بانتظار المراجعة.'],
     'admin_complaint_new' => ['title' => 'بلاغ جديد', 'body' => 'بلاغ :number: :subject'],
     'campaign' => ['title' => ':title', 'body' => ':body'],
+    'subscription_paid' => ['title' => 'اشتراك جديد في باقة', 'body' => 'دفع :provider مبلغ :amount ر.س مقابل :plan. الباقة سارية حتى :date.'],
     'subscription_requested' => ['title' => 'طلب باقة جديد', 'body' => 'طلب :provider :plan. فعّلها بعد استلام المبلغ.'],
     'subscription_payment_unmatched' => ['title' => 'دفعة باقة تحتاج استرداداً', 'body' => 'وصلت دفعة :amount ر.س (:reference) لطلب باقة لم يعد بانتظار الدفع. راجعها واستردّ المبلغ.'],
     'subscription_expiring' => ['title' => 'باقتك تنتهي قريباً', 'body' => ':plan تنتهي في :date. جدّدها من «باقتي» حتى لا تتوقف مزاياها.'],

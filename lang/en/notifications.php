@@ -52,6 +52,7 @@ return [
     'admin_refund_requested' => ['title' => 'New refund request', 'body' => 'A refund of SAR :amount for order :number is waiting for review.'],
     'admin_complaint_new' => ['title' => 'New complaint', 'body' => 'Complaint :number: :subject'],
     'campaign' => ['title' => ':title', 'body' => ':body'],
+    'subscription_paid' => ['title' => 'New plan subscription', 'body' => ':provider paid SAR :amount for the :plan plan. It runs until :date.'],
     'subscription_requested' => ['title' => 'New plan request', 'body' => ':provider asked for the :plan plan. Activate it once paid.'],
     'subscription_payment_unmatched' => ['title' => 'Plan payment needs a refund', 'body' => 'A payment of :amount SAR (:reference) arrived for a plan request that is no longer waiting. Check it and refund it.'],
     'subscription_expiring' => ['title' => 'Your plan ends soon', 'body' => 'The :plan plan ends on :date. Renew it from "My plan" so its features do not stop.'],

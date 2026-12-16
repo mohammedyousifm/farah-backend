@@ -28,9 +28,9 @@ use Illuminate\Support\Str;
 /**
  * Provider plans. Every provider is on the free plan (Plan::free()) until a paid plan runs. An approved provider
  * chooses a paid plan and pays it online (buy): the gateway's confirmation starts it, no admin is involved. An
- * admin can also give a plan directly (assign), e.g. after a bank transfer. On activation the plan's features are copied to subscription_features, each with its
- * own end date, so a feature can stop before the subscription does. Everything that depends on a feature asks
- * has() here: hiding a button in a dashboard is never the check.
+ * admin can also give a plan directly (assign), e.g. after a bank transfer. On activation the plan's features are
+ * copied to subscription_features, each with its own end date, so a feature can stop before the subscription
+ * does. Everything that depends on a feature asks has() here: hiding a button in a dashboard is never the check.
  */
 class SubscriptionService
 {
@@ -200,7 +200,17 @@ class SubscriptionService
             if ($returned && $payment->user) {
                 SystemNotification::send($payment->user, 'plan_payment_returned', ['amount' => number_format((float) $payment->amount, 2)], ['subscription_id' => $subscription?->id]);
             }
+
+            return;
         }
+
+        // Nothing for the team to do, the plan already runs: they are told a store paid.
+        AdminNotifier::send(['finance'], 'subscription_paid', [
+            'provider' => $subscription->provider->name_ar,
+            'plan' => $subscription->plan->name_ar,
+            'amount' => number_format((float) $payment->amount, 2),
+            'date' => $subscription->fresh()->ends_at->timezone(config('farah.timezone'))->format('Y-m-d'),
+        ], ['subscription_id' => $subscription->id]);
     }
 
     /** Gives a captured plan payment back in full, once. False when the gateway did not accept the return. */

@@ -49,5 +49,5 @@
         @endif
     @endif
 
-    <p class="center"><code>{{ $payment->reference }}</code></p>
+    <p class="ref center"><bdi>{{ $payment->reference }}</bdi></p>
 @endsection

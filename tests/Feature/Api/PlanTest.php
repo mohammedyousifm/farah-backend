@@ -386,6 +386,13 @@ class PlanTest extends ProviderPanelTestCase
         $this->assertSame($top->id, $service->current($this->provider->fresh())?->plan_id);
         $this->assertTrue($service->has($this->provider, PlanFeature::HomeFeatured));
         $this->assertSame(1, $this->provider->subscriptions()->where('status', SubscriptionStatus::Active)->count());
+
+        // The team hears about it once, when the money is in.
+        $this->assertSame(['subscription_paid'], $this->admin->notifications()->get()->pluck('data.key')->all());
+
+        // The page after payment names the plan and its last day.
+        $this->view('payments.result', ['payment' => $latest()->load('orders'), 'error' => null, 'sandbox' => false])
+            ->assertSee($top->name_ar)->assertSee('سارية حتى')->assertDontSee('وضع تجريبي');
     }
 
     public function test_a_store_waiting_for_approval_cannot_pay_a_plan_yet(): void
