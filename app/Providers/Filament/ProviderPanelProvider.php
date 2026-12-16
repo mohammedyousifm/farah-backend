@@ -2,7 +2,7 @@
 
 namespace App\Providers\Filament;
 
-use App\Auth\SmsAuthentication;
+use App\Auth\AccountCode;
 use App\Filament\Pages\Auth\EditProfile;
 use App\Filament\Pages\Auth\Login;
 use App\Filament\Pages\Auth\RequestPasswordReset;
@@ -21,7 +21,6 @@ use App\Http\Middleware\EnforceSessionTimeout;
 use App\Http\Middleware\SetAdminLocale;
 use App\Models\Provider;
 use Filament\Actions\Action;
-use Filament\Auth\MultiFactor\Email\EmailAuthentication;
 use Filament\FontProviders\LocalFontProvider;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
@@ -60,8 +59,8 @@ class ProviderPanelProvider extends PanelProvider
             ->emailVerification(EmailVerificationPrompt::class) // + correct a mistyped address, sign out (PRV1-23)
             // "My account" in the user menu: the signed-in person's own name, email and password.
             ->profile(EditProfile::class, isSimple: false)
-            // Two-step login: each person switches on a code by SMS, by e-mail, or both, from "My account".
-            ->multiFactorAuthentication([SmsAuthentication::make(), EmailAuthentication::make()->generateCodesUsing(SmsAuthentication::make()->generateCode(...))])
+            // Codes by e-mail, SMS or both: one choice per person, in "My account".
+            ->multiFactorAuthentication([AccountCode::make()])
             ->tenant(Provider::class, slugAttribute: 'slug', ownershipRelationship: 'provider')
             ->tenantProfile(EditProviderProfile::class)
             ->tenantSwitcher()

@@ -12,6 +12,7 @@ Notable changes to the Farah back end and dashboards. Newest first.
 - Search and activity lists: premium, then professional, then the rest, nearest first inside each. With a position a paying store counts only within the home radius (75 km).
 
 ### Store dashboard (16 Dec 2026)
+- My profile (both dashboards): tabs for details, password and two-step login. One choice of where codes go (e-mail, SMS or both); a code is needed to change the e-mail, mobile, password or code settings, and a new e-mail or mobile confirms a code of its own.
 - My profile page redesigned: cards for details, password and two-step login, and the side menu shows there too.
 - Account statement moved after settlements; the finance group is gone.
 - The orders page is now called "Payments" (المدفوعات): one row per payment, while "Bookings" has one row per appointment.

@@ -2,7 +2,7 @@
 
 namespace App\Providers\Filament;
 
-use App\Auth\SmsAuthentication;
+use App\Auth\AccountCode;
 use App\Filament\NavGroup;
 use App\Filament\Pages\Auth\AdminLogin;
 use App\Filament\Pages\Auth\EditProfile;
@@ -14,7 +14,6 @@ use App\Http\Middleware\EnforceSessionTimeout;
 use App\Http\Middleware\SetAdminLocale;
 use App\Livewire\AdminNotifications;
 use Filament\Actions\Action;
-use Filament\Auth\MultiFactor\Email\EmailAuthentication;
 use Filament\FontProviders\LocalFontProvider;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
@@ -69,8 +68,8 @@ class AdminPanelProvider extends PanelProvider
             ->login(AdminLogin::class) // no "Remember me"; the typed password is not echoed back (AUTH-ADMIN-001/003)
             // "My account" in the user menu: the signed-in admin's own name, email and password.
             ->profile(EditProfile::class, isSimple: false)
-            // Two-step login: each person switches on a code by SMS, by e-mail, or both, from "My account".
-            ->multiFactorAuthentication([SmsAuthentication::make(), EmailAuthentication::make()->generateCodesUsing(SmsAuthentication::make()->generateCode(...))])
+            // Codes by e-mail, SMS or both: one choice per person, in "My account".
+            ->multiFactorAuthentication([AccountCode::make()])
             // The bell: everything this person was notified about. New rows and the badge refresh every 15 s
             // without a reload; each row has an "Open" button to its record; Clear / × archive (AdminNotifications).
             ->databaseNotifications(livewireComponent: AdminNotifications::class, isLazy: false) // renders with the page: one Livewire request less

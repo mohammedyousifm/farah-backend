@@ -153,6 +153,7 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
             'marketing_consent' => 'boolean',
             'tracking_consent' => 'boolean',
             'has_sms_authentication' => 'boolean',
+            'has_email_authentication' => 'boolean',
             'wallet_balance' => 'float',
             'lat' => 'float',
             'lng' => 'float',
