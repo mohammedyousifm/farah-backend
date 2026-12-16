@@ -13,13 +13,13 @@ return [
         'activities' => 'الأنشطة والألعاب',
         'bookings' => 'العمل اليومي',
         'finance' => 'المالية',
-        'account' => 'المنشأة والسجلات',
+        'account' => 'السجلات والفريق',
     ],
 
     'resources' => [
         'venues' => ['singular' => 'المتجر', 'plural' => 'المتجر'],
         'bookings' => ['singular' => 'حجز', 'plural' => 'الحجوزات'],
-        'orders' => ['singular' => 'طلب', 'plural' => 'الطلبات'],
+        'orders' => ['singular' => 'طلب', 'plural' => 'المدفوعات'],
         'documents' => ['singular' => 'مستند', 'plural' => 'السجل والمستندات'],
         'sector_requests' => ['singular' => 'طلب نوع نشاط', 'plural' => 'طلبات أنواع الأنشطة'],
         'team' => ['singular' => 'عضو', 'plural' => 'فريق العمل'],
@@ -147,7 +147,7 @@ return [
         'reviews_count' => ':count تقييم',
         'upcoming_bookings' => 'الحجوزات الحالية والقادمة',
         'no_upcoming' => 'لا توجد حجوزات قادمة',
-        'latest_orders' => 'أحدث الطلبات',
+        'latest_orders' => 'أحدث المدفوعات',
     ],
 
     'balances' => [
@@ -482,7 +482,7 @@ return [
 
     'permission_hints' => [
         'venues_manage' => 'يعدّل بيانات المتجر وساعاته وأنشطته وأسعاره.',
-        'orders_view' => 'يرى الحجوزات والطلبات بدون تعديل.',
+        'orders_view' => 'يرى الحجوزات والمدفوعات بدون تعديل.',
         'orders_offline' => 'يسجّل حجزاً لعميل حاضر في المكان.',
         'bookings_checkin' => 'يمسح رمز الحجز ويؤكد وصول العميل.',
         'finance_view' => 'يرى الرصيد وكشف الحساب والتسويات.',
@@ -493,7 +493,7 @@ return [
 
     'permissions' => [
         'venues_manage' => 'إدارة المتاجر والأنشطة',
-        'orders_view' => 'عرض الطلبات والحجوزات',
+        'orders_view' => 'عرض الحجوزات والمدفوعات',
         'orders_offline' => 'الحجز لعميل حاضر',
         'bookings_checkin' => 'تسجيل حضور الحجوزات',
         'finance_view' => 'عرض المالية',

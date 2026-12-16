@@ -13,13 +13,13 @@ return [
         'activities' => 'Activities & games',
         'bookings' => 'Daily work',
         'finance' => 'Finance',
-        'account' => 'Business & documents',
+        'account' => 'Records & team',
     ],
 
     'resources' => [
         'venues' => ['singular' => 'Store', 'plural' => 'Store'],
         'bookings' => ['singular' => 'Booking', 'plural' => 'Bookings'],
-        'orders' => ['singular' => 'Order', 'plural' => 'Orders'],
+        'orders' => ['singular' => 'Order', 'plural' => 'Payments'],
         'documents' => ['singular' => 'Document', 'plural' => 'Documents'],
         'sector_requests' => ['singular' => 'Activity type request', 'plural' => 'Activity type requests'],
         'team' => ['singular' => 'Member', 'plural' => 'Team'],
@@ -147,7 +147,7 @@ return [
         'reviews_count' => ':count reviews',
         'upcoming_bookings' => 'Current and upcoming bookings',
         'no_upcoming' => 'No upcoming bookings',
-        'latest_orders' => 'Latest orders',
+        'latest_orders' => 'Latest payments',
     ],
 
     'balances' => [
@@ -482,7 +482,7 @@ return [
 
     'permission_hints' => [
         'venues_manage' => 'Edits the store details, hours, activities and prices.',
-        'orders_view' => 'Sees bookings and orders without changing them.',
+        'orders_view' => 'Sees bookings and payments without changing them.',
         'orders_offline' => 'Records a booking for a walk-in customer.',
         'bookings_checkin' => 'Scans the booking code and confirms arrival.',
         'finance_view' => 'Sees the balance, statement and settlements.',
@@ -493,7 +493,7 @@ return [
 
     'permissions' => [
         'venues_manage' => 'Manage venues & activities',
-        'orders_view' => 'View orders & bookings',
+        'orders_view' => 'View bookings & payments',
         'orders_offline' => 'Walk-in bookings',
         'bookings_checkin' => 'Booking check-in',
         'finance_view' => 'View finance',

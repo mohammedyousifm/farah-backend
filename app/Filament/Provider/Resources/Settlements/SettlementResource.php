@@ -36,11 +36,11 @@ class SettlementResource extends Resource
 
     protected static ?string $slug = 'finance/settlements';
 
-    protected static string|\UnitEnum|null $navigationGroup = ProviderNavGroup::Finance;
+    protected static string|\UnitEnum|null $navigationGroup = ProviderNavGroup::Bookings;
 
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-document-currency-dollar';
 
-    protected static ?int $navigationSort = 2;
+    protected static ?int $navigationSort = 3;
 
     protected static ?string $recordTitleAttribute = 'number';
 

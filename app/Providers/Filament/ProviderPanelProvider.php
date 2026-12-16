@@ -116,8 +116,8 @@ class ProviderPanelProvider extends PanelProvider
                 NavigationItem::make('profile')
                     ->label(fn () => __('provider.profile.title'))
                     ->icon('heroicon-o-identification')
-                    ->group(ProviderNavGroup::Account)
-                    ->sort(1)
+                    ->group(ProviderNavGroup::Venues)
+                    ->sort(3)
                     ->url(fn () => EditProviderProfile::getUrl())
                     ->isActiveWhen(fn () => request()->routeIs('filament.provider.tenant.profile'))
                     ->visible(fn () => ProviderAccess::canView('profile', 'profile.manage')),
