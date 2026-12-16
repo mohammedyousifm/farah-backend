@@ -4,6 +4,9 @@ Notable changes to the Farah back end and dashboards. Newest first.
 
 ## Unreleased
 
+### App home page (16 Dec 2026)
+- "Featured places": stores whose plan pays for the home page come first, before those marked by an admin.
+
 ### Store dashboard (16 Dec 2026)
 - Fixed: an activity whose category the admin had switched off could not be saved. A type without categories shows "No category" and the activity is not saved.
 - Removed the read-only "Activity types" page: adding an activity already lists every type and sends a new one for review.

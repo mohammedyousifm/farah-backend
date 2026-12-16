@@ -12,6 +12,7 @@ use App\Models\Sector;
 use App\Models\User;
 use App\Models\Venue;
 use App\Support\Geo;
+use App\Support\Promoted;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 
@@ -130,12 +131,12 @@ class HomeFeedService
             ->whereHas('activities', fn ($q) => $q->where('is_active', true)->where($column, $id ?? 0))
             ->orderByDesc('is_featured')->orderByDesc('rating_avg');
 
-        // "Featured" rows also carry the stores whose plan includes the home-page feature.
+        // "Featured" rows also carry the stores whose plan includes the home-page feature, and those come first.
         $planned = $section->source === 'featured' ? $this->subscriptions->providerIdsWith(PlanFeature::HomeFeatured) : [];
 
         match ($section->source) {
             'manual' => $query->whereIn('id', $section->items->where('link_type', 'venue')->pluck('link_value')),
-            'featured' => $query->where(fn ($q) => $q->where('is_featured', true)->orWhereIn('venues.provider_id', $planned))
+            'featured' => Promoted::first($query->where(fn ($q) => $q->where('is_featured', true)->orWhereIn('venues.provider_id', $planned)), $planned, 'venues.provider_id')
                 ->orderByDesc('rating_avg'),
             // Only stores customers have rated: an unrated store is not "top rated".
             'top_rated' => $query->where('rating_count', '>', 0)->orderByDesc('rating_avg')->orderByDesc('rating_count'),

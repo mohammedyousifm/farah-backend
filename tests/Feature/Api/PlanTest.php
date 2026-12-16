@@ -250,6 +250,11 @@ class PlanTest extends ProviderPanelTestCase
         $items = app(HomeFeedService::class)->resolve($section, null, $this->city->id);
 
         $this->assertSame([$planned->id], $items->pluck('id')->all());
+
+        // A store the admin marked by hand, with a better rating, still comes after the one that pays.
+        $byHand = $this->venue($this->provider(null, 'By hand'));
+        $byHand->forceFill(['is_featured' => true, 'rating_avg' => 5, 'rating_count' => 9])->save();
+        $this->assertSame([$planned->id, $byHand->id], app(HomeFeedService::class)->resolve($section, null, $this->city->id)->pluck('id')->all());
     }
 
     public function test_a_new_provider_sees_the_plans_from_the_start_and_its_plan_waits_for_approval(): void
