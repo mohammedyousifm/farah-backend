@@ -7,6 +7,7 @@ use App\Enums\PlanFeature;
 use App\Models\HomeSection;
 use App\Models\Order;
 use App\Models\Plan;
+use App\Models\Provider;
 use App\Models\RecommendationRule;
 use App\Models\User;
 use App\Models\Venue;
@@ -133,6 +134,19 @@ class PlanRankingTest extends ProviderPanelTestCase
 
         $this->assertSame([$premium->provider_id, $proFar->provider_id, $pro->provider_id, $rated->provider_id, $marked->provider_id],
             $this->resolve($providers)->pluck('id')->intersect([$premium->provider_id, $proFar->provider_id, $pro->provider_id, $rated->provider_id, $marked->provider_id])->values()->all());
+    }
+
+    public function test_featured_providers_are_near_the_customer_even_when_only_their_store_has_a_map_point(): void
+    {
+        $near = $this->store('near', 2, 1);
+        $away = $this->store('away', 400, 5, self::PREMIUM);
+        Provider::whereKey([$near->provider_id, $away->provider_id])->update(['lat' => null, 'lng' => null]);
+        $section = $this->section('providers', 'top_rated');
+
+        $this->assertNotContains($away->provider_id, $this->resolve($section)->pluck('id')->all());
+        $this->assertContains($near->provider_id, $this->resolve($section)->pluck('id')->all());
+        $this->assertEqualsWithDelta(2, $this->resolve($section)->firstWhere('id', $near->provider_id)->distance_km, 0.1);
+        $this->assertContains($away->provider_id, $this->resolve($section, false)->pluck('id')->all()); // no position: everyone
     }
 
     public function test_suggestions_follow_what_the_customer_booked_marked_and_has_close_by(): void

@@ -90,20 +90,27 @@ class HomeFeedService
             'sectors' => Sector::where('is_active', true)
                 ->whereHas('activities', fn ($a) => $a->where('is_active', true)->whereHas('venue', fn ($v) => $v->withoutTrashed()->visible()))
                 ->orderBy('sort_order')->limit($limit)->get(),
-            'providers' => $this->providers($limit, $point),
+            'providers' => $this->providers($limit, $cityId, $point),
             default => collect(),
         };
     }
 
     /** Stores that pay first (premium, then professional), then the best rated; with a position, only those near. */
-    private function providers(int $limit, ?array $point): Collection
+    private function providers(int $limit, ?int $cityId, ?array $point): Collection
     {
         [$premium, $paying] = $this->subscriptions->homeTiers();
         $rows = $this->providersWithPicture()->orderByDesc('rating_avg')->get();
 
         if ($point) {
+            // The business itself often has no map point: it is as far as its nearest open store. One with no
+            // point at all counts as near in the customer's own city, like a store does.
+            $stores = Venue::visible()->whereNotNull('lat')->whereNotNull('lng')->get(['provider_id', 'lat', 'lng'])->groupBy('provider_id');
             $rows = $this->withDistances($rows, $point)
-                ->filter(fn ($provider) => $provider->distance_km === null || $provider->distance_km <= Geo::homeRadius());
+                ->each(fn ($provider) => $provider->distance_km = $stores->get($provider->id)
+                    ?->min(fn (Venue $v) => Geo::km($point['lat'], $point['lng'], (float) $v->lat, (float) $v->lng)) ?? $provider->distance_km)
+                ->filter(fn ($provider) => $provider->distance_km === null
+                    ? $cityId !== null && $provider->city_id === $cityId
+                    : $provider->distance_km <= Geo::homeRadius());
         }
 
         // The sort is stable: inside each group the best rated stay first.
