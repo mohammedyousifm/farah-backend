@@ -300,6 +300,7 @@ return [
         'edit_hours' => 'Working hours',
         'hours_saved' => 'Working hours saved',
         'sector_hint' => 'Picking a type new to your store sends the activity for approval.',
+        'no_category' => 'No category',
         'sector_placeholder' => 'Choose the type, e.g. billiards',
         'price_hint' => 'VAT-inclusive price of one hour on one table / resource',
         'minutes' => ':count min',

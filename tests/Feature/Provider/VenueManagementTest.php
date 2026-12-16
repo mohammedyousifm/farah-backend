@@ -15,6 +15,7 @@ use App\Filament\Provider\Resources\Venues\VenueResource;
 use App\Filament\Provider\Widgets\OnboardingWidget;
 use App\Http\Resources\ActivityResource;
 use App\Models\Activity;
+use App\Models\Category;
 use App\Models\Sector;
 use App\Models\Venue;
 use App\Services\VenueService;
@@ -210,6 +211,7 @@ class VenueManagementTest extends ProviderPanelTestCase
         // An activity type the provider is not approved for is listed as "needs approval": picking it adds the
         // activity switched off and waiting for review, and the type joins the store's types as pending.
         $foreignSector = Sector::where('slug', 'bowling')->firstOrFail();
+        Category::create(['sector_id' => $foreignSector->id, 'name_ar' => 'بولينج كلاسيك', 'name_en' => 'Classic', 'slug' => 'bowling-classic', 'is_active' => true]);
         Livewire::test(ActivitiesRelationManager::class, $managers)
             ->callTableAction('create', data: ['sector_id' => $foreignSector->id, 'name_ar' => 'بولينج', 'price_per_hour' => 80, 'slot_minutes' => 60, 'min_slots' => 1, 'max_slots' => 2])
             ->assertHasTableActionErrors(['image' => 'required']); // an activity is not added without its picture
@@ -409,5 +411,31 @@ class VenueManagementTest extends ProviderPanelTestCase
         Livewire::test(OnboardingWidget::class)->assertSee(__('provider.onboarding.venue_ready'));
         app(VenueService::class)->approve($draft->fresh(), $this->admin);
         $this->assertFalse(OnboardingWidget::needsVenueSetup($this->provider));
+    }
+
+    public function test_an_activity_whose_category_was_switched_off_can_still_be_saved(): void
+    {
+        $this->asOwner();
+        $activity = $this->activity($this->venue);
+        $category = Category::create(['sector_id' => $activity->sector_id, 'name_ar' => 'سنوكر', 'name_en' => 'Snooker', 'slug' => 'snooker-off', 'is_active' => false]);
+        Category::where('sector_id', $activity->sector_id)->update(['is_active' => false]);
+        $activity->update(['category_id' => $category->id, 'image' => UploadedFile::fake()->image('a.png', 64, 64)->store('activities', 'public')]);
+        $managers = ['ownerRecord' => $this->venue, 'pageClass' => ViewVenue::class];
+
+        Livewire::test(ActivitiesRelationManager::class, $managers)
+            ->callTableAction('edit', $activity, data: ['name_ar' => 'سنوكر جديد'])
+            ->assertHasNoTableActionErrors();
+        $this->assertSame(['سنوكر جديد', $category->id], [$activity->fresh()->name_ar, $activity->fresh()->category_id]);
+
+        // A type with no categories says so and is not saved.
+        $other = Sector::where('slug', 'bowling')->firstOrFail();
+        Category::where('sector_id', $other->id)->update(['is_active' => false]);
+        Livewire::test(ActivitiesRelationManager::class, $managers)
+            ->mountTableAction('edit', $activity)
+            ->setTableActionData(['sector_id' => $other->id])
+            ->assertFormFieldExists('category_id', checkFieldUsing: fn ($field) => $field->getPlaceholder() === __('provider.venues.no_category'))
+            ->callMountedTableAction()
+            ->assertHasTableActionErrors(['category_id' => __('provider.venues.no_category')]);
+        $this->assertSame([$activity->sector_id, $category->id], [$activity->fresh()->sector_id, $activity->fresh()->category_id]);
     }
 }

@@ -89,6 +89,24 @@ class ActivitiesRelationManager extends RelationManager
             ->where('ends_at', '>', now())->count() : 0;
     }
 
+    /**
+     * The type's categories. One the admin has switched off since stays listed for the activity that already has
+     * it, otherwise that activity could not be saved any more.
+     *
+     * @return array<int, string>
+     */
+    private static function categoryOptions(int|string|null $sectorId, ?Activity $record): array
+    {
+        return Category::where('sector_id', $sectorId)
+            ->where(fn ($q) => $q->where('is_active', true)->orWhere('id', $record?->category_id))
+            ->orderBy('sort_order')->pluck(Fmt::col('name'), 'id')->all();
+    }
+
+    private static function hasNoCategory(int|string|null $sectorId, ?Activity $record): bool
+    {
+        return filled($sectorId) && self::categoryOptions($sectorId, $record) === [];
+    }
+
     public function form(Schema $schema): Schema
     {
         $provider = ProviderAccess::provider();
@@ -97,10 +115,10 @@ class ActivitiesRelationManager extends RelationManager
             // Every activity type, the store's own first ("approved"), then the others ("needs the platform's
             // approval": picking one sends the activity for review, see VenueService::prepareSector).
             Select::make('sector_id')->label(__('provider.fields.activity_type'))->required()->live()->searchable()
-                ->options(function () use ($provider) {
+                ->options(function (?Activity $record) use ($provider) {
                     $ready = $provider ? app(VenueService::class)->readySectorIds($provider) : [];
 
-                    return Sector::where('is_active', true)->orderBy('sort_order')->get()
+                    return Sector::where(fn ($q) => $q->where('is_active', true)->orWhere('id', $record?->sector_id))->orderBy('sort_order')->get()
                         ->sortBy(fn (Sector $s) => in_array($s->id, $ready, true) ? 0 : 1, SORT_REGULAR, false)
                         // Only the name, so a type is not mistaken for an activity already added. A live store is
                         // told which types still need the team's approval; a store being set up has no such split.
@@ -111,8 +129,11 @@ class ActivitiesRelationManager extends RelationManager
                 ->placeholder(__('provider.venues.sector_placeholder'))
                 ->helperText(fn () => $provider?->isApproved() ? __('provider.venues.sector_hint') : null),
             Select::make('category_id')->label(__('provider.fields.category'))->searchable()
-                ->options(fn (Get $get) => Category::where('sector_id', $get('sector_id'))->where('is_active', true)
-                    ->orderBy('sort_order')->pluck(Fmt::col('name'), 'id')),
+                ->options(fn (Get $get, ?Activity $record) => self::categoryOptions($get('sector_id'), $record))
+                // A type without categories says so and cannot be saved: the admin adds its categories first.
+                ->placeholder(fn (Get $get, ?Activity $record) => self::hasNoCategory($get('sector_id'), $record) ? __('provider.venues.no_category') : null)
+                ->required(fn (Get $get, ?Activity $record) => self::hasNoCategory($get('sector_id'), $record))
+                ->validationMessages(['required' => __('provider.venues.no_category')]),
             TextInput::make('name_ar')->label(__('provider.fields.name_ar'))->required()->maxLength(120)
                 // Like the store name: an Arabic name holds Arabic letters (a name saved earlier is left alone).
                 ->rule(fn (?Activity $record) => function (string $attribute, mixed $value, \Closure $fail) use ($record): void {
