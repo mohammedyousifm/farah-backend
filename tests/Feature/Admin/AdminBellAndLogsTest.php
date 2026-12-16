@@ -4,6 +4,7 @@ namespace Tests\Feature\Admin;
 
 use App\Filament\Resources\Complaints\ComplaintResource;
 use App\Filament\Resources\IntegrationLogs\IntegrationLogResource;
+use App\Filament\Resources\IntegrationLogs\Pages\ListIntegrationLogs;
 use App\Livewire\AdminNotifications;
 use App\Models\IntegrationLog;
 use App\Models\User;
@@ -13,6 +14,7 @@ use App\Support\AdminNotifier;
 use App\Support\PayloadTree;
 use App\Support\Redactor;
 use Illuminate\Notifications\DatabaseNotification;
+use Illuminate\Support\Carbon;
 use Livewire\Livewire;
 
 /** TODAY-04 (clickable, archived, de-duplicated admin bell) and TODAY-05 (Integration Logs payload view). */
@@ -133,5 +135,24 @@ class AdminBellAndLogsTest extends AdminTestCase
         $this->get(IntegrationLogResource::getUrl('view', ['record' => $broken]))->assertOk()
             ->assertSee(__('admin.payload.empty'))->assertSee(__('admin.payload.not_recorded'));
         $this->get(IntegrationLogResource::getUrl('view', ['record' => $nested]))->assertOk()->assertSee('1.50 s');
+    }
+
+    public function test_the_created_between_filter_covers_whole_days_in_riyadh(): void
+    {
+        $at = function (string $riyadh): IntegrationLog {
+            $log = IntegrationLog::create(['service' => 'sms', 'action' => 'send', 'success' => true]);
+            $log->forceFill(['created_at' => Carbon::parse($riyadh, 'Asia/Riyadh')->utc()])->saveQuietly();
+
+            return $log;
+        };
+        $before = $at('2026-12-09 23:59:00');
+        $first = $at('2026-12-10 00:01:00');
+        $last = $at('2026-12-11 23:58:00');
+        $after = $at('2026-12-12 00:01:00');
+
+        Livewire::test(ListIntegrationLogs::class)
+            ->filterTable('created_at', ['from' => '2026-12-10', 'to' => '2026-12-11'])
+            ->assertCanSeeTableRecords([$first, $last])
+            ->assertCanNotSeeTableRecords([$before, $after]);
     }
 }

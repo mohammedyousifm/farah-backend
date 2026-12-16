@@ -11,7 +11,7 @@ Provider (business) → Venue (place) → Activity (billiards, bowling, ... pric
         → Booking (one resource, a run of consecutive slots) → Order (payment container) → Payment
 ```
 
-- **Base URL:** `{APP_URL}/api/v1` (local: `http://localhost:8020/api/v1`)
+- **Base URL:** `{APP_URL}/api/v1` (production: `https://farah.com.sa/api/v1`, local: `http://localhost:8020/api/v1`)
 - **Format:** JSON in, JSON out. Always send `Accept: application/json`.
 - **Auth:** Sanctum personal access token, `Authorization: Bearer <token>`.
 - **Language:** `Accept-Language: ar` (default) or `en`. Response header `Content-Language` echoes it.
@@ -228,6 +228,7 @@ Only **published** venues of **approved** providers are visible; anything else a
  "sectors": [{"id": 1, "slug": "billiards", "name": "بلياردو", "icon": "billiards"}],
  "provider": {"id": 3, "name": "...", "logo_url": null, "...": ""}}
 ```
+`cover_url` is the picture of the venue: its own cover when one was uploaded through the provider API, otherwise the picture of its first active, approved activity, otherwise the provider's logo (`null` when none exists). The dashboards no longer offer a cover upload.
 `min_price` is per hour. `today_hours` is `null` when the venue is closed today. `sectors` = the types of its active activities.
 
 Venue details (`GET /venues/{id|slug}`) = the card plus:
@@ -242,14 +243,14 @@ Venue details (`GET /venues/{id|slug}`) = the card plus:
  "hours": [{"weekday": 0, "day": "الأحد", "opens_at": "16:00", "closes_at": "02:00", "is_closed": false},
            {"weekday": 1, "day": "الاثنين", "opens_at": null, "closes_at": null, "is_closed": true}, "... always 7 rows, Sunday first"],
  "activities": [{"id": 7, "venue_id": 12, "name": "بلياردو", "name_ar": "بلياردو", "name_en": "Billiards",
-                 "description": null, "sector_id": 1, "category_id": null,
+                 "description": null, "image_url": "https://farah.com.sa/storage/thumbs/...webp", "sector_id": 1, "category_id": null,
                  "sector": {"id": 1, "slug": "billiards", "name": "بلياردو", "icon": "billiards"},
                  "price_per_hour": 60, "currency": "SAR", "slot_minutes": 60, "slot_price": 60,
                  "min_slots": 1, "max_slots": 4, "capacity": 4, "is_active": true, "sort_order": 1,
                  "resources_count": 3,
                  "resources": [{"id": 21, "activity_id": 7, "name": "طاولة 1", "name_ar": "طاولة 1", "name_en": "Table 1", "is_active": true, "sort_order": 1}]}]}
 ```
-Customers only get active activities and active resources. `advance_booking_days` = how far ahead bookings open.
+Customers only get active activities and active resources. `image_url` is the activity's own picture (required when a provider adds an activity in the dashboard; `null` on activities created before that rule). `advance_booking_days` = how far ahead bookings open.
 `media[].type` is `image | video | gif`.
 
 **`GET /activities/{id}/availability?date=2026-10-09`**
@@ -383,6 +384,7 @@ still waiting for payment), `past` (completed / cancelled / expired or already e
 | GET | `/orders/{id}/refund-quote` | `{policy, hours_before_start, percent, amount, refundable_amount, eligible}` — the clock runs to the earliest booking of the order |
 | POST | `/orders/{id}/refund` | `{reason?, items?: [{booking_id}]}` — omit `items` for a full refund, or list the bookings to give up. Creates a refund request reviewed by the admin team (`refund_pending` while one is open). Once approved the amount is added to the customer's Farah wallet |
 | POST | `/orders/{id}/pay-wallet` | Pay a pending order from the Farah wallet. The balance must cover the whole order (`422 wallet_not_enough` otherwise; the wallet never pays a part). Returns `{payment, wallet_balance}` with the payment already `paid` and the order confirmed |
+| POST | `/orders/{id}/withdraw` | The customer gives up an order before paying it: the order becomes `cancelled`, its bookings are cancelled and the slots go back on sale at once. Nothing was charged. `409 order_not_pending` unless the order is `pending_payment`. Returns `{message}` |
 | GET | `/wallet` | `{balance, currency, transactions[]}` — the last 100 movements, newest first |
 
 `scope=upcoming` = orders with a booking that has not ended yet; `past` = the rest.
@@ -413,6 +415,7 @@ Every paid order has one invoice, numbered in sequence at payment (`INV-2026-000
 | Method | Path | Body |
 |---|---|---|
 | POST | `/reviews` | `{order_id, rating 1-5, comment?}` — only for your confirmed/completed order, once; the review is attached to the order's venue |
+| POST | `/reviews/{id}/report` | `{reason?}` (max 500) — report a published review as offensive; the admin team looks at it. One report per person per review (a repeat changes nothing). Returns `{message}`; `404` for a hidden or unknown review |
 | GET | `/complaints` | paginated |
 | POST | `/complaints` | `{type: complaint\|feedback\|suggestion, subject, body, order_id?, venue_id?}` |
 | GET | `/complaints/{id}` | with public replies (`from_support` true for staff replies) |
@@ -510,6 +513,7 @@ Staff holding `team.manage` can only add / edit `staff` members with permissions
 | GET | `/provider/orders` | orders.view | `?venue_id=&status=&channel=online\|offline&q=&date_from=&date_to=&per_page=` — `q` matches order number, customer name / phone or a booking code; includes `customer`, `offline_payment_method`, `notes`, `commission_amount`, `provider_net` |
 | GET | `/provider/orders/{id}` | orders.view | + `refunds` |
 | POST | `/provider/orders/offline` | orders.offline | counter booking (below) → confirmed at once |
+| POST | `/provider/orders/{id}/cancel-offline` | orders.offline | cancel a counter booking and put its time back on sale; returns the order. `422 not_cancellable` for an order from the app, one that is not `confirmed`, or one whose customer was already checked in |
 | POST | `/provider/bookings/check-in` | bookings.checkin | `{code, venue_id?}` (below) |
 | GET | `/provider/members` | team.manage | |
 | POST | `/provider/members` | team.manage | `{phone, name?, role: manager\|staff, permissions?: [...]}` — creates the user if needed; they log in with OTP |
@@ -521,7 +525,8 @@ Staff holding `team.manage` can only add / edit `staff` members with permissions
 | GET | `/provider/finance/settlements/{id}` | finance.view | with ledger `entries` |
 | GET | `/provider/plans` | member | active plans, free plan first |
 | GET | `/provider/subscription` | finance.view | `current`, `free_plan`, `pending`, `history` |
-| POST | `/provider/subscription` | profile.manage | `{plan_id}` asks for a paid plan; an admin activates it after offline payment |
+| POST | `/provider/subscription` | profile.manage | `{plan_id}` asks for a paid plan. Pay it online with the next endpoint, or by bank transfer and an admin activates it |
+| POST | `/provider/subscription/pending/pay` | profile.manage | open an online payment for the pending request: `201 {reference, amount, currency, checkout_url}`. Open `checkout_url`; the plan starts when the gateway confirms the payment. `404` when nothing is pending |
 | DELETE | `/provider/subscription/pending` | profile.manage | cancel the pending request |
 | GET | `/provider/reviews` | member | `?venue_id=&rating=&replied=0\|1` |
 | POST | `/provider/reviews/{id}/reply` | reviews.reply | `{reply}` |

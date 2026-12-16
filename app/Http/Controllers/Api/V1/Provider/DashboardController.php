@@ -81,7 +81,7 @@ class DashboardController extends ProviderController
             'reviews' => [
                 'rating_avg' => $provider->rating_avg,
                 'rating_count' => $provider->rating_count,
-                'unreplied' => $provider->reviews()->where('status', 'published')->whereNull('provider_reply')->count(),
+                'unreplied' => $provider->reviews()->published()->whereNull('provider_reply')->count(),
             ],
             'documents' => [
                 'pending' => (int) ($documents['pending'] ?? 0),

@@ -24,7 +24,7 @@
 .prose p, .prose li { color: #D6D6DC; }
 .prose ul, .prose ol { padding-inline-start: 1.4rem; }
 .prose li { margin-bottom: .35rem; }
-.prose a { color: var(--orange); text-decoration: underline; text-underline-offset: 3px; }
+.prose a { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
 .prose blockquote { padding-inline-start: 1rem; border-inline-start: 3px solid var(--magenta); color: var(--muted); }
 .prose table { width: 100%; border-collapse: collapse; display: block; overflow-x: auto; }
 .prose th, .prose td { border: 1px solid var(--line); padding: .5rem .7rem; text-align: start; }

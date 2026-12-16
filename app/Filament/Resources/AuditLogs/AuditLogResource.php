@@ -7,19 +7,17 @@ use App\Filament\Concerns\ModuleResource;
 use App\Filament\NavGroup;
 use App\Filament\Resources\AuditLogs\Pages\ListAuditLogs;
 use App\Filament\Resources\AuditLogs\Pages\ViewAuditLog;
+use App\Filament\Support\CreatedBetween;
 use App\Filament\Support\Fmt;
 use App\Models\AuditLog;
 use App\Models\User;
-use App\Support\LocalTime;
 use Filament\Actions\ViewAction;
-use Filament\Forms\Components\DatePicker;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Infolists\Components\ViewEntry;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Filament\Tables\Columns\TextColumn;
-use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
@@ -110,14 +108,7 @@ class AuditLogResource extends Resource
                 SelectFilter::make('auditable_type')->label(__('admin.fields.subject'))->options(fn () => static::subjectTypes()),
                 SelectFilter::make('user_id')->label(__('admin.fields.user'))->searchable()
                     ->options(fn () => User::where('type', UserType::Admin)->orderBy('name')->pluck('name', 'id')->all()),
-                Filter::make('created_at')
-                    ->schema([
-                        DatePicker::make('from')->label(__('admin.fields.from')),
-                        DatePicker::make('to')->label(__('admin.fields.to')),
-                    ])
-                    ->query(fn (Builder $query, array $data) => $query
-                        ->when($data['from'] ?? null, fn ($q, $d) => $q->where('created_at', '>=', LocalTime::startOfDay($d)))
-                        ->when($data['to'] ?? null, fn ($q, $d) => $q->where('created_at', '<=', LocalTime::endOfDay($d)))),
+                CreatedBetween::make(),
             ])
             ->recordActions([ViewAction::make()]);
     }

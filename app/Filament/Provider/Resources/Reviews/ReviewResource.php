@@ -44,12 +44,12 @@ class ReviewResource extends Resource
 
     public static function getEloquentQuery(): Builder
     {
-        return parent::getEloquentQuery()->where('status', 'published');
+        return parent::getEloquentQuery()->where('status', Review::PUBLISHED);
     }
 
     public static function getNavigationBadge(): ?string
     {
-        $count = ProviderAccess::provider()?->reviews()->where('status', 'published')->whereNull('provider_reply')->count();
+        $count = ProviderAccess::provider()?->reviews()->where('status', Review::PUBLISHED)->whereNull('provider_reply')->count();
 
         return $count ? (string) $count : null;
     }

@@ -36,7 +36,7 @@ class ReviewController extends Controller
             'order_id' => $order->id,
             'rating' => $request->integer('rating'),
             'comment' => $request->comment,
-            'status' => 'published',
+            'status' => Review::PUBLISHED,
         ]);
 
         foreach ($order->provider?->users()->wherePivot('is_active', true)->get() ?? [] as $member) {

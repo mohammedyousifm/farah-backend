@@ -49,7 +49,7 @@ class ReviewResource extends Resource
     /** @return array<string, string> */
     public static function statusOptions(): array
     {
-        return ['published' => __('admin.review_status.published'), 'hidden' => __('admin.review_status.hidden')];
+        return [Review::PUBLISHED => __('admin.review_status.published'), Review::HIDDEN => __('admin.review_status.hidden')];
     }
 
     public static function stars(int|string|null $rating): string
@@ -65,7 +65,7 @@ class ReviewResource extends Resource
             TextEntry::make('rating')->label(__('admin.fields.rating'))->formatStateUsing(fn ($state) => static::stars($state))->color('warning'),
             TextEntry::make('status')->label(__('admin.fields.status'))->badge()
                 ->formatStateUsing(fn ($state) => static::statusOptions()[$state] ?? $state)
-                ->color(fn ($state) => $state === 'hidden' ? 'danger' : 'success'),
+                ->color(fn ($state) => $state === Review::HIDDEN ? 'danger' : 'success'),
             TextEntry::make('user.name')->label(__('admin.fields.customer'))->placeholder(fn () => __('admin.no_value')),
             TextEntry::make('order.number')->label(__('admin.fields.order'))->placeholder(fn () => __('admin.no_value')),
             TextEntry::make('venue.name_ar')->formatStateUsing(Fmt::localized('venue.name'))->label(__('admin.fields.venue')),
@@ -97,7 +97,7 @@ class ReviewResource extends Resource
                 TextColumn::make('user.name')->label(__('admin.fields.customer'))->placeholder(fn () => __('admin.no_value'))->searchable(),
                 TextColumn::make('status')->label(__('admin.fields.status'))->badge()
                     ->formatStateUsing(fn ($state) => static::statusOptions()[$state] ?? $state)
-                    ->color(fn ($state) => $state === 'hidden' ? 'danger' : 'success'),
+                    ->color(fn ($state) => $state === Review::HIDDEN ? 'danger' : 'success'),
                 TextColumn::make('reports_count')->label(__('admin.fields.review_reports'))->badge()->sortable()
                     ->color(fn ($state) => $state > 0 ? 'danger' : 'gray'),
                 TextColumn::make('provider_reply')->label(__('admin.fields.provider_reply'))->limit(40)->placeholder(fn () => __('admin.no_value'))->toggleable(isToggledHiddenByDefault: true),
@@ -114,12 +114,12 @@ class ReviewResource extends Resource
             ->recordActions([
                 ViewAction::make(),
                 Action::make('hide')->label(__('admin.actions.hide'))->icon('heroicon-o-eye-slash')->color('danger')
-                    ->visible(fn (Review $r) => static::canManage() && $r->status !== 'hidden')
+                    ->visible(fn (Review $r) => static::canManage() && $r->status !== Review::HIDDEN)
                     ->requiresConfirmation()
                     ->schema([Textarea::make('reason')->label(__('admin.fields.reason'))->maxLength(1000)])
                     ->action(fn (Review $record, array $data) => Act::run(fn () => $moderation()->hide($record, auth()->user(), $data['reason'] ?? null))),
                 Action::make('publish')->label(__('admin.actions.publish'))->icon('heroicon-o-eye')->color('success')
-                    ->visible(fn (Review $r) => static::canManage() && $r->status === 'hidden')
+                    ->visible(fn (Review $r) => static::canManage() && $r->status === Review::HIDDEN)
                     ->requiresConfirmation()
                     ->action(fn (Review $record) => Act::run(fn () => $moderation()->publish($record, auth()->user()))),
                 Act::withReason('remove_reply', __('admin.actions.remove_reply'), fn (Review $record, string $reason) => $moderation()->removeReply($record, auth()->user(), $reason),

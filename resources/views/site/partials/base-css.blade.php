@@ -3,7 +3,7 @@
     --bg: #100E17; --bg-2: #17141F; --card: rgba(255,255,255,.04); --line: rgba(255,255,255,.1);
     --text: #F5F5F7; --muted: #B4B4BC;
     --accent: #A855F7; --brand-soft: rgba(123,47,247,.14);
-    --orange: var(--accent); --magenta: #E6007E; --purple: #7B2FF7; --blue: var(--accent);
+    --magenta: #E6007E; --purple: #7B2FF7;
     --grad: linear-gradient(90deg, var(--magenta), var(--purple));
     --radius: 1.25rem;
     color-scheme: dark;
@@ -23,7 +23,7 @@ h1, h2, h3 { overflow-wrap: anywhere; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 
 /* Focus + skip link */
-:focus-visible { outline: 2px solid var(--orange); outline-offset: 3px; border-radius: .4rem; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: .4rem; }
 .skip { position: absolute; inset-inline-start: 1rem; top: -4rem; z-index: 50; padding: .6rem 1rem; border-radius: .6rem; background: var(--text); color: var(--bg); font-weight: 600; }
 .skip:focus { top: 1rem; }
 main:focus { outline: none; }
@@ -62,7 +62,7 @@ nav.links a:focus-visible, .top-actions a:focus-visible, .menu-btn:focus-visible
 .mnav[hidden] { display: none; }
 .mnav ul { list-style: none; margin: 0; padding: .75rem 0 .5rem; display: grid; }
 .mnav li a { display: block; padding: .8rem .25rem; border-bottom: 1px solid var(--line); font-weight: 600; }
-.mnav li a:hover { color: var(--orange); }
+.mnav li a:hover { color: var(--accent); }
 .mnav .mnav-actions { display: grid; gap: .6rem; padding: .75rem 0 1.25rem; }
 .mnav .lang { display: none; text-align: center; }
 

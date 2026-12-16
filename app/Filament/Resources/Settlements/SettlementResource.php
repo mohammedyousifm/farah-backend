@@ -7,19 +7,18 @@ use App\Filament\NavGroup;
 use App\Filament\Resources\Settlements\Pages\ListSettlements;
 use App\Filament\Resources\Settlements\Pages\ViewSettlement;
 use App\Filament\Resources\Settlements\RelationManagers\EntriesRelationManager;
+use App\Filament\Support\CreatedBetween;
 use App\Filament\Support\Fmt;
 use App\Models\Settlement;
 use App\Services\KpiService;
 use App\Support\LocalTime;
 use Filament\Actions\ViewAction;
-use Filament\Forms\Components\DatePicker;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Filament\Tables\Columns\Summarizers\Sum;
 use Filament\Tables\Columns\TextColumn;
-use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
@@ -129,14 +128,7 @@ class SettlementResource extends Resource
             ])
             ->filters([
                 SelectFilter::make('provider_id')->label(__('admin.fields.provider'))->relationship('provider', 'name_ar')->getOptionLabelFromRecordUsing(fn ($record) => Fmt::tr($record, 'name'))->searchable(),
-                Filter::make('created_at')->columns(2)->columnSpan(2)
-                    ->schema([
-                        DatePicker::make('from')->label(__('admin.fields.from')),
-                        DatePicker::make('to')->label(__('admin.fields.to')),
-                    ])
-                    ->query(fn (Builder $q, array $data) => $q
-                        ->when($data['from'] ?? null, fn ($q, $d) => $q->where('created_at', '>=', LocalTime::startOfDay($d)))
-                        ->when($data['to'] ?? null, fn ($q, $d) => $q->where('created_at', '<=', LocalTime::endOfDay($d)))),
+                CreatedBetween::make()->columns(2)->columnSpan(2),
             ])
             ->recordActions([ViewAction::make()]);
     }

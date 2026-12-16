@@ -15,16 +15,16 @@ use Illuminate\Support\Facades\DB;
  */
 class ReviewModerationService
 {
-    public const STATUSES = ['published', 'hidden'];
+    public const STATUSES = [Review::PUBLISHED, Review::HIDDEN];
 
     public function hide(Review $review, User $by, ?string $reason = null): Review
     {
-        return $this->setStatus($review, 'hidden', $by, $reason);
+        return $this->setStatus($review, Review::HIDDEN, $by, $reason);
     }
 
     public function publish(Review $review, User $by): Review
     {
-        return $this->setStatus($review, 'published', $by);
+        return $this->setStatus($review, Review::PUBLISHED, $by);
     }
 
     /** @param  iterable<Review>  $reviews  Returns how many actually changed. */
@@ -32,7 +32,7 @@ class ReviewModerationService
     {
         $changed = 0;
         foreach ($reviews as $review) {
-            if ($review->status !== 'hidden') {
+            if ($review->status !== Review::HIDDEN) {
                 $this->hide($review, $by, $reason);
                 $changed++;
             }

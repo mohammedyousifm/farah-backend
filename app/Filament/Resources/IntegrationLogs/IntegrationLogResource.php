@@ -6,21 +6,18 @@ use App\Filament\Concerns\ModuleResource;
 use App\Filament\NavGroup;
 use App\Filament\Resources\IntegrationLogs\Pages\ListIntegrationLogs;
 use App\Filament\Resources\IntegrationLogs\Pages\ViewIntegrationLog;
+use App\Filament\Support\CreatedBetween;
 use App\Models\IntegrationLog;
-use App\Support\LocalTime;
 use Filament\Actions\ViewAction;
-use Filament\Forms\Components\DatePicker;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Infolists\Components\ViewEntry;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Filament\Tables\Columns\TextColumn;
-use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
-use Illuminate\Database\Eloquent\Builder;
 
 /** Read-only log of calls to external services (payment, SMS, accounting, push). */
 class IntegrationLogResource extends Resource
@@ -113,14 +110,7 @@ class IntegrationLogResource extends Resource
             ->filters([
                 SelectFilter::make('service')->label(__('admin.fields.service'))->options(static::services()),
                 TernaryFilter::make('success')->label(__('admin.fields.success')),
-                Filter::make('created_at')
-                    ->schema([
-                        DatePicker::make('from')->label(__('admin.fields.from')),
-                        DatePicker::make('to')->label(__('admin.fields.to')),
-                    ])
-                    ->query(fn (Builder $query, array $data) => $query
-                        ->when($data['from'] ?? null, fn ($q, $d) => $q->where('created_at', '>=', LocalTime::startOfDay($d)))
-                        ->when($data['to'] ?? null, fn ($q, $d) => $q->where('created_at', '<=', LocalTime::endOfDay($d)))),
+                CreatedBetween::make(),
             ])
             ->recordActions([ViewAction::make()]);
     }
