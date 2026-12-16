@@ -12,6 +12,7 @@ Notable changes to the Farah back end and dashboards. Newest first.
 - Search and activity lists: premium, then professional, then the rest, nearest first inside each. With a position a paying store counts only within the home radius (75 km).
 
 ### Store dashboard (16 Dec 2026)
+- Sidebar ordered by importance: daily work (bookings, orders) first, then the store, finance, and the business records and team last.
 - Fixed: an activity whose category the admin had switched off could not be saved. A type without categories shows "No category" and the activity is not saved.
 - Removed the read-only "Activity types" page: adding an activity already lists every type and sends a new one for review.
 

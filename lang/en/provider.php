@@ -9,11 +9,11 @@ return [
 
     'nav' => [
         'open_order' => 'Open order',
-        'venues' => '2. Store (what customers see)',
+        'venues' => 'Store',
         'activities' => 'Activities & games',
-        'bookings' => 'Bookings',
+        'bookings' => 'Daily work',
         'finance' => 'Finance',
-        'account' => '1. Business (official details)',
+        'account' => 'Business & documents',
     ],
 
     'resources' => [

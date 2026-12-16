@@ -17,11 +17,11 @@ use Filament\Pages\Page;
  */
 class MyPlan extends Page
 {
-    protected static string|\UnitEnum|null $navigationGroup = ProviderNavGroup::Account;
+    protected static string|\UnitEnum|null $navigationGroup = ProviderNavGroup::Venues;
 
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-rectangle-stack';
 
-    protected static ?int $navigationSort = 4;
+    protected static ?int $navigationSort = 3;
 
     protected static ?string $slug = 'my-plan';
 

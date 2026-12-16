@@ -4,13 +4,13 @@ namespace App\Filament\Provider;
 
 use Filament\Support\Contracts\HasLabel;
 
-/** Provider panel sidebar groups, in display order. Labels: lang/{ar,en}/provider.php → nav. */
+/** Provider panel sidebar groups, in display order: daily work first, what is set up once last. Labels: lang/{ar,en}/provider.php → nav. */
 enum ProviderNavGroup implements HasLabel
 {
-    case Account;
-    case Venues;
     case Bookings;
+    case Venues;
     case Finance;
+    case Account;
 
     public function getLabel(): string
     {
