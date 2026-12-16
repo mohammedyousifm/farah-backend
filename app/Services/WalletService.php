@@ -187,16 +187,30 @@ class WalletService
     /** Pay a pending order from the wallet. The balance must cover the whole order. */
     public function pay(User $user, Order $order, PaymentService $payments): Payment
     {
+        // Taken before but not confirmed (the first attempt broke off): finish that one, never take it twice.
+        if ($order->user_id === $user->id && ($paid = $payments->unconfirmedPayment($order->fresh()))) {
+            $payments->markPaid($paid);
+
+            return $paid->fresh('orders');
+        }
+
         app(OrderService::class)->assertPayable($order, $user); // releases and refuses an order whose payment window ended
 
-        $payment = DB::transaction(function () use ($user, $order) {
+        $payment = DB::transaction(function () use ($user, $order, $payments) {
             $order = Order::whereKey($order->id)->lockForUpdate()->firstOrFail();
 
             if ($order->user_id !== $user->id || $order->status !== OrderStatus::PendingPayment || $order->holdExpired()) {
                 throw new BusinessException(__('api.payments.order_not_payable'), 'order_not_payable');
             }
 
-            if ($this->balance($user) < $order->total - 0.001) {
+            // A twin tap took the money while this one waited for the lock: finish its payment below.
+            if ($paid = $payments->unconfirmedPayment($order)) {
+                return $paid;
+            }
+
+            // Locked before the payment row points at this customer: two orders paid at once wait, never deadlock.
+            $balance = (float) User::whereKey($user->id)->lockForUpdate()->value('wallet_balance');
+            if ($balance < $order->total - 0.001) {
                 throw new BusinessException(__('api.wallet.not_enough'), 'wallet_not_enough');
             }
 
@@ -206,7 +220,11 @@ class WalletService
                 'amount' => $order->total,
                 'currency' => config('farah.currency'),
                 'gateway' => self::GATEWAY,
-                'status' => PaymentStatus::Initiated,
+                // Paid from this moment: the money leaves the wallet in this same transaction. If anything breaks
+                // before the order is confirmed, PaymentService::finishPaid() completes it or gives the money back.
+                'status' => PaymentStatus::Paid,
+                'paid_at' => now(),
+                'method' => self::GATEWAY,
                 'payload' => ['order_ids' => [$order->id]],
             ]);
 
@@ -217,7 +235,7 @@ class WalletService
         });
 
         // Confirms the order; if the slots are gone the money goes straight back to the wallet.
-        $payments->markPaid($payment, null, self::GATEWAY);
+        $payments->markPaid($payment);
 
         return $payment->fresh('orders');
     }

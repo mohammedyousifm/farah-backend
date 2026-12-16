@@ -57,7 +57,7 @@ class OrderService
             throw new BusinessException(__('api.bookings.too_many_pending', ['count' => $waiting]), 'too_many_pending_orders', 422);
         }
 
-        return DB::transaction(fn () => $this->buildOrder($lines, [
+        return $this->availability->reserving(fn () => $this->buildOrder($lines, [
             'user_id' => $user->id,
             'channel' => 'online',
             'status' => OrderStatus::PendingPayment,
@@ -78,7 +78,7 @@ class OrderService
     {
         $this->expireStale();
 
-        $order = DB::transaction(fn () => $this->buildOrder($lines, [
+        $order = $this->availability->reserving(fn () => $this->buildOrder($lines, [
             'user_id' => null,
             'channel' => 'offline',
             'status' => OrderStatus::PendingPayment,
@@ -106,7 +106,8 @@ class OrderService
      */
     public function confirm(Order $order, ?Payment $payment = null): Order
     {
-        $confirmed = DB::transaction(function () use ($order, $payment) {
+        // reserving(): a late payment may have to take the table again.
+        $confirmed = $this->availability->reserving(function () use ($order, $payment) {
             $locked = Order::whereKey($order->id)->lockForUpdate()->firstOrFail();
 
             if ($locked->isPaid()) {
@@ -216,6 +217,12 @@ class OrderService
                 return false;
             }
 
+            // The money is already taken and only the confirmation is missing: the order is finished
+            // (PaymentService::finishPaid), never closed as unpaid.
+            if ($locked->payment_id && Payment::whereKey($locked->payment_id)->where('status', PaymentStatus::Paid)->exists()) {
+                return false;
+            }
+
             // The customer stepping back before paying frees the slot at once, exactly as the timeout would.
             $this->releaseBookings($locked->bookings, $byCustomer ? BookingStatus::Cancelled : BookingStatus::Expired);
             $locked->update([
@@ -230,7 +237,7 @@ class OrderService
                 ->where(fn ($q) => $q->where('id', $locked->payment_id ?? 0)->orWhereJsonContains('payload->order_ids', (int) $locked->id))
                 ->get();
             Payment::whereIn('id', $open->pluck('id'))->where('status', PaymentStatus::Initiated)
-                ->update(['status' => PaymentStatus::Failed, 'failure_reason' => $byCustomer ? 'order_withdrawn' : 'order_expired']);
+                ->update(['status' => PaymentStatus::Failed, 'failure_reason' => $byCustomer ? PaymentService::VOID_WITHDRAWN : PaymentService::VOID_ORDER_EXPIRED]);
             // Withdrawn before the window ended: the gateway's page is still open, so it is closed there too.
             // (After a timeout the page has already expired on its own.)
             if ($byCustomer) {

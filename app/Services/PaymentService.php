@@ -4,11 +4,13 @@ namespace App\Services;
 
 use App\Enums\OrderStatus;
 use App\Enums\PaymentStatus;
+use App\Enums\RefundStatus;
 use App\Enums\SubscriptionStatus;
 use App\Exceptions\BusinessException;
 use App\Models\Order;
 use App\Models\Payment;
 use App\Models\ProviderSubscription;
+use App\Models\Refund;
 use App\Models\Setting;
 use App\Models\User;
 use App\Models\WebhookEvent;
@@ -17,6 +19,7 @@ use App\Services\Integrations\Contracts\ChecksPaymentOutcome;
 use App\Services\Integrations\Contracts\ClosesCheckout;
 use App\Services\Integrations\Contracts\PaymentGateway;
 use App\Services\Integrations\IntegrationLogger;
+use App\Support\AdminNotifier;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
@@ -39,6 +42,8 @@ class PaymentService
 
     public const VOID_ORDER_EXPIRED = 'order_expired'; // the payment window of the order ended
 
+    public const VOID_WITHDRAWN = 'order_withdrawn';   // the customer took the order back before paying
+
     public const VOID_ABANDONED = 'abandoned';         // opened and left
 
     /**
@@ -51,6 +56,11 @@ class PaymentService
     public function checkout(User $user, Collection $orders): Payment
     {
         foreach ($orders as $order) {
+            // Paid already, only not confirmed yet: finish that instead of asking for the money again.
+            if ($order->user_id === $user->id && ($paid = $this->unconfirmedPayment($order))) {
+                $this->markPaid($paid);
+                $order->refresh();
+            }
             $this->orders->assertPayable($order, $user);
         }
 
@@ -375,13 +385,7 @@ class PaymentService
         $payment->refresh();
 
         if ($claimed === 'retry') {
-            $pending = Order::whereIn('id', collect($payment->payload['order_ids'] ?? [])->merge(Order::where('payment_id', $payment->id)->pluck('id')))
-                // Expired too: the hold may have run out while the first attempt failed. confirm() takes the
-                // table again if it is still free, otherwise the payment is refunded (never kept without a booking).
-                ->whereIn('status', [OrderStatus::PendingPayment, OrderStatus::Expired])->exists();
-            $planWaiting = isset($payment->payload['subscription_id'])
-                && ProviderSubscription::whereKey($payment->payload['subscription_id'])->where('status', SubscriptionStatus::Pending)->exists();
-            if (! $pending && ! $planWaiting) {
+            if ($this->unfinished(collect([$payment]), [RefundStatus::Failed])->isEmpty()) {
                 return; // everything was done the first time
             }
         }
@@ -415,6 +419,65 @@ class PaymentService
 
         // Paid: any other checkout page still open for these orders can no longer take money.
         DB::transaction(fn () => $this->void($this->openCheckouts($ids, $payment->id), self::VOID_ALREADY_PAID));
+    }
+
+    /** The payment that took the money for an order still waiting to be confirmed, or null. */
+    public function unconfirmedPayment(Order $order): ?Payment
+    {
+        return $order->status === OrderStatus::PendingPayment && $order->payment_id
+            ? Payment::whereKey($order->payment_id)->where('status', PaymentStatus::Paid)->first()
+            : null;
+    }
+
+    /**
+     * The payments among these that took the money but gave nothing for it yet: an order not confirmed and not
+     * refunded, an order paid twice whose second payment was not returned, or a plan not started.
+     *
+     * @param  Collection<int, Payment>  $payments
+     * @param  array<int, RefundStatus>  $ignoring  refunds in these states do not count as "given back"
+     * @return Collection<int, Payment>
+     */
+    private function unfinished(Collection $payments, array $ignoring = []): Collection
+    {
+        $attached = fn (Payment $p) => collect($p->payload['order_ids'] ?? [])->map(fn ($id) => (int) $id);
+        $orders = Order::whereIn('id', $payments->flatMap($attached))->orWhereIn('payment_id', $payments->pluck('id'))
+            ->get(['id', 'status', 'payment_id']);
+        $refunded = Refund::whereIn('payment_id', $payments->pluck('id'))->whereNotIn('status', $ignoring)
+            ->get(['payment_id', 'order_id'])->map(fn (Refund $r) => $r->payment_id.':'.$r->order_id)->flip();
+        $plans = ProviderSubscription::whereIn('id', $payments->map(fn (Payment $p) => $p->payload['subscription_id'] ?? null)->filter())
+            ->where('status', SubscriptionStatus::Pending)->pluck('id')->flip();
+
+        return $payments->filter(fn (Payment $p) => isset($p->payload['subscription_id'])
+            ? $plans->has((int) $p->payload['subscription_id'])
+            : $orders->contains(fn (Order $o) => ($o->payment_id === $p->id || $attached($p)->contains($o->id))
+                && ! $refunded->has($p->id.':'.$o->id)
+                && ($o->isPaid() ? $o->payment_id !== $p->id : true)))->values();
+    }
+
+    /**
+     * Money taken, work not finished (the process died, or confirming failed and the gateway never called again):
+     * confirm the order now, or give the money back when the table is gone. Safe to run at any time: markPaid()
+     * and confirm() lock their rows. A refund the gateway refused is left to the team, not tried every minute.
+     */
+    public function finishPaid(): int
+    {
+        $done = 0;
+
+        // The last minute is left to the request that is probably still working on it.
+        Payment::where('status', PaymentStatus::Paid)->whereBetween('paid_at', [now()->subDays(3), now()->subMinute()])
+            ->chunkById(500, function (Collection $payments) use (&$done) {
+                foreach ($this->unfinished($payments) as $payment) {
+                    try {
+                        $this->markPaid($payment);
+                        $done++;
+                    } catch (\Throwable $e) {
+                        report($e);
+                        AdminNotifier::send(['finance'], 'admin_payment_stuck', ['amount' => number_format($payment->amount, 2), 'reference' => $payment->reference], ['payment_id' => $payment->id]);
+                    }
+                }
+            });
+
+        return $done;
     }
 
     public function markFailed(Payment $payment, ?string $reason = null): void

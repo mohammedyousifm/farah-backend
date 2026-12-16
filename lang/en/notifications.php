@@ -48,6 +48,7 @@ return [
     'admin_venue_edited' => ['title' => 'A live store edited its details', 'body' => ':venue changed after approval: :fields. The store is still live; review the change on the store page.'],
     'provider_submitted' => ['title' => 'Your request was sent for approval', 'body' => 'The request of :name is with the Farah team for review; we will tell you the result.'],
     'provider_resubmitted' => ['title' => 'Your request was resubmitted', 'body' => 'The request of :name is with the Farah team for review again.'],
+    'admin_payment_stuck' => ['title' => 'A payment needs attention', 'body' => 'SAR :amount was received but its order could not be confirmed or refunded. Reference: :reference'],
     'admin_refund_requested' => ['title' => 'New refund request', 'body' => 'A refund of SAR :amount for order :number is waiting for review.'],
     'admin_complaint_new' => ['title' => 'New complaint', 'body' => 'Complaint :number: :subject'],
     'campaign' => ['title' => ':title', 'body' => ':body'],

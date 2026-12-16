@@ -25,6 +25,10 @@ Artisan::command('farah:expire-orders', function (OrderService $orders, PaymentS
     $this->info('Expired '.$orders->expireStale().' unpaid orders, closed '.$payments->closeAbandoned().' abandoned checkouts.');
 })->purpose('Release seats of unpaid orders whose payment window passed');
 
+Artisan::command('farah:finish-payments', function (PaymentService $payments) {
+    $this->info('Finished '.$payments->finishPaid().' payments whose order was left unconfirmed.');
+})->purpose('Confirm, or refund, orders whose money was taken but whose confirmation broke off');
+
 Artisan::command('farah:complete-bookings', function (OrderService $orders) {
     $o = $orders->completeFinished();
     $asked = $orders->promptReviews();
@@ -113,11 +117,13 @@ Artisan::command('farah:send-campaigns', function (CampaignService $campaigns) {
 /*
  * Every job is idempotent (safe to re-run) and protected against overlapping runs:
  *  - expire-orders: row-locks each order, skips ones paid meanwhile;
+ *  - finish-payments: goes through markPaid() and confirm(), which lock and skip what is already done;
  *  - complete-bookings: plain status transitions; the rating request is claimed per order (review_prompted_at);
  *  - generate-settlements: only unsettled entries are taken, provider row locked per run;
  *  - send-campaigns: each campaign is claimed under a row lock before sending.
  */
 Schedule::command('farah:expire-orders')->everyMinute()->withoutOverlapping();
+Schedule::command('farah:finish-payments')->everyMinute()->withoutOverlapping();
 Schedule::command('farah:send-campaigns')->everyMinute()->withoutOverlapping();
 Schedule::command('farah:complete-bookings')->everyFiveMinutes()->withoutOverlapping();
 // Queued mail and notifications (password reset links, provider e-mails). Shared hosting has no long-running

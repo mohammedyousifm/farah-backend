@@ -48,6 +48,7 @@ return [
     'admin_venue_edited' => ['title' => 'متجر منشور عدّل بياناته', 'body' => 'غيّر :venue بعد اعتماده: :fields. المتجر ما زال منشوراً؛ راجع التعديل من صفحة المتجر.'],
     'provider_submitted' => ['title' => 'تم إرسال طلبك للاعتماد', 'body' => 'طلب :name لدى فريق فرة للمراجعة، وسنبلغك بالنتيجة.'],
     'provider_resubmitted' => ['title' => 'أُعيد تقديم طلبك', 'body' => 'طلب :name لدى فريق فرة للمراجعة من جديد.'],
+    'admin_payment_stuck' => ['title' => 'دفعة تحتاج مراجعة', 'body' => 'دفعة بمبلغ :amount ر.س وصلت ولم يكتمل تأكيد طلبها أو استردادها. المرجع: :reference'],
     'admin_refund_requested' => ['title' => 'طلب استرداد جديد', 'body' => 'طلب استرداد :amount ر.س للطلب :number بانتظار المراجعة.'],
     'admin_complaint_new' => ['title' => 'بلاغ جديد', 'body' => 'بلاغ :number: :subject'],
     'campaign' => ['title' => ':title', 'body' => ':body'],

@@ -4,6 +4,17 @@ Notable changes to the Farah back end and dashboards. Newest first.
 
 ## Unreleased
 
+### Money and booking safety (16 Dec 2026)
+- Wallet payments count as paid in the transaction that takes the money; a broken-off payment is finished, never taken twice.
+- `farah:finish-payments` (every minute): a paid order left unconfirmed is confirmed, or refunded if the table is gone;
+  finance is told when that fails. An order whose money was taken is never closed as unpaid.
+- Booking transactions read committed rows, so overlapping times on two different grids can no longer both be booked.
+- Index `payments(status, paid_at)`.
+
+### Code cleanup (16 Dec 2026, no change in behaviour)
+- One date filter for the ledger, settlements, audit and integration logs (`App\Filament\Support\CreatedBetween`).
+- Review and closed-checkout statuses use their constants; unused provider texts and colour aliases removed.
+
 ### QA report of 6 Nov 2026 (answer: `docs/Farah_QA_Response_2026-11-06.html` in the project folder)
 - BUG-ADM-001: the proxy's `X-Forwarded-*` headers are trusted (signed https links failed with 403 behind
   the host's proxy); dashboards open documents and receipts through `/files/...`, checked per request.

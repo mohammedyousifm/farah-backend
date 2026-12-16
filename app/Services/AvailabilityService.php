@@ -13,6 +13,7 @@ use App\Models\Venue;
 use App\Support\LocalTime;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
+use Closure;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Collection;
@@ -212,7 +213,7 @@ class AvailabilityService
         $minutes = $resource->activity->slot_minutes;
 
         try {
-            return DB::transaction(function () use ($resource, $starts, $reason, $by, $minutes) {
+            return $this->reserving(function () use ($resource, $starts, $reason, $by, $minutes) {
                 if (! $this->lockFree($resource->id, $starts[0], end($starts)->addMinutes($minutes))) {
                     throw new BusinessException(__('api.bookings.slot_taken'), 'slot_taken', 409);
                 }
@@ -256,8 +257,28 @@ class AvailabilityService
     }
 
     /**
+     * A transaction that decides on free time. It reads what is committed NOW, not a picture taken when it began:
+     * with the database's default (repeatable read), a request that waited for the resource lock would check the
+     * time against rows from before the wait and miss the booking it had just waited for.
+     *
+     * @template T
+     *
+     * @param  Closure(): T  $work
+     * @return T
+     */
+    public function reserving(Closure $work): mixed
+    {
+        // Only a transaction that has not started yet can be given its level; it applies to the next one alone.
+        if (DB::transactionLevel() === 0) {
+            DB::statement('SET TRANSACTION ISOLATION LEVEL READ COMMITTED');
+        }
+
+        return DB::transaction($work);
+    }
+
+    /**
      * The booking guard: lock the resource row, then tell whether [from, to) is free of any held time.
-     * Must be called inside the transaction that inserts the slots: the lock is kept until it commits, so two
+     * Must be called inside the reserving() transaction that inserts the slots: the lock is kept until it commits, so two
      * requests for overlapping times on one resource are decided one after the other, whatever grid each one
      * was built on. (The unique (resource_id, starts_at) key stays as a second line of defence.)
      */
