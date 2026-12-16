@@ -63,8 +63,12 @@
                 <h2>{{ __('site.contact.providers_title') }}</h2>
                 <p>{{ __('site.contact.providers_body') }}</p>
                 <div class="cta-row">
-                    <a class="btn btn-primary btn-sm" href="{{ url('/provider/login') }}">{{ __('landing.sign_in') }}</a>
-                    <a class="btn btn-ghost btn-sm" href="{{ url('/provider/register') }}">{{ __('landing.join') }}</a>
+                    @if (auth('provider')->check())
+                        <a class="btn btn-primary btn-sm" href="{{ url('/provider') }}">{{ __('landing.dashboard') }}</a>
+                    @else
+                        <a class="btn btn-primary btn-sm" href="{{ url('/provider/login') }}">{{ __('landing.sign_in') }}</a>
+                        <a class="btn btn-ghost btn-sm" href="{{ url('/provider/register') }}">{{ __('landing.join') }}</a>
+                    @endif
                 </div>
             </div>
             <div class="info-card">

@@ -14,6 +14,7 @@ return [
         'app' => 'Customer app',
         'faq' => 'FAQ',
     ],
+    'dashboard' => 'Dashboard',
     'sign_in' => 'Sign in',
     'join' => 'List your venue',
     'plans' => [

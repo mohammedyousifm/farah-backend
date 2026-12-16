@@ -4,6 +4,9 @@ Notable changes to the Farah back end and dashboards. Newest first.
 
 ## Unreleased
 
+### Website (16 Dec 2026)
+- A signed-in store owner sees "Dashboard" instead of sign in / sign up. Google Play button links to the app.
+
 ### Plans: choose and pay (16 Dec 2026)
 - "My plan" redesigned: one line for the current plan, the plans side by side, one "Subscribe and pay" button that
   opens the payment page. The payment starts the plan; no request, no admin activation (`SubscriptionService::buy`).

@@ -4,7 +4,10 @@
     $onHome = request()->routeIs('landing');
     $home = url('/');
     $anchor = fn (string $id) => ($onHome ? '' : $home.'/').'#'.$id;
-    $loginUrl = url('/provider/login');
+    // Signed in to the store dashboard (same site, same session): offer the dashboard, not sign-in and sign-up.
+    $signedIn = request()->hasSession() && auth('provider')->check();
+    $loginUrl = url($signedIn ? '/provider' : '/provider/login');
+    $loginLabel = __($signedIn ? 'landing.dashboard' : 'landing.sign_in');
     $registerUrl = url('/provider/register');
     $switchUrl = request()->fullUrlWithQuery(['lang' => $otherLang]);
     $canonical = request()->path() === '/' ? $home.'/' : url()->current();
@@ -98,8 +101,10 @@
             </nav>
             <div class="top-actions">
                 <a class="lang" href="{{ $switchUrl }}" hreflang="{{ $otherLang }}" lang="{{ $otherLang }}" aria-label="{{ __('site.a11y.switch_lang') }}">{{ __('landing.switch_lang') }}</a>
-                <a class="btn btn-ghost btn-sm" href="{{ $loginUrl }}">{{ __('landing.sign_in') }}</a>
-                <a class="btn btn-primary btn-sm" href="{{ $registerUrl }}">{{ __('landing.join') }}</a>
+                <a @class(['btn btn-sm', $signedIn ? 'btn-primary' : 'btn-ghost']) href="{{ $loginUrl }}">{{ $loginLabel }}</a>
+                @unless ($signedIn)
+                    <a class="btn btn-primary btn-sm" href="{{ $registerUrl }}">{{ __('landing.join') }}</a>
+                @endunless
                 <button type="button" class="menu-btn" id="menu-btn" aria-expanded="false" aria-controls="mnav"
                         aria-label="{{ __('site.a11y.menu_open') }}" data-open="{{ __('site.a11y.menu_open') }}" data-close="{{ __('site.a11y.menu_close') }}">
                     <svg class="i-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
@@ -115,8 +120,10 @@
                     @endforeach
                 </ul>
                 <div class="mnav-actions">
-                    <a class="btn btn-primary" href="{{ $registerUrl }}">{{ __('landing.join') }}</a>
-                    <a class="btn btn-ghost" href="{{ $loginUrl }}">{{ __('landing.sign_in') }}</a>
+                    @unless ($signedIn)
+                        <a class="btn btn-primary" href="{{ $registerUrl }}">{{ __('landing.join') }}</a>
+                    @endunless
+                    <a @class(['btn', $signedIn ? 'btn-primary' : 'btn-ghost']) href="{{ $loginUrl }}">{{ $loginLabel }}</a>
                     <a class="lang" href="{{ $switchUrl }}" hreflang="{{ $otherLang }}" lang="{{ $otherLang }}">{{ __('landing.switch_lang') }}</a>
                 </div>
             </nav>
@@ -157,8 +164,10 @@
                 <nav aria-labelledby="foot-providers">
                     <h2 id="foot-providers">{{ __('landing.footer.providers') }}</h2>
                     <ul>
-                        <li><a href="{{ $registerUrl }}">{{ __('landing.join') }}</a></li>
-                        <li><a href="{{ $loginUrl }}">{{ __('landing.sign_in') }}</a></li>
+                        @unless ($signedIn)
+                            <li><a href="{{ $registerUrl }}">{{ __('landing.join') }}</a></li>
+                        @endunless
+                        <li><a href="{{ $loginUrl }}">{{ $loginLabel }}</a></li>
                         <li><a href="{{ $anchor('how') }}">{{ __('landing.nav.how') }}</a></li>
                         <li><a href="{{ $anchor('plans') }}">{{ __('landing.nav.plans') }}</a></li>
                         <li><a href="{{ $anchor('faq') }}">{{ __('landing.nav.faq') }}</a></li>

@@ -268,4 +268,24 @@ class PublicSiteTest extends TestCase
         $this->get('/?lang=en');
         $this->get('/__down')->assertStatus(503)->assertSee('Back soon')->assertSee('Try again');
     }
+
+    public function test_a_signed_in_store_owner_is_offered_the_dashboard_instead_of_sign_in(): void
+    {
+        $this->get('/')->assertOk()->assertSee(__('landing.sign_in'))->assertSee('/provider/login', false);
+
+        $owner = User::factory()->create(['type' => UserType::Provider, 'status' => 'active']);
+        $this->actingAs($owner, 'provider');
+
+        foreach (['/', '/contact'] as $page) {
+            $this->get($page)->assertOk()->assertSee(__('landing.dashboard'))->assertDontSee('/provider/login', false);
+        }
+    }
+
+    public function test_google_play_is_a_link_and_the_app_store_is_still_marked_coming_soon(): void
+    {
+        $html = $this->get('/')->assertOk()->getContent();
+
+        $this->assertStringContainsString('href="https://play.google.com/store/apps/details?id=sa.farah.farah_app"', $html);
+        $this->assertSame(1, substr_count($html, 'class="soon"'));
+    }
 }
