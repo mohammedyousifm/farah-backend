@@ -109,7 +109,7 @@ class ProviderPanelProvider extends PanelProvider
                     ->label(fn () => __('provider.nav.activities'))
                     ->icon('heroicon-o-puzzle-piece')
                     ->group(ProviderNavGroup::Venues)
-                    ->sort(2)
+                    ->sort(3)
                     ->url(fn () => VenueResource::activitiesUrl() ?? '#')
                     ->isActiveWhen(fn () => request()->routeIs('filament.provider.resources.venues.view') && request()->query('relation') === '0')
                     ->visible(fn () => VenueResource::activitiesUrl() !== null && ProviderAccess::canView('venues', 'venues.manage')),
@@ -117,7 +117,7 @@ class ProviderPanelProvider extends PanelProvider
                     ->label(fn () => __('provider.profile.title'))
                     ->icon('heroicon-o-identification')
                     ->group(ProviderNavGroup::Venues)
-                    ->sort(3)
+                    ->sort(1)
                     ->url(fn () => EditProviderProfile::getUrl())
                     ->isActiveWhen(fn () => request()->routeIs('filament.provider.tenant.profile'))
                     ->visible(fn () => ProviderAccess::canView('profile', 'profile.manage')),
