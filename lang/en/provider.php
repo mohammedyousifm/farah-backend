@@ -214,23 +214,6 @@ return [
         'attaching' => 'Uploading…',
     ],
 
-    'sectors' => [
-        'subheading' => 'The activities your venue offers. An approved activity can be added to your store; to add another one use “Request a new activity type”.',
-        'status_text' => [
-            'pending' => 'Reviewed by the Farah team with your account. Nothing is needed from you.',
-            'approved' => 'You can add it to your store and take its bookings.',
-            'rejected' => 'Not approved. You can request it again with more detail.',
-        ],
-        'title' => 'Activity types',
-        'request' => 'Request an activity type',
-        'empty' => 'No activity types yet',
-        'statuses' => [
-            'pending' => 'Awaiting approval',
-            'approved' => 'Approved',
-            'rejected' => 'Rejected',
-        ],
-    ],
-
     'sector_requests' => [
         'kind' => 'What do you want to do?',
         'kind_existing' => 'Add an activity that exists on Farah',

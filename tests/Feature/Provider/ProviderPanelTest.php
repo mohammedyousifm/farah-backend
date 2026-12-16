@@ -11,7 +11,6 @@ use App\Filament\Provider\Pages\CheckIn;
 use App\Filament\Provider\Pages\Dashboard;
 use App\Filament\Provider\Pages\EditProviderProfile;
 use App\Filament\Provider\Pages\Schedule;
-use App\Filament\Provider\Pages\Sectors;
 use App\Filament\Provider\Resources\Bookings\BookingResource;
 use App\Filament\Provider\Resources\Documents\DocumentResource;
 use App\Filament\Provider\Resources\Documents\Pages\ManageDocuments;
@@ -72,7 +71,6 @@ class ProviderPanelTest extends ProviderPanelTestCase
         $urls = [
             'dashboard' => Dashboard::getUrl(...$t),
             'profile' => EditProviderProfile::getUrl(...$t),
-            'sectors' => Sectors::getUrl(...$t),
             'check-in' => CheckIn::getUrl(...$t),
             'schedule' => Schedule::getUrl(...$t),
             'documents' => DocumentResource::getUrl(...$t),

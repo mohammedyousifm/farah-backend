@@ -4,6 +4,9 @@ Notable changes to the Farah back end and dashboards. Newest first.
 
 ## Unreleased
 
+### Store dashboard (16 Dec 2026)
+- Removed the read-only "Activity types" page: adding an activity already lists every type and sends a new one for review.
+
 ### Payment result page (16 Dec 2026)
 - Redesigned in Cairo; after a plan payment it shows the plan and its end date. Admins get a bell alert when a store pays a plan.
 
