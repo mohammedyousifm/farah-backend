@@ -9,7 +9,6 @@ enum ProviderNavGroup implements HasLabel
 {
     case Bookings;
     case Venues;
-    case Finance;
     case Account;
 
     public function getLabel(): string

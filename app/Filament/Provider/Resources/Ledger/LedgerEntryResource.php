@@ -36,11 +36,11 @@ class LedgerEntryResource extends Resource
 
     protected static ?string $slug = 'finance/ledger';
 
-    protected static string|\UnitEnum|null $navigationGroup = ProviderNavGroup::Finance;
+    protected static string|\UnitEnum|null $navigationGroup = ProviderNavGroup::Bookings;
 
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-wallet';
 
-    protected static ?int $navigationSort = 1;
+    protected static ?int $navigationSort = 6;
 
     public static function getEloquentQuery(): Builder
     {

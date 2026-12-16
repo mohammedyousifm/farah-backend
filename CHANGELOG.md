@@ -12,6 +12,8 @@ Notable changes to the Farah back end and dashboards. Newest first.
 - Search and activity lists: premium, then professional, then the rest, nearest first inside each. With a position a paying store counts only within the home radius (75 km).
 
 ### Store dashboard (16 Dec 2026)
+- Business details page redesigned: a header with the business and its state, one card per group instead of tabs, the save button always in sight.
+- Account statement moved after settlements; the finance group is gone.
 - The orders page is now called "Payments" (المدفوعات): one row per payment, while "Bookings" has one row per appointment.
 - Sidebar ordered by importance: daily work (bookings, payments, settlements) first, then the store with the business details and plan, finance, and the records and team last.
 - Fixed: an activity whose category the admin had switched off could not be saved. A type without categories shows "No category" and the activity is not saved.
