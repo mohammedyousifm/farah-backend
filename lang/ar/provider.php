@@ -393,6 +393,8 @@ return [
     ],
 
     'orders' => [
+        'email' => 'البريد',
+        'copied' => 'تم النسخ',
         'one' => 'دفعة :number',
         'account' => 'الحساب',
         'paid_at' => 'تاريخ الدفع',

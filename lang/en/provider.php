@@ -393,6 +393,8 @@ return [
     ],
 
     'orders' => [
+        'email' => 'E-mail',
+        'copied' => 'Copied',
         'one' => 'Payment :number',
         'account' => 'Account',
         'paid_at' => 'Paid on',

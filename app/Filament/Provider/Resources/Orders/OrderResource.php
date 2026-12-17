@@ -16,7 +16,6 @@ use App\Support\Like;
 use App\Support\LocalTime;
 use Filament\Actions\ViewAction;
 use Filament\Forms\Components\DatePicker;
-use Filament\Infolists\Components\TextEntry;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\View;
@@ -27,6 +26,7 @@ use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Carbon;
 
 /** Orders (payment containers) of the provider's bookings. Read-only; counter bookings are made from the schedule. */
 class OrderResource extends Resource
@@ -79,35 +79,41 @@ class OrderResource extends Resource
         // A detail that has no value is left out instead of saying "none".
         return $schema->columns(['lg' => 3])->components([
             View::make('filament.provider.order-hero')->columnSpanFull(),
-            Section::make(__('provider.orders.account'))->icon('heroicon-o-calculator')->schema([
-                View::make('filament.provider.order-receipt'),
-            ]),
-            Section::make(__('provider.orders.payment'))->icon('heroicon-o-credit-card')->inlineLabel()->schema([
-                static::detail('number', __('provider.fields.number'), fn (Order $r) => $r->number)->copyable()->weight('bold'),
-                static::detail('method', __('provider.fields.method'), fn (Order $r) => static::method($r)),
-                static::detail('paid_at', __('provider.orders.paid_at'), fn (Order $r) => $r->payment?->paid_at ?? ($r->channel === 'offline' ? $r->confirmed_at : null))
-                    ->dateTime('Y-m-d H:i'),
-                static::detail('ordered_at', __('provider.orders.ordered_at'), fn (Order $r) => $r->created_at)->dateTime('Y-m-d H:i'),
-                static::detail('reference', __('provider.fields.reference'), fn (Order $r) => $r->payment?->reference)
-                    ->fontFamily('mono')->limit(13)->copyable()->copyableState(fn (Order $r) => $r->payment?->reference),
-                static::detail('created_by_name', __('provider.fields.created_by'), fn (Order $r) => $r->creator?->name),
-                static::detail('cancelled_at', __('provider.fields.cancelled_at'), fn (Order $r) => $r->cancelled_at)->dateTime('Y-m-d H:i')
-                    ->helperText(fn (Order $r) => Fmt::label('reasons', $r->cancel_reason)),
-            ]),
-            Section::make(__('provider.fields.customer'))->icon('heroicon-o-user')->inlineLabel()->schema([
-                static::detail('customer', __('provider.fields.name'), fn (Order $r) => $r->customerDisplayName())->weight('bold'),
-                static::detail('customer_phone_display', __('provider.fields.phone'), fn (Order $r) => Fmt::phone($r->user?->phone ?? $r->customer_phone))->copyable(),
-                static::detail('customer_email_display', __('provider.fields.email'), fn (Order $r) => $r->user?->email ?? $r->customer_email)->copyable(),
-                static::detail('store', __('provider.fields.venue'), fn (Order $r) => ProviderAccess::manyStores() ? Fmt::tr($r->venue, 'name') : null),
-                static::detail('notes', __('provider.fields.notes'), fn (Order $r) => $r->notes),
-            ]),
+            static::card('account', __('provider.orders.account'), 'heroicon-o-calculator', View::make('filament.provider.order-receipt')),
+            static::card('payment', __('provider.orders.payment'), 'heroicon-o-credit-card', static::lines(fn (Order $r) => [
+                [__('provider.fields.method'), static::method($r)],
+                [__('provider.orders.paid_at'), static::time($r->payment?->paid_at ?? ($r->channel === 'offline' ? $r->confirmed_at : null))],
+                [__('provider.orders.ordered_at'), static::time($r->created_at)],
+                [__('provider.fields.reference'), $r->payment?->reference, 'copy' => true, 'short' => true],
+                [__('provider.fields.created_by'), $r->creator?->name],
+                [__('provider.fields.cancelled_at'), static::time($r->cancelled_at), 'hint' => Fmt::label('reasons', $r->cancel_reason)],
+            ])),
+            static::card('customer', __('provider.fields.customer'), 'heroicon-o-user', static::lines(fn (Order $r) => [
+                [__('provider.fields.name'), $r->customerDisplayName()],
+                [__('provider.fields.phone'), Fmt::phone($r->user?->phone ?? $r->customer_phone), 'copy' => true],
+                [__('provider.orders.email'), $r->user?->email ?? $r->customer_email, 'copy' => true],
+                [__('provider.fields.venue'), ProviderAccess::manyStores() ? Fmt::tr($r->venue, 'name') : null],
+                [__('provider.fields.notes'), $r->notes],
+            ])),
         ]);
     }
 
-    /** One line of details, shown only when there is something to say. */
-    private static function detail(string $name, string $label, \Closure $value): TextEntry
+    /** The three cards are the same height and their lines are drawn the same way. */
+    private static function card(string $id, string $title, string $icon, View $content): Section
     {
-        return TextEntry::make($name)->label($label)->state($value)->hidden(fn (Order $record) => blank($value($record)));
+        return Section::make($title)->id("order-{$id}")->icon($icon)->schema([$content])->extraAttributes(['class' => 'farah-order-card']);
+    }
+
+    /** Label and value lines; a line without a value is left out. */
+    private static function lines(\Closure $lines): View
+    {
+        return View::make('filament.provider.order-lines')
+            ->viewData(['lines' => fn (Order $order) => array_filter($lines($order), fn (array $line) => filled($line[1]))]);
+    }
+
+    private static function time(?\DateTimeInterface $at): ?string
+    {
+        return $at ? Carbon::instance($at)->timezone(config('farah.timezone'))->format('Y-m-d H:i') : null;
     }
 
     /** "Mada", "Cash": how the customer paid, in the reader's language. */

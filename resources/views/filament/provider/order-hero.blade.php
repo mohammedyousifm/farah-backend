@@ -27,7 +27,14 @@
     .farah-order-hero p span { color: var(--farah-ink-muted); margin-inline: .25rem; }
     .farah-receipt { display: flex; flex-direction: column; gap: .9rem; font-size: .9rem; }
     .farah-receipt > div { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; color: var(--farah-ink-soft); }
-    .farah-receipt dd { white-space: nowrap; color: var(--farah-ink); font-weight: 600; }
+    .farah-order-card, .farah-order-card .fi-section { height: 100%; }
+    .farah-receipt dt { flex-shrink: 0; }
+    .farah-receipt dd { min-width: 0; overflow-wrap: anywhere; text-align: end; color: var(--farah-ink); font-weight: 600; }
+    .farah-receipt dd button { display: flex; align-items: center; gap: .35rem; max-width: 100%; }
+    .farah-receipt dd button bdi { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .farah-receipt dd svg { width: 1rem; height: 1rem; flex-shrink: 0; color: var(--farah-ink-muted); }
+    .farah-receipt dd button:hover svg { color: var(--primary-600); }
+    .farah-receipt dd small { white-space: normal; font-weight: 400; }
     .farah-receipt small { display: block; margin-top: .15rem; font-size: .75rem; white-space: nowrap; color: var(--farah-ink-muted); }
     .farah-receipt .is-net { margin-top: .2rem; padding-top: 1rem; border-top: 1px dashed var(--farah-line); }
     .farah-receipt .is-net dt { font-weight: 700; color: var(--farah-ink); }
