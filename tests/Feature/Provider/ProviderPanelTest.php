@@ -3,6 +3,7 @@
 namespace Tests\Feature\Provider;
 
 use App\Enums\DocumentType;
+use App\Enums\OrderStatus;
 use App\Enums\ProviderStatus;
 use App\Enums\UserType;
 use App\Exceptions\BusinessException;
@@ -35,7 +36,7 @@ use App\Filament\Provider\Widgets\BalancesWidget;
 use App\Filament\Provider\Widgets\LatestOrdersWidget;
 use App\Filament\Provider\Widgets\OnboardingWidget;
 use App\Filament\Provider\Widgets\ProviderStatsWidget;
-use App\Filament\Provider\Widgets\UpcomingBookingsWidget;
+use App\Filament\Support\Fmt;
 use App\Models\City;
 use App\Models\OtpCode;
 use App\Models\Provider;
@@ -117,16 +118,30 @@ class ProviderPanelTest extends ProviderPanelTestCase
     }
 
     /** Widgets and relation managers load lazily, so render them directly. */
+    public function test_the_payment_page_reads_like_a_receipt(): void
+    {
+        $order = $this->booking();
+        $this->asOwner();
+        $page = fn () => Livewire::test(ViewOrder::class, ['record' => $order->getRouteKey()])->assertOk();
+
+        $page()->assertSee($order->number)->assertSee(__('provider.orders.net'))->assertSee(Fmt::sar($order->providerNetAfterRefunds()))
+            ->assertDontSee(__('provider.orders.refunded'))->assertDontSee(__('provider.orders.other'))->assertDontSee(__('provider.no_value'));
+        $this->assertFalse(RefundsRelationManager::canViewForRecord($order, ViewOrder::class));
+
+        // Never paid: no share is promised.
+        $order->forceFill(['status' => OrderStatus::Expired, 'confirmed_at' => null])->saveQuietly();
+        $page()->assertSee(__('provider.orders.not_counted'))->assertDontSee(__('provider.orders.net'));
+    }
+
     public function test_widgets_and_relation_managers_render(): void
     {
         $order = $this->booking();
         $this->venue->media()->create(['type' => 'video', 'url' => 'https://example.com/v.mp4', 'sort_order' => 1]);
         $this->asOwner();
 
-        foreach ([ProviderStatsWidget::class, UpcomingBookingsWidget::class, LatestOrdersWidget::class, BalancesWidget::class, OnboardingWidget::class] as $widget) {
+        foreach ([ProviderStatsWidget::class, LatestOrdersWidget::class, BalancesWidget::class, OnboardingWidget::class] as $widget) {
             Livewire::test($widget)->assertOk();
         }
-        Livewire::test(UpcomingBookingsWidget::class)->assertCanSeeTableRecords($order->bookings);
 
         $activity = $this->activity($this->venue);
         Livewire::test(ActivitiesRelationManager::class, ['ownerRecord' => $this->venue, 'pageClass' => ViewVenue::class])
@@ -138,7 +153,8 @@ class ProviderPanelTest extends ProviderPanelTestCase
 
         Livewire::test(BookingsRelationManager::class, ['ownerRecord' => $order, 'pageClass' => ViewOrder::class])
             ->assertOk()->assertCanSeeTableRecords($order->bookings);
-        Livewire::test(RefundsRelationManager::class, ['ownerRecord' => $order, 'pageClass' => ViewOrder::class])->assertOk();
+        $refund = $order->refunds()->create(['number' => 'REF-TEST', 'type' => 'full', 'amount' => $order->total, 'status' => 'processed']);
+        Livewire::test(RefundsRelationManager::class, ['ownerRecord' => $order, 'pageClass' => ViewOrder::class])->assertOk()->assertCanSeeTableRecords([$refund]);
     }
 
     public function test_root_redirects_to_the_default_tenant(): void

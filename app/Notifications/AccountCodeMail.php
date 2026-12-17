@@ -12,7 +12,7 @@ class AccountCodeMail extends VerifyEmailAuthentication
     {
         return (new MailMessage)
             ->subject(__('api.otp.subject'))
-            ->line(__('api.otp.message', ['code' => $this->code]))
+            ->line(__('api.otp.mail', ['code' => $this->code]))
             ->line(__('two_factor.mail_note', ['minutes' => $this->codeExpiryMinutes]));
     }
 }

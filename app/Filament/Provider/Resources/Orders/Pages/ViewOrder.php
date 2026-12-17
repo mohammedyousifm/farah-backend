@@ -15,6 +15,11 @@ class ViewOrder extends ViewRecord
 {
     protected static string $resource = OrderResource::class;
 
+    public function getTitle(): string
+    {
+        return __('provider.orders.one', ['number' => $this->getRecord()->number]);
+    }
+
     /** A counter booking the store recorded can be taken back by the store: the time is free again at once. */
     protected function getHeaderActions(): array
     {

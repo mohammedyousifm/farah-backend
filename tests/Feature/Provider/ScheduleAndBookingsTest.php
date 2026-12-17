@@ -232,7 +232,7 @@ class ScheduleAndBookingsTest extends ProviderPanelTestCase
             ->assertCanSeeTableRecords([$order]);
         Livewire::test(BookingsRelationManager::class, ['ownerRecord' => $order, 'pageClass' => ViewOrder::class])
             ->assertCanSeeTableRecords([$booking])->assertSee($booking->code)->assertSee('19:00 - 21:00');
-        $this->get(OrderResource::getUrl('view', ['record' => $order], tenant: $this->provider))->assertOk()->assertSee($this->venue->name_ar);
+        $this->get(OrderResource::getUrl('view', ['record' => $order], tenant: $this->provider))->assertOk()->assertSee($order->number);
     }
 
     public function test_schedule_actions_follow_member_permissions(): void

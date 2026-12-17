@@ -24,8 +24,9 @@ return [
     'otp' => [
         'sent' => 'تم إرسال رمز التحقق.',
         'too_soon' => 'يرجى الانتظار :seconds ثانية قبل طلب رمز جديد.',
-        'message' => 'رمز التحقق من Farahksa: :code',
-        'subject' => 'رمز التحقق - فرة',
+        'message' => 'رمز التحقق من Farahksa: :code', // SMS: names the registered sender
+        'mail' => 'رمز التحقق من Farah: :code',
+        'subject' => 'رمز التحقق - Farah',
         'expired' => 'انتهت صلاحية رمز التحقق. اطلب رمزاً جديداً.',
         'too_many_attempts' => 'تجاوزت عدد المحاولات المسموح. اطلب رمزاً جديداً.',
         'invalid' => 'رمز التحقق غير صحيح.',

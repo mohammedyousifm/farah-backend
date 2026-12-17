@@ -72,7 +72,7 @@ class OtpService
             'ip' => $ip,
         ]);
 
-        $message = __('api.otp.message', ['code' => $code]);
+        $message = __($channel === 'sms' ? 'api.otp.message' : 'api.otp.mail', ['code' => $code]);
 
         // Sent after the reply has gone out, so a slow SMS or mail service never holds up the screen.
         $subject = __('api.otp.subject');

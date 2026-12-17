@@ -9,7 +9,6 @@ use App\Filament\Provider\Resources\Orders\Pages\ListOrders;
 use App\Filament\Provider\Resources\Orders\Pages\ViewOrder;
 use App\Filament\Provider\Resources\Orders\RelationManagers\BookingsRelationManager;
 use App\Filament\Provider\Resources\Orders\RelationManagers\RefundsRelationManager;
-use App\Filament\Provider\Resources\Venues\VenueResource;
 use App\Filament\Provider\Support\ProviderAccess;
 use App\Filament\Support\Fmt;
 use App\Models\Order;
@@ -20,6 +19,7 @@ use Filament\Forms\Components\DatePicker;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\View;
 use Filament\Schemas\Schema;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\Filter;
@@ -75,49 +75,48 @@ class OrderResource extends Resource
 
     public static function infolist(Schema $schema): Schema
     {
-        return $schema->columns(3)->components([
-            Section::make(__('provider.orders.summary'))->columnSpan(2)->columns(3)->schema([
-                TextEntry::make('number')->label(__('provider.fields.number'))->weight('bold')->copyable(),
-                TextEntry::make('status')->label(__('provider.fields.status'))->badge(),
-                TextEntry::make('channel')->label(__('provider.fields.channel'))->badge()->color('gray')
-                    ->formatStateUsing(fn ($state) => __("provider.orders.channels.{$state}"))
-                    ->helperText(fn (Order $r) => $r->offline_payment_method
-                        ? __('provider.fields.payment_method').': '.__("provider.orders.payment_methods.{$r->offline_payment_method}") : null),
-                TextEntry::make('venue.name_ar')->formatStateUsing(Fmt::localized('venue.name'))->label(__('provider.fields.venue'))
-                    ->url(fn (Order $r) => $r->venue && ! $r->venue->trashed() ? VenueResource::getUrl('view', ['record' => $r->venue_id]) : null),
-                TextEntry::make('created_at')->label(__('provider.fields.created_at'))->dateTime('Y-m-d H:i'),
-                TextEntry::make('confirmed_at')->label(__('provider.fields.confirmed_at'))->dateTime('Y-m-d H:i')->placeholder(fn () => __('provider.no_value')),
-                TextEntry::make('cancelled_at')->label(__('provider.fields.cancelled_at'))->dateTime('Y-m-d H:i')->placeholder(fn () => __('provider.no_value'))
+        // Like a receipt: the amount and its state, how the store's share comes out of it, then who paid and how.
+        // A detail that has no value is left out instead of saying "none".
+        return $schema->columns(['lg' => 3])->components([
+            View::make('filament.provider.order-hero')->columnSpanFull(),
+            Section::make(__('provider.orders.account'))->icon('heroicon-o-calculator')->schema([
+                View::make('filament.provider.order-receipt'),
+            ]),
+            Section::make(__('provider.orders.payment'))->icon('heroicon-o-credit-card')->inlineLabel()->schema([
+                static::detail('number', __('provider.fields.number'), fn (Order $r) => $r->number)->copyable()->weight('bold'),
+                static::detail('method', __('provider.fields.method'), fn (Order $r) => static::method($r)),
+                static::detail('paid_at', __('provider.orders.paid_at'), fn (Order $r) => $r->payment?->paid_at ?? ($r->channel === 'offline' ? $r->confirmed_at : null))
+                    ->dateTime('Y-m-d H:i'),
+                static::detail('ordered_at', __('provider.orders.ordered_at'), fn (Order $r) => $r->created_at)->dateTime('Y-m-d H:i'),
+                static::detail('reference', __('provider.fields.reference'), fn (Order $r) => $r->payment?->reference)
+                    ->fontFamily('mono')->limit(13)->copyable()->copyableState(fn (Order $r) => $r->payment?->reference),
+                static::detail('created_by_name', __('provider.fields.created_by'), fn (Order $r) => $r->creator?->name),
+                static::detail('cancelled_at', __('provider.fields.cancelled_at'), fn (Order $r) => $r->cancelled_at)->dateTime('Y-m-d H:i')
                     ->helperText(fn (Order $r) => Fmt::label('reasons', $r->cancel_reason)),
-                TextEntry::make('creator.name')->label(__('provider.fields.created_by'))->placeholder(fn () => __('provider.no_value')),
-                TextEntry::make('notes')->label(__('provider.fields.notes'))->placeholder(fn () => __('provider.no_value'))->columnSpanFull(),
             ]),
-            Section::make(__('provider.fields.customer'))->columnSpan(1)->schema([
-                TextEntry::make('customer')->label(__('provider.fields.name'))->state(fn (Order $r) => $r->customerDisplayName()),
-                TextEntry::make('customer_phone_display')->label(__('provider.fields.phone'))
-                    ->state(fn (Order $r) => Fmt::phone($r->user?->phone ?? $r->customer_phone))->placeholder(fn () => __('provider.no_value')),
-                TextEntry::make('customer_email_display')->label(__('provider.fields.email'))
-                    ->state(fn (Order $r) => $r->user?->email ?? $r->customer_email)->placeholder(fn () => __('provider.no_value')),
-            ]),
-            Section::make(__('provider.orders.amounts'))->columnSpan(2)->columns(4)->schema([
-                TextEntry::make('subtotal')->label(__('provider.fields.subtotal'))->formatStateUsing(static::money()),
-                TextEntry::make('vat_amount')->label(__('provider.fields.vat_amount'))->formatStateUsing(static::money()),
-                TextEntry::make('total')->label(__('provider.fields.total'))->formatStateUsing(static::money())->weight('bold'),
-                TextEntry::make('refunded_amount')->label(__('provider.fields.refunded_amount'))->formatStateUsing(static::money())
-                    ->color(fn ($state) => $state > 0 ? 'danger' : null),
-                TextEntry::make('commission_amount')->label(__('provider.fields.commission_amount'))->formatStateUsing(static::money())
-                    ->helperText(fn (Order $record) => $record->refunded_amount > 0 ? __('provider.orders.after_refunds', ['amount' => Fmt::sar($record->commissionAfterRefunds())]) : null),
-                TextEntry::make('provider_net')->label(__('provider.fields.provider_net'))->formatStateUsing(static::money())
-                    ->color(fn (Order $record) => $record->refunded_amount > 0 ? 'gray' : 'success')
-                    ->helperText(fn (Order $record) => $record->refunded_amount > 0 ? __('provider.orders.after_refunds', ['amount' => Fmt::sar($record->providerNetAfterRefunds())]) : null),
-            ]),
-            Section::make(__('provider.orders.payment'))->columnSpan(1)->schema([
-                TextEntry::make('payment.reference')->label(__('provider.fields.reference'))->placeholder(fn () => __('provider.no_value'))->copyable()->fontFamily('mono'),
-                TextEntry::make('payment.method')->label(__('provider.fields.method'))->placeholder(fn () => __('provider.no_value')),
-                TextEntry::make('payment.status')->label(__('provider.fields.payment_status'))->badge()->placeholder(fn () => __('provider.no_value')),
-                TextEntry::make('payment.paid_at')->label(__('provider.fields.paid_at'))->dateTime('Y-m-d H:i')->placeholder(fn () => __('provider.no_value')),
+            Section::make(__('provider.fields.customer'))->icon('heroicon-o-user')->inlineLabel()->schema([
+                static::detail('customer', __('provider.fields.name'), fn (Order $r) => $r->customerDisplayName())->weight('bold'),
+                static::detail('customer_phone_display', __('provider.fields.phone'), fn (Order $r) => Fmt::phone($r->user?->phone ?? $r->customer_phone))->copyable(),
+                static::detail('customer_email_display', __('provider.fields.email'), fn (Order $r) => $r->user?->email ?? $r->customer_email)->copyable(),
+                static::detail('store', __('provider.fields.venue'), fn (Order $r) => ProviderAccess::manyStores() ? Fmt::tr($r->venue, 'name') : null),
+                static::detail('notes', __('provider.fields.notes'), fn (Order $r) => $r->notes),
             ]),
         ]);
+    }
+
+    /** One line of details, shown only when there is something to say. */
+    private static function detail(string $name, string $label, \Closure $value): TextEntry
+    {
+        return TextEntry::make($name)->label($label)->state($value)->hidden(fn (Order $record) => blank($value($record)));
+    }
+
+    /** "Mada", "Cash": how the customer paid, in the reader's language. */
+    public static function method(Order $order): ?string
+    {
+        $method = $order->offline_payment_method ?: $order->payment?->method;
+        $key = ($order->offline_payment_method ? 'provider.orders' : 'admin').'.payment_methods.'.strtolower((string) $method);
+
+        return blank($method) ? null : (trans()->has($key) ? __($key) : $method);
     }
 
     public static function table(Table $table): Table

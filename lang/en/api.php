@@ -24,7 +24,8 @@ return [
     'otp' => [
         'sent' => 'Verification code sent.',
         'too_soon' => 'Please wait :seconds seconds before requesting a new code.',
-        'message' => 'Your OTP from Farahksa: :code',
+        'message' => 'Your OTP from Farahksa: :code', // SMS: names the registered sender
+        'mail' => 'Your code from Farah: :code',
         'subject' => 'Verification code - Farah',
         'expired' => 'The code has expired. Request a new one.',
         'too_many_attempts' => 'Too many attempts. Request a new code.',

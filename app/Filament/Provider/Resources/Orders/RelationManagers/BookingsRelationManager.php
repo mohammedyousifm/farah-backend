@@ -32,8 +32,9 @@ class BookingsRelationManager extends RelationManager
     {
         return $table
             ->modifyQueryUsing(fn ($query) => $query->with(['activity', 'resource', 'checkedInBy', 'order.user']))
+            ->paginated(false)
             ->columns([
-                TextColumn::make('code')->label(__('provider.fields.code'))->fontFamily('mono')->copyable()->searchable(),
+                TextColumn::make('code')->label(__('provider.fields.code'))->fontFamily('mono')->copyable(),
                 TextColumn::make('activity.name_ar')->formatStateUsing(Fmt::localized('activity.name'))->label(__('provider.fields.activity'))->weight('bold')
                     ->description(fn (Booking $r) => Fmt::tr($r->resource, 'name')),
                 TextColumn::make('starts_at')->label(__('provider.fields.time'))

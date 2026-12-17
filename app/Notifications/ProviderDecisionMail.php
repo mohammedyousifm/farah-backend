@@ -37,7 +37,7 @@ class ProviderDecisionMail extends Notification implements ShouldQueue
         $locale = ($notifiable->locale ?? null) === 'en' ? 'en' : 'ar';
 
         return (new MailMessage)
-            ->subject(__("notifications.{$this->key}.title", $this->params, $locale).' - '.($locale === 'en' ? 'Farah' : 'فرة'))
+            ->subject(__("notifications.{$this->key}.title", $this->params, $locale).' - Farah')
             ->greeting(__('store.mail.greeting', ['name' => $notifiable->name ?? ''], $locale))
             ->line(__("notifications.{$this->key}.title", $this->params, $locale))
             ->line(__("notifications.{$this->key}.body", $this->params, $locale))

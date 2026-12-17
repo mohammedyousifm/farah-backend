@@ -6,7 +6,6 @@ use App\Filament\Provider\Support\ProviderAccess;
 use App\Filament\Provider\Widgets\LatestOrdersWidget;
 use App\Filament\Provider\Widgets\OnboardingWidget;
 use App\Filament\Provider\Widgets\ProviderStatsWidget;
-use App\Filament\Provider\Widgets\UpcomingBookingsWidget;
 use App\Filament\Provider\Widgets\UpgradePlanWidget;
 use Filament\Actions\Action;
 use Filament\Pages\Dashboard as BaseDashboard;
@@ -43,7 +42,7 @@ class Dashboard extends BaseDashboard
         return [
             ...(OnboardingWidget::needsVenueSetup($provider = ProviderAccess::provider()) || OnboardingWidget::hasOpenRequests($provider)
                 ? [OnboardingWidget::class] : []),
-            ProviderStatsWidget::class, UpcomingBookingsWidget::class, LatestOrdersWidget::class,
+            ProviderStatsWidget::class, LatestOrdersWidget::class,
             UpgradePlanWidget::class,
         ];
     }

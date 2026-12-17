@@ -20,6 +20,12 @@ class RefundsRelationManager extends RelationManager
 
     protected static ?string $managePermission = null;
 
+    /** Most payments have no refund: the table appears only when there is one. */
+    public static function canViewForRecord(Model $ownerRecord, string $pageClass): bool
+    {
+        return parent::canViewForRecord($ownerRecord, $pageClass) && $ownerRecord->refunds()->exists();
+    }
+
     public static function getTitle(Model $ownerRecord, string $pageClass): string
     {
         return __('provider.orders.refunds');
