@@ -17,6 +17,7 @@ class AdminLogin extends Login
         return $schema->components([
             $this->getEmailFormComponent(),
             $this->getPasswordFormComponent(),
+            $this->forgotLink(),
         ]);
     }
 

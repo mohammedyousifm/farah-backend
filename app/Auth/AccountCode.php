@@ -9,8 +9,9 @@ use Closure;
 use Filament\Actions\Action;
 use Filament\Auth\MultiFactor\Contracts\HasBeforeChallengeHook;
 use Filament\Auth\MultiFactor\Contracts\MultiFactorAuthenticationProvider;
-use Filament\Forms\Components\OneTimeCodeInput;
+use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
+use Filament\Schemas\Components\View;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification as Notifications;
@@ -141,7 +142,8 @@ class AccountCode implements HasBeforeChallengeHook, MultiFactorAuthenticationPr
     {
         /** @var User $user */
         return [
-            $this->input('code', $user)->rule(fn (): Closure => function (string $attribute, #[SensitiveParameter] mixed $value, Closure $fail) use ($user): void {
+            $this->header($user),
+            $this->input('code', $user)->label(__('two_factor.one_time'))->autofocus()->rule(fn (): Closure => function (string $attribute, #[SensitiveParameter] mixed $value, Closure $fail) use ($user): void {
                 if (! $this->verifyCode($value, $user)) {
                     $fail(__('two_factor.invalid'));
                 }
@@ -149,12 +151,32 @@ class AccountCode implements HasBeforeChallengeHook, MultiFactorAuthenticationPr
         ];
     }
 
-    /** The box for one code, naming where it was sent, with "send again" under it. */
-    public function input(string $name, User $user, ?string $contact = null): OneTimeCodeInput
+    /** The large icon, the title and where the code was sent, above the code box. */
+    public function header(User $user): View
     {
-        $to = implode(' '.__('two_factor.and').' ', array_map(self::mask(...), $contact ? [$contact] : $this->contacts($user)));
+        $contacts = $this->contacts($user);
+        $mail = str_contains($contacts[0] ?? '@', '@');
 
-        return OneTimeCodeInput::make($name)
+        return View::make('filament.auth.code-header')->viewData([
+            'icon' => $mail ? 'heroicon-s-envelope' : 'heroicon-s-device-phone-mobile',
+            'title' => __('two_factor.by.'.(count($contacts) > 1 ? 'both' : ($mail ? 'email' : 'sms'))),
+            'text' => __('two_factor.enter', ['to' => $this->named($contacts)]),
+        ]);
+    }
+
+    private function named(array $contacts): string
+    {
+        return implode(' '.__('two_factor.and').' ', array_map(self::mask(...), $contacts));
+    }
+
+    /** The box for one code (one wide box), naming where it was sent, with "send again" under it. */
+    public function input(string $name, User $user, ?string $contact = null): TextInput
+    {
+        $to = $this->named($contact ? [$contact] : $this->contacts($user));
+
+        return TextInput::make($name)
+            ->rules(['bail', 'digits:6'])
+            ->extraInputAttributes(['inputmode' => 'numeric', 'autocomplete' => 'one-time-code', 'maxlength' => 6, 'dir' => 'ltr', 'class' => 'farah-code-input'])
             ->label(__($contact ? 'two_factor.code_new' : 'two_factor.code_sent', ['to' => $to]))
             ->validationAttribute(__('two_factor.code'))
             ->belowContent(Action::make("resend_{$name}")

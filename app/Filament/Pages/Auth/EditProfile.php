@@ -10,7 +10,6 @@ use DanHarrin\LivewireRateLimiting\Exceptions\TooManyRequestsException;
 use Filament\Actions\Action;
 use Filament\Auth\Pages\EditProfile as BaseEditProfile;
 use Filament\Facades\Filament;
-use Filament\Forms\Components\OneTimeCodeInput;
 use Filament\Forms\Components\Radio;
 use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
@@ -225,7 +224,7 @@ class EditProfile extends BaseEditProfile
         ]);
     }
 
-    /** @return array<OneTimeCodeInput> */
+    /** @return array<Component> */
     private function codeInputs(): array
     {
         /** @var User $user */

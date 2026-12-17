@@ -6,6 +6,11 @@ use DanHarrin\LivewireRateLimiting\Exceptions\TooManyRequestsException;
 use Filament\Auth\Http\Responses\Contracts\LoginResponse;
 use Filament\Auth\Pages\Login as BaseLogin;
 use Filament\Notifications\Notification;
+use Filament\Schemas\Components\Component;
+use Filament\Schemas\Components\Flex;
+use Filament\Schemas\Components\View;
+use Filament\Schemas\Schema;
+use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -92,6 +97,37 @@ class Login extends BaseLogin
         return Notification::make()->danger()
             ->title(__('admin.login.locked_title'))
             ->body(__('admin.login.locked_body', ['seconds' => $exception->secondsUntilAvailable]));
+    }
+
+    /** "Remember me" and "Forgot your password?" share the line under the password. */
+    public function form(Schema $schema): Schema
+    {
+        return $schema->components([
+            $this->getEmailFormComponent(),
+            $this->getPasswordFormComponent(),
+            Flex::make([$this->getRememberFormComponent(), $this->forgotLink()])->from('default')->verticallyAlignCenter(),
+        ]);
+    }
+
+    protected function getPasswordFormComponent(): Component
+    {
+        return parent::getPasswordFormComponent()->hint(null);
+    }
+
+    protected function forgotLink(): View
+    {
+        return View::make('filament.auth.forgot-link')->visible(filament()->hasPasswordReset())->grow(false);
+    }
+
+    /** The code step has its own title, under its icon (AccountCode::header). */
+    public function getHeading(): string|Htmlable|null
+    {
+        return $this->awaitingSecondStep() ? null : parent::getHeading();
+    }
+
+    public function getSubheading(): string|Htmlable|null
+    {
+        return $this->awaitingSecondStep() ? null : parent::getSubheading();
     }
 
     private function awaitingSecondStep(): bool

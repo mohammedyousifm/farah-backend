@@ -57,8 +57,9 @@ class HomeSectionResource extends Resource
 
         return $schema->components([
             Section::make(__('admin.home_sections.content'))->columns(2)->columnSpanFull()->schema([
-                TextInput::make('title_ar')->label(__('admin.fields.title_ar'))->maxLength(255),
-                TextInput::make('title_en')->label(__('admin.fields.title_en'))->maxLength(255),
+                // Only the banner stands without a title: any other section would show in the app as a row with no name.
+                TextInput::make('title_ar')->label(__('admin.fields.title_ar'))->maxLength(255)->required(fn (Get $get) => $get('type') !== 'banner'),
+                TextInput::make('title_en')->label(__('admin.fields.title_en'))->maxLength(255)->required(fn (Get $get) => $get('type') !== 'banner'),
                 Select::make('type')->label(__('admin.fields.section_type'))->options(static::options('types', HomeSection::TYPES))
                     ->required()->default('venues')->live(),
                 Select::make('layout')->label(__('admin.fields.layout'))->options(static::options('layouts', HomeSection::LAYOUTS))

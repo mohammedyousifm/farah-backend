@@ -158,3 +158,17 @@
         });
     }
 </script>
+{{-- A wide table scrolls sideways: its row buttons stay in view instead of hiding past the edge on a laptop. --}}
+<style>
+    .fi-ta-table > tbody > .fi-ta-row > .fi-ta-cell:last-child:has(> .fi-ta-actions) {
+        position: sticky; inset-inline-end: 0; z-index: 1; background-color: #fff;
+    }
+    .dark .fi-ta-table > tbody > .fi-ta-row > .fi-ta-cell:last-child:has(> .fi-ta-actions) { background-color: #18181b; }
+
+    .farah-code-header { display: flex; flex-direction: column; align-items: center; text-align: center; }
+    .farah-code-icon { width: 7.5rem; height: 7.5rem; color: var(--primary-600); margin-block: -.5rem .25rem; }
+    .dark .farah-code-icon { color: var(--primary-400); }
+    .farah-code-header h1 { font-size: 1.05rem; font-weight: 700; color: var(--farah-ink); }
+    .farah-code-header p { margin-top: .5rem; font-size: .9rem; line-height: 1.7; color: var(--farah-ink-soft); }
+    .farah-code-input { text-align: center; font-size: 1.35rem !important; letter-spacing: .45em; padding-block: .7rem !important; }
+</style>
