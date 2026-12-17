@@ -4,10 +4,10 @@ namespace App\Models;
 
 use App\Models\Concerns\Auditable;
 use App\Models\Concerns\Localized;
+use App\Support\Thumb;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\Storage;
 
 /**
  * @property int $id
@@ -63,6 +63,6 @@ class HomeSectionItem extends Model
 
     public function mediaSrc(): ?string
     {
-        return $this->media_path ? Storage::disk('public')->url($this->media_path) : $this->media_url;
+        return $this->media_path ? Thumb::url($this->media_path, Thumb::BANNER) : $this->media_url;
     }
 }

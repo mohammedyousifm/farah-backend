@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1\Provider;
 
 use App\Enums\DocumentStatus;
+use App\Enums\DocumentType;
 use App\Exceptions\BusinessException;
 use App\Http\Requests\Api\Provider\DocumentRequest;
 use App\Http\Resources\ProviderDocumentResource;
@@ -45,7 +46,7 @@ class DocumentController extends ProviderController
             return $provider->documents()->create([
                 'type' => $request->type,
                 'title' => $request->title,
-                'number' => $request->number,
+                'number' => $request->type === DocumentType::IbanLetter->value ? $provider->iban : $request->number,
                 'sector_id' => $request->sector_id,
                 'file_path' => $path,
                 'status' => DocumentStatus::Pending,

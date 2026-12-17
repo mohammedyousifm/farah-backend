@@ -3,6 +3,7 @@
 namespace App\Filament\Provider\Resources\Documents;
 
 use App\Enums\DocumentStatus;
+use App\Enums\DocumentType;
 use App\Exceptions\BusinessException;
 use App\Filament\Provider\Concerns\ProviderResource;
 use App\Filament\Provider\ProviderNavGroup;
@@ -79,7 +80,8 @@ class DocumentResource extends Resource
             return $provider->documents()->create([
                 'type' => $data['type'],
                 'title' => $data['title'] ?? null,
-                'number' => $data['number'] ?? null,
+                // An IBAN certificate is for the IBAN the business has at this moment.
+                'number' => $data['type'] === DocumentType::IbanLetter->value ? $provider->fresh()->iban : ($data['number'] ?? null),
                 'sector_id' => $data['sector_id'] ?? null,
                 'file_path' => $data['file_path'],
                 'status' => DocumentStatus::Pending,

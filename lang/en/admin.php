@@ -703,6 +703,8 @@ return [
         'breakdown' => 'Amount breakdown',
         'workflow' => 'Approval workflow',
         'generated' => 'Created :created settlements, skipped :skipped providers.',
+        'iban_unconfirmed' => 'The new IBAN certificate is not approved yet. Review it in the business documents, then approve the settlement.',
+        'iban_changed' => 'The business changed its IBAN after this settlement was made. Reject it and create a new one with the approved account.',
         'missing_iban' => 'The provider has no IBAN on file.',
         'nothing_to_settle' => 'Nothing is due for settlement.',
         'below_minimum' => 'The amount due (SAR :amount) is below the minimum settlement (SAR :min).',

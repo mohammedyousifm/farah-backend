@@ -23,6 +23,7 @@ use App\Services\Integrations\IntegrationLogger;
 use App\Support\DocNumber;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -50,22 +51,25 @@ class OrderService
     {
         $this->expireStale(); // a hold whose window ended must not block the slot, cron or not
 
-        // Unpaid holds keep tables away from paying customers: one customer may have only a few at a time.
-        $limit = (int) Setting::get('max_pending_orders_per_customer');
-        $waiting = Order::where('user_id', $user->id)->where('channel', 'online')->where('status', OrderStatus::PendingPayment)->count();
-        if ($limit > 0 && $waiting >= $limit) {
-            throw new BusinessException(__('api.bookings.too_many_pending', ['count' => $waiting]), 'too_many_pending_orders', 422);
-        }
+        // One order at a time for each customer: sent all at once, they would all be counted before any was made.
+        return Cache::lock('orders:customer:'.$user->id, 30)->block(15, function () use ($user, $lines) {
+            // Unpaid holds keep tables away from paying customers: one customer may have only a few at a time.
+            $limit = (int) Setting::get('max_pending_orders_per_customer');
+            $waiting = Order::where('user_id', $user->id)->where('channel', 'online')->where('status', OrderStatus::PendingPayment)->count();
+            if ($limit > 0 && $waiting >= $limit) {
+                throw new BusinessException(__('api.bookings.too_many_pending', ['count' => $waiting]), 'too_many_pending_orders', 422);
+            }
 
-        return $this->availability->reserving(fn () => $this->buildOrder($lines, [
-            'user_id' => $user->id,
-            'channel' => 'online',
-            'status' => OrderStatus::PendingPayment,
-            'customer_name' => $user->name,
-            'customer_phone' => $user->phone,
-            'customer_email' => $user->email,
-            'expires_at' => now()->addMinutes((int) Setting::get('order_payment_timeout_minutes')),
-        ]));
+            return $this->availability->reserving(fn () => $this->buildOrder($lines, [
+                'user_id' => $user->id,
+                'channel' => 'online',
+                'status' => OrderStatus::PendingPayment,
+                'customer_name' => $user->name,
+                'customer_phone' => $user->phone,
+                'customer_email' => $user->email,
+                'expires_at' => now()->addMinutes((int) Setting::get('order_payment_timeout_minutes')),
+            ]));
+        });
     }
 
     /**

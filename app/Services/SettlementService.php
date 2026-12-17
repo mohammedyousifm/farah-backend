@@ -114,6 +114,14 @@ class SettlementService
             if (empty($locked->bank_snapshot['iban'])) {
                 throw new BusinessException(__('admin.settlements.missing_iban'), 'missing_iban');
             }
+            // A changed account is paid only after its own certificate was approved, and never from a settlement
+            // written with the account the business had before (or briefly had).
+            if (ProviderService::ibanUnconfirmed($locked->provider)) {
+                throw new BusinessException(__('admin.settlements.iban_unconfirmed'), 'iban_unconfirmed');
+            }
+            if ($locked->bank_snapshot['iban'] !== $locked->provider->iban) {
+                throw new BusinessException(__('admin.settlements.iban_changed'), 'iban_changed');
+            }
             if ($this->twoPerson($by) && $locked->created_by === $by->id) {
                 throw new BusinessException(__('admin.settlements.creator_cannot_approve'), 'same_person');
             }

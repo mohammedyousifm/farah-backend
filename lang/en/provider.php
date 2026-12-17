@@ -174,6 +174,8 @@ return [
         'subheading' => 'Seen by the Farah team only. What customers see is edited on the “Store” page.',
         'bank_placeholder' => 'Choose the bank',
         'certificate_hint' => 'A bank certificate showing the IBAN and the account holder. PDF or image, up to 10 MB.',
+        'iban_changed' => 'New IBAN: attach its certificate. Transfers stop until Farah approves it.',
+        'new_certificate' => 'Certificate of the new IBAN',
         'bank_hint' => 'Starts with SA followed by 22 digits. Example: SA0380000000608010167519',
         'cr_locked' => 'Contact support to change it.',
         'hints' => [

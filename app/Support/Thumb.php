@@ -15,6 +15,9 @@ class Thumb
 
     public const LOGO = 240;
 
+    /** The big moving banner: as sharp as a phone screen is wide. */
+    public const BANNER = 1080;
+
     /** Deletes a photo's small versions (call when the photo itself is deleted or replaced). */
     public static function forget(?string $path): void
     {
@@ -23,7 +26,7 @@ class Thumb
         }
 
         $disk = Storage::disk('public');
-        foreach ([self::CARD, self::LOGO] as $width) {
+        foreach ([self::CARD, self::LOGO, self::BANNER] as $width) {
             $disk->delete("thumbs/{$width}/".preg_replace('/\.\w+$/', '.webp', $path));
         }
     }

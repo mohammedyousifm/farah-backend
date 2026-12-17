@@ -19,9 +19,11 @@ use App\Models\SectorRequest;
 use App\Models\Setting;
 use App\Models\User;
 use App\Notifications\SystemNotification;
+use App\Rules\SaudiIban;
 use App\Support\AdminNotifier;
 use App\Support\Once;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -302,6 +304,38 @@ class ProviderService
     }
 
     /** A document came in: it answers the open requests for its type. */
+    /**
+     * The certificates that speak for the IBAN the business has now. A certificate keeps the IBAN it was attached
+     * for in `number`; one from before that was recorded (null) speaks for the IBAN until it is changed.
+     */
+    public static function ibanCertificates(Provider $provider): HasMany
+    {
+        return $provider->documents()->where('type', DocumentType::IbanLetter)
+            ->where(fn ($q) => $q->whereNull('number')->orWhere('number', $provider->iban));
+    }
+
+    /** Another IBAN than the one on file (or a first one with no certificate yet) needs the bank's certificate with it. */
+    public static function ibanNeedsCertificate(Provider $provider, ?string $iban): bool
+    {
+        return filled($iban) && SaudiIban::clean($iban) !== $provider->iban
+            && (filled($provider->iban) || ! static::ibanCertificates($provider)->where('status', '!=', DocumentStatus::Rejected)->exists());
+    }
+
+    /** Before the IBAN changes: the certificates on file are marked with the old one, so they never speak for the new. */
+    public static function closeIbanCertificates(Provider $provider): void
+    {
+        if (filled($provider->iban)) {
+            $provider->documents()->where('type', DocumentType::IbanLetter)->whereNull('number')->update(['number' => $provider->iban]);
+        }
+    }
+
+    /** There are IBAN certificates, and none that Farah approved is for the IBAN of now: no money goes out on it yet. */
+    public static function ibanUnconfirmed(Provider $provider): bool
+    {
+        return $provider->documents()->where('type', DocumentType::IbanLetter)->exists()
+            && ! static::ibanCertificates($provider)->whereNotIn('status', [DocumentStatus::Pending, DocumentStatus::Rejected])->exists();
+    }
+
     public function documentUploaded(ProviderDocument $document): void
     {
         $document->provider->documentRequests()->open()->where('type', $document->type)

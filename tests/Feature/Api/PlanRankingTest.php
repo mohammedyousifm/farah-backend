@@ -14,7 +14,9 @@ use App\Models\Venue;
 use App\Services\HomeFeedService;
 use App\Services\RecommendationService;
 use App\Services\SubscriptionService;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Storage;
 use Tests\Feature\Provider\ProviderPanelTestCase;
 
 /** Who is shown first in the app: premium stores, then professional ones, then the rest, the nearest first inside each. */
@@ -115,6 +117,25 @@ class PlanRankingTest extends ProviderPanelTestCase
         $this->store('premium far', 9, 5, self::PREMIUM);
         $this->store('premium near', 4, 1, self::PREMIUM);
         $this->assertSame(['premium near', 'premium far', 'عرض'], $slides());
+    }
+
+    public function test_banner_pictures_are_sent_at_phone_size_not_as_uploaded(): void
+    {
+        Storage::fake('public');
+        foreach (['venues/cover.jpg', 'home/offer.jpg'] as $path) {
+            Storage::disk('public')->put($path, UploadedFile::fake()->image('p.jpg', 2400, 1500)->getContent());
+        }
+        $this->store('best', 1, 4.9)->update(['cover_image' => 'venues/cover.jpg']);
+        $banner = $this->section('banner', 'manual');
+        $banner->items()->create(['title_ar' => 'عرض', 'media_type' => 'image', 'media_path' => 'home/offer.jpg']);
+
+        $urls = $this->resolve($banner->fresh('items'))->map(fn ($item) => $item->mediaSrc())->all();
+
+        $this->assertCount(2, $urls);
+        foreach (['venues/cover', 'home/offer'] as $i => $name) {
+            $this->assertStringEndsWith("/thumbs/1080/{$name}.webp", $urls[$i]);
+            $this->assertSame(1080, getimagesizefromstring(Storage::disk('public')->get("thumbs/1080/{$name}.webp"))[0]);
+        }
     }
 
     public function test_featured_rows_put_paying_stores_first_and_are_never_empty_without_them(): void

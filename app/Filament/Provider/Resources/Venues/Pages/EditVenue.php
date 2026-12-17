@@ -5,7 +5,6 @@ namespace App\Filament\Provider\Resources\Venues\Pages;
 use App\Enums\VenueStatus;
 use App\Filament\Provider\Resources\Venues\Schemas\VenueForm;
 use App\Filament\Provider\Resources\Venues\VenueResource;
-use App\Filament\Provider\Support\ProviderAccess;
 use App\Services\VenueService;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\ViewAction;

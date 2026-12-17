@@ -14,6 +14,7 @@ use App\Models\User;
 use App\Models\Venue;
 use App\Support\Geo;
 use App\Support\Promoted;
+use App\Support\Thumb;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 
@@ -238,7 +239,7 @@ class HomeFeedService
             'title_ar' => $venue->name_ar,
             'title_en' => $venue->name_en,
             'media_type' => 'image',
-            'media_url' => $venue->coverUrl(),
+            'media_url' => Thumb::url($venue->picture(), Thumb::BANNER),
             'link_type' => 'venue',
             'link_value' => (string) $venue->id,
         ]));

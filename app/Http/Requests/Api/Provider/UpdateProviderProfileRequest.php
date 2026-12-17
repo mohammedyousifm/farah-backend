@@ -28,6 +28,8 @@ class UpdateProviderProfileRequest extends ApiRequest
             'vat_number' => ['sometimes', 'nullable', 'digits:15'],
             'bank_name' => ['sometimes', 'nullable', 'string', 'max:100'],
             'iban' => ['sometimes', 'nullable', new SaudiIban],
+            // Sent with a changed IBAN (ProfileController checks that it is there).
+            'iban_certificate' => ['sometimes', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:10240'],
             'account_holder' => ['sometimes', 'nullable', 'string', 'max:150'],
             'logo' => ['sometimes', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
             'cover' => ['sometimes', 'image', 'mimes:jpg,jpeg,png,webp', 'max:8192'],

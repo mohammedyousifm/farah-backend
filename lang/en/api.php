@@ -138,6 +138,7 @@ return [
         'already_registered' => 'You already have a provider account.',
         'not_member' => 'You are not a member of any provider account.',
         'registered' => 'Registration submitted for review.',
+        'iban_certificate_required' => 'Changing the IBAN needs a new IBAN certificate from the bank.',
         'document_locked' => 'An approved, valid document cannot be replaced.',
         'member_exists' => 'This user is already a team member.',
         'cannot_edit_owner' => 'The owner cannot be modified.',
