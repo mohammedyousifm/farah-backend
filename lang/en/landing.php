@@ -27,7 +27,7 @@ return [
         'start_free' => 'Start free',
         'choose' => 'Choose this plan',
         'not_included' => 'Not included',
-        'note' => 'Every account starts on the free plan. A paid plan starts once your account is approved and the payment confirmed, and you can change it later from your dashboard.',
+        'note' => 'Prices exclude VAT. Every account starts on the free plan. A paid plan starts once your account is approved and the payment confirmed, and you can change it later from your dashboard.',
     ],
 
     'hero' => [

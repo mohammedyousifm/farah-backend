@@ -7,6 +7,7 @@ use App\Services\Integrations\Drivers\MoyasarPaymentGateway;
 use App\Services\OrderService;
 use App\Services\PaymentService;
 use App\Services\SettlementService;
+use App\Services\SubscriptionInvoiceService;
 use App\Services\SubscriptionService;
 use App\Support\SchedulerHeartbeat;
 use Illuminate\Support\Facades\Artisan;
@@ -27,6 +28,7 @@ Artisan::command('farah:expire-orders', function (OrderService $orders, PaymentS
 
 Artisan::command('farah:finish-payments', function (PaymentService $payments) {
     $this->info('Finished '.$payments->finishPaid().' payments whose order was left unconfirmed.');
+    $this->info('Issued '.app(SubscriptionInvoiceService::class)->issueMissing().' missing plan invoices.');
 })->purpose('Confirm, or refund, orders whose money was taken but whose confirmation broke off');
 
 Artisan::command('farah:complete-bookings', function (OrderService $orders) {

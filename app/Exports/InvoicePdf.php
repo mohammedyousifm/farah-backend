@@ -12,7 +12,7 @@ class InvoicePdf
      * @param  array<string, mixed>  $invoice  InvoiceService::details()
      * @param  string|null  $qr  PNG data URI of the tax QR code, when the invoice is a tax invoice
      */
-    public function __construct(private array $invoice, private ?string $qr = null) {}
+    public function __construct(private array $invoice, private ?string $qr = null, private string $view = 'invoices.pdf') {}
 
     public function render(): string
     {
@@ -37,7 +37,7 @@ class InvoicePdf
 
         $mpdf->SetTitle($this->invoice['number']);
         $mpdf->SetFooter(__('invoice.footer'));
-        $mpdf->WriteHTML(view('invoices.pdf', ['invoice' => $this->invoice, 'qr' => $this->qr, 'rtl' => $rtl])->render());
+        $mpdf->WriteHTML(view($this->view, ['invoice' => $this->invoice, 'qr' => $this->qr, 'rtl' => $rtl])->render());
 
         return $mpdf->OutputBinaryData();
     }

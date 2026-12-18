@@ -7,6 +7,7 @@ use App\Models\Plan;
 use App\Models\PlanItem;
 use App\Models\ProviderSubscription;
 use App\Models\SubscriptionFeature;
+use App\Services\SubscriptionInvoiceService;
 use App\Services\SubscriptionService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -88,7 +89,9 @@ class PlanController extends ProviderController
             'name' => $plan->tr('name'),
             'description' => $plan->tr('description'),
             'is_free' => $plan->is_free,
-            'price' => $plan->price,
+            'price' => $plan->price, // without VAT
+            'vat_amount' => SubscriptionInvoiceService::amounts($plan->price)['vat_amount'],
+            'total' => SubscriptionInvoiceService::amounts($plan->price)['total'], // what is charged
             'currency' => config('farah.currency'),
             'duration_days' => $plan->is_free ? null : $plan->duration_days,
             'features' => $plan->items->map(fn (PlanItem $item) => [

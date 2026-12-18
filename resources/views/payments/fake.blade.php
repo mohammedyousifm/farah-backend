@@ -22,10 +22,13 @@
         @endforeach
         @if ($subscription = \App\Models\ProviderSubscription::with('plan', 'provider')->find($payment->payload['subscription_id'] ?? 0))
             <li>
-                <span>اشتراك باقة {{ $subscription->plan->name_ar }}<br>
+                <span>اشتراك {{ $subscription->plan->name_ar }}<br>
                     <span class="muted">{{ $subscription->provider->name_ar }} &middot; {{ $subscription->duration_days }} يوماً</span></span>
                 <strong>{{ number_format($subscription->price, 2) }}</strong>
             </li>
+            @if ($payment->amount > $subscription->price)
+                <li><span>ضريبة القيمة المضافة</span><strong>{{ number_format($payment->amount - $subscription->price, 2) }}</strong></li>
+            @endif
         @endif
     </ul>
 

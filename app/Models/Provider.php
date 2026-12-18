@@ -264,4 +264,9 @@ class Provider extends Model implements HasAvatar, HasName
     {
         return $this->hasMany(ProviderSubscription::class);
     }
+
+    public function subscriptionInvoices(): HasMany
+    {
+        return $this->hasMany(SubscriptionInvoice::class);
+    }
 }

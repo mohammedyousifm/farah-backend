@@ -78,6 +78,10 @@ return [
             'singular' => 'Subscription',
             'plural' => 'Subscriptions',
         ],
+        'subscription_invoices' => [
+            'singular' => 'Subscription invoice',
+            'plural' => 'Subscription invoices',
+        ],
         'users' => [
             'singular' => 'Customer',
             'plural' => 'Customers',
@@ -1130,6 +1134,7 @@ return [
         'free_exists' => 'There is already a free plan (":name"). Only one plan can be free.',
         'feature_days_max' => 'A feature cannot last longer than the plan.',
         'days' => 'days',
+        'price_hint' => 'Without VAT. The tax is added at payment.',
         'active_hint' => 'A switched-off plan is hidden from providers; subscriptions to it run until they end.',
         'features' => 'Plan features',
         'add_feature' => 'Add feature',

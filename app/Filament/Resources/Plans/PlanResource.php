@@ -64,7 +64,7 @@ class PlanResource extends Resource
                     }
                 }]),
             // The free plan has no price and no end: both stay stored (0 SAR, the default length) but hidden.
-            TextInput::make('price')->label(__('admin.fields.price'))->numeric()->minValue(0)->required()->default(0)->suffix(__('admin.currency'))
+            TextInput::make('price')->label(__('admin.fields.price'))->numeric()->minValue(0)->required()->default(0)->suffix(__('admin.currency'))->helperText(__('admin.plans.price_hint'))
                 ->hidden(fn (Get $get) => (bool) $get('is_free'))->dehydratedWhenHidden(),
             TextInput::make('duration_days')->label(__('admin.fields.duration_days'))->integer()->minValue(1)->maxValue(730)->required()->default(30)
                 ->suffix(__('admin.plans.days'))

@@ -114,7 +114,7 @@ class SubscriptionService
 
     /**
      * Online payment of a pending paid plan, once the provider is approved. The amount is the price stored on
-     * the request (set by the server from the plan, never sent by the browser). Activation happens only when
+     * the request (set by the server from the plan, never sent by the browser) plus VAT. Activation happens only when
      * the gateway's signed webhook says "paid" (PaymentService::markPaid → activateFromPayment); a failed,
      * cancelled or abandoned checkout changes nothing.
      *
@@ -134,7 +134,9 @@ class SubscriptionService
                 throw new BusinessException(__('api.plans.not_payable'), 'subscription_not_payable');
             }
 
-            $amount = round((float) $subscription->price, 2);
+            // The plan's price is without VAT: the tax is added here, and noted on the payment for its invoice.
+            $amounts = SubscriptionInvoiceService::amounts($subscription->price);
+            $amount = $amounts['total'];
             $open = $this->openCheckouts($subscription);
             $reusable = $open->first(fn (Payment $p) => $p->checkout_url
                 && abs($p->amount - $amount) < 0.001
@@ -153,7 +155,7 @@ class SubscriptionService
                 'currency' => config('farah.currency'),
                 'gateway' => config('farah.integrations.payment.driver'),
                 'status' => PaymentStatus::Initiated,
-                'payload' => ['subscription_id' => $subscription->id, 'return_url' => $returnUrl],
+                'payload' => ['subscription_id' => $subscription->id, 'return_url' => $returnUrl, 'net' => $amounts['net'], 'vat_rate' => $amounts['vat_rate']],
             ]);
 
             $checkout = IntegrationLogger::call('payment', 'create_checkout', ['reference' => $payment->reference, 'amount' => $payment->amount],
@@ -202,6 +204,13 @@ class SubscriptionService
             }
 
             return;
+        }
+
+        // The invoice and its e-mail. The plan runs whatever happens here; a missed one is issued by the scheduler.
+        try {
+            app(SubscriptionInvoiceService::class)->issue($payment);
+        } catch (\Throwable $e) {
+            report($e);
         }
 
         // Nothing for the team to do, the plan already runs: they are told a store paid.

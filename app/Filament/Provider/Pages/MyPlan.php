@@ -5,15 +5,19 @@ namespace App\Filament\Provider\Pages;
 use App\Exceptions\BusinessException;
 use App\Filament\Provider\ProviderNavGroup;
 use App\Filament\Provider\Support\ProviderAccess;
+use App\Filament\Support\Fmt;
 use App\Models\Plan;
+use App\Services\SubscriptionInvoiceService;
 use App\Services\SubscriptionService;
 use Filament\Actions\Action;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
+use Filament\Support\Enums\Width;
 
 /**
  * "My plan", open from sign-up on: one line with the running plan (the free plan when no paid plan runs), then
- * the plans side by side. Choosing one opens the payment page, and the payment starts it.
+ * the plans side by side. Choosing one shows what will be charged (the price, the VAT, the total), then opens the
+ * payment page, and the payment starts it.
  */
 class MyPlan extends Page
 {
@@ -61,10 +65,11 @@ class MyPlan extends Page
             'upcoming' => $subscriptions->queued($provider)->first(),
             'canRequest' => static::canRequest(),
             'approved' => $provider->isApproved(),
+            'vatRate' => SubscriptionInvoiceService::amounts(0)['vat_rate'],
         ];
     }
 
-    /** Choose a plan and go straight to the gateway's payment page. The plan starts by itself once paid. */
+    /** Choose a plan, see the amount with its VAT, then the gateway's payment page. The plan starts once paid. */
     public function buyAction(): Action
     {
         return Action::make('buy')
@@ -74,9 +79,30 @@ class MyPlan extends Page
             ->extraAttributes(['class' => 'farah-plan-buy'])
             ->visible(fn () => static::canRequest())
             ->disabled(fn () => ! ProviderAccess::provider()->isApproved())
+            ->modalHeading(__('provider.plans.checkout_title'))
+            ->modalWidth(Width::Large)
+            ->modalContent(function (array $arguments) {
+                $plan = Plan::active()->with('items')->findOrFail($arguments['plan'] ?? 0);
+
+                return view('filament.provider.plan-checkout', [
+                    'plan' => $plan,
+                    'amounts' => SubscriptionInvoiceService::amounts($plan->price),
+                    'startsAt' => app(SubscriptionService::class)->nextStart(ProviderAccess::provider()),
+                ]);
+            })
+            ->modalSubmitActionLabel(fn (array $arguments) => __('provider.plans.checkout_pay', [
+                'amount' => Fmt::sar(SubscriptionInvoiceService::amounts((float) Plan::active()->whereKey($arguments['plan'] ?? 0)->value('price'))['total']),
+            ]))
             ->action(function (array $arguments) {
                 try {
-                    $payment = app(SubscriptionService::class)->buy(ProviderAccess::provider(), Plan::active()->findOrFail($arguments['plan'] ?? 0), auth()->user(), static::getUrl());
+                    $plan = Plan::active()->findOrFail($arguments['plan'] ?? 0);
+                    // The price was changed while the window was open: nobody is charged an amount they did not see.
+                    if (isset($arguments['price']) && abs((float) $arguments['price'] - $plan->price) > 0.001) {
+                        Notification::make()->warning()->title(__('provider.plans.price_changed'))->send();
+
+                        return null;
+                    }
+                    $payment = app(SubscriptionService::class)->buy(ProviderAccess::provider(), $plan, auth()->user(), static::getUrl());
 
                     return redirect()->away($payment->checkout_url);
                 } catch (BusinessException $e) {

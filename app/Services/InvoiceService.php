@@ -9,6 +9,7 @@ use App\Models\Order;
 use chillerlan\QRCode\Output\QROutputInterface;
 use chillerlan\QRCode\QRCode;
 use chillerlan\QRCode\QROptions;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\URL;
 
@@ -50,18 +51,26 @@ class InvoiceService
             }
 
             $issuedAt = $locked->confirmed_at ?? now();
-            // The invoice year is the year on the business clock (an order paid at 01:00 on 1 January is next year's).
-            $year = (int) $issuedAt->copy()->setTimezone(AvailabilityService::timezone())->format('Y');
-
-            $next = $this->nextNumber($year);
 
             $order->forceFill([
-                'invoice_number' => sprintf('INV-%d-%06d', $year, $next),
+                'invoice_number' => $this->takeNumber($issuedAt),
                 'invoice_issued_at' => $issuedAt,
             ])->save();
         }, attempts: 3);
 
         return $order;
+    }
+
+    /**
+     * The next invoice number for an invoice issued at this moment. Call it inside the transaction that stores the
+     * invoice, so a failure leaves no gap. Orders and plan payments share the one series.
+     */
+    public function takeNumber(\DateTimeInterface $issuedAt): string
+    {
+        // The invoice year is the year on the business clock (an order paid at 01:00 on 1 January is next year's).
+        $year = (int) Carbon::instance($issuedAt)->setTimezone(AvailabilityService::timezone())->format('Y');
+
+        return sprintf('INV-%d-%06d', $year, $this->nextNumber($year));
     }
 
     /**
@@ -166,12 +175,24 @@ class InvoiceService
      */
     public function qrPayload(Order $order): string
     {
+        return $this->qrContent(
+            $this->sellerName($order),
+            (string) config('farah.company.vat_number'),
+            $order->invoice_issued_at ?? $order->confirmed_at ?? $order->created_at,
+            (float) $order->total,
+            (float) $order->vat_amount,
+        );
+    }
+
+    /** The same five fields for any invoice Farah issues. */
+    public function qrContent(string $seller, string $vatNumber, \DateTimeInterface $issuedAt, float $total, float $vat): string
+    {
         $fields = [
-            1 => $this->sellerName($order),
-            2 => (string) config('farah.company.vat_number'),
-            3 => ($order->invoice_issued_at ?? $order->confirmed_at ?? $order->created_at)->utc()->format('Y-m-d\TH:i:s\Z'),
-            4 => number_format((float) $order->total, 2, '.', ''),
-            5 => number_format((float) $order->vat_amount, 2, '.', ''),
+            1 => $seller,
+            2 => $vatNumber,
+            3 => Carbon::instance($issuedAt)->utc()->format('Y-m-d\TH:i:s\Z'),
+            4 => number_format($total, 2, '.', ''),
+            5 => number_format($vat, 2, '.', ''),
         ];
 
         $tlv = '';
@@ -185,12 +206,17 @@ class InvoiceService
     /** The QR code as a PNG data URI, for the PDF. */
     public function qrImage(Order $order): string
     {
+        return $this->qrPng($this->qrPayload($order));
+    }
+
+    public function qrPng(string $content): string
+    {
         return (new QRCode(new QROptions([
             'outputType' => QROutputInterface::GDIMAGE_PNG,
             'outputBase64' => true,
             'scale' => 6,
             'quietzoneSize' => 2,
-        ])))->render($this->qrPayload($order));
+        ])))->render($content);
     }
 
     public function pdf(Order $order): string

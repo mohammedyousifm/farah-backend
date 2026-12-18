@@ -167,7 +167,7 @@ class QaFixesTest extends ProviderPanelTestCase
 
         $payment = $service->checkout($subscription, $this->owner, 'https://farah.test/provider/my-plan');
         $this->assertSame(PaymentStatus::Initiated, $payment->status);
-        $this->assertEquals(499.0, $payment->amount, 'the price comes from the server');
+        $this->assertEquals(573.85, $payment->amount, 'the price comes from the server, with 15% VAT on top');
         $this->assertNotEmpty($payment->checkout_url);
         $this->assertSame(SubscriptionStatus::Pending, $subscription->fresh()->status, 'opening the checkout grants nothing');
 

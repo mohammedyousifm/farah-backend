@@ -5,7 +5,9 @@ namespace App\Http\Controllers;
 use App\Models\ProviderDocument;
 use App\Models\ProviderMember;
 use App\Models\Settlement;
+use App\Models\SubscriptionInvoice;
 use App\Models\User;
+use App\Services\SubscriptionInvoiceService;
 use Filament\Facades\Filament;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -31,6 +33,20 @@ class PrivateFileController extends Controller
         abort_unless($this->admin(['settlements.view', 'settlements.manage']) || $this->member($settlement->provider_id, 'finance.view'), 403);
 
         return $this->serve(Settlement::RECEIPT_DISK, $settlement->receipt_path);
+    }
+
+    /** The invoice of a plan the store paid, made from its stored record each time. */
+    public function subscriptionInvoice(Request $request, SubscriptionInvoice $invoice, SubscriptionInvoiceService $invoices): Response
+    {
+        abort_unless($this->admin(['plans.view', 'plans.manage']) || $this->member($invoice->provider_id, 'finance.view'), 403);
+        app()->setLocale($request->query('lang') === 'en' ? 'en' : 'ar');
+
+        return response($invoices->pdf($invoice), 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'inline; filename="'.$invoice->number.'.pdf"',
+            'Cache-Control' => 'private, no-store',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
     }
 
     /** A signed, expiring link made by Storage::disk('local')->temporaryUrl(); the signature is the permission. */

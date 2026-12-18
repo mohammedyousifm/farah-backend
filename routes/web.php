@@ -47,6 +47,7 @@ Route::get('/invoices/{order}/pdf', InvoicePdfController::class)->whereNumber('o
 // --- Private files --- (dashboards: provider documents and settlement receipts, checked on every request)
 Route::get('/files/documents/{document}', [PrivateFileController::class, 'document'])->whereNumber('document')->middleware('throttle:120,1')->name('files.document');
 Route::get('/files/receipts/{settlement}', [PrivateFileController::class, 'receipt'])->whereNumber('settlement')->middleware('throttle:120,1')->name('files.receipt');
+Route::get('/files/subscription-invoices/{invoice}', [PrivateFileController::class, 'subscriptionInvoice'])->whereNumber('invoice')->middleware('throttle:60,1')->name('files.subscription-invoice');
 // Signed, short-lived links (API file_url, upload previews); the path is a query value, see AppServiceProvider.
 Route::get('/private-file', [PrivateFileController::class, 'signed'])->middleware(['signed', 'throttle:120,1'])->name('files.private');
 // --- end private files ---

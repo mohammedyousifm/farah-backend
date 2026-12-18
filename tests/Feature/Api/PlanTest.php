@@ -384,7 +384,7 @@ class PlanTest extends ProviderPanelTestCase
         // Changed their mind before paying: the first page is closed, the other plan is paid and starts.
         Livewire::test(MyPlan::class)->callAction('buy', arguments: ['plan' => $top->id]);
         $this->assertSame(['failed', 'initiated'], Payment::orderBy('id')->get()->map(fn ($p) => $p->status->value)->all());
-        $this->assertEquals(899.0, $latest()->amount);
+        $this->assertEquals(1033.85, $latest()->amount); // 899 + 15% VAT
         app(PaymentService::class)->markPaid($latest(), 'pay_top', 'mada');
 
         $service = app(SubscriptionService::class);

@@ -44,6 +44,9 @@
                             {{ \App\Filament\Support\Fmt::sar($plan->price) }} <small>/ {{ __('provider.plans.for_days', ['days' => $plan->duration_days]) }}</small>
                         @endif
                     </div>
+                    @if ($vatRate > 0)
+                        <div class="farah-plan-vat">{{ $plan->is_free ? '' : __('provider.plans.plus_vat', ['rate' => \App\Services\SubscriptionInvoiceService::rate($vatRate)]) }}</div>
+                    @endif
 
                     {{-- The same list in every card, with what the plan includes marked: plans compare across. --}}
                     <ul class="farah-plan-features">
@@ -67,7 +70,7 @@
                             <span class="farah-plan-yours">{{ __('provider.plans.current') }}</span>
                         @elseif (! $plan->is_free && $canRequest && ! $upcoming)
                             {{-- Renewing adds the new period after the running one ends. --}}
-                            {{ ($this->buyAction)(['plan' => $plan->id, 'renew' => $isCurrent]) }}
+                            {{ ($this->buyAction)(['plan' => $plan->id, 'renew' => $isCurrent, 'price' => $plan->price]) }}
                         @endif
                     </div>
                 </section>
@@ -117,6 +120,7 @@
         .farah-plan-name { font-weight: 600; font-size: 1.05rem; }
         .farah-plan-price { font-size: 1.9rem; font-weight: 700; line-height: 1.4; margin-top: .35rem; }
         .farah-plan-price small { font-size: .9rem; font-weight: 400; opacity: .65; }
+        .farah-plan-vat { font-size: .85rem; opacity: .65; min-height: 1.35rem; }
         .farah-plan-features { display: grid; gap: .8rem; margin: 1.5rem 0 1.75rem; padding-top: 1.5rem; border-top: 1px solid rgba(127,127,127,.18); align-content: start; }
         .farah-plan-features li { display: flex; align-items: flex-start; gap: .6rem; line-height: 1.5; }
         .farah-plan-features li.is-off { opacity: .45; }

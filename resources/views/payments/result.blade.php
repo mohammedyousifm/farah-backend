@@ -56,6 +56,9 @@
                     @if ($plan->starts_at?->isFuture())
                         <li><span>تبدأ في</span><bdi>{{ $day($plan->starts_at) }}</bdi></li>
                     @endif
+                    @if ($number = \App\Models\SubscriptionInvoice::where('payment_id', $payment->id)->value('number'))
+                        <li><span>رقم الفاتورة</span><bdi>{{ $number }}</bdi></li>
+                    @endif
                     @if ($plan->ends_at)
                         <li><span>سارية حتى</span><bdi>{{ $day($plan->ends_at) }}</bdi></li>
                     @endif

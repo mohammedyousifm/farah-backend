@@ -120,4 +120,13 @@ return [
         'footer' => 'This is an automated message from Farah about your business account.',
         'salutation' => 'The Farah team',
     ],
+    'invoice_mail' => [
+        'subject' => 'Thank you for subscribing to :plan',
+        'thanks' => 'Thank you for subscribing to :plan. Your payment was received.',
+        'period' => 'Subscription period: :from to :to',
+        'net' => 'Plan fee: :amount',
+        'vat' => 'VAT (:rate%): :amount',
+        'total' => 'Total paid: :amount',
+        'attached' => 'Invoice :number is attached. You can also find it in your dashboard on the Invoices page.',
+    ],
 ];
