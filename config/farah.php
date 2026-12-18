@@ -66,6 +66,7 @@ return [
         'follow' => (bool) env('STORES_FOLLOW', true),
         'android_id' => env('STORE_ANDROID_ID', 'sa.farah.farah_app'),
         'ios_bundle' => env('STORE_IOS_BUNDLE', 'sa.farah.farahApp'),
+        'ios_id' => env('STORE_IOS_ID', '6846750809'),
     ],
 
     /*

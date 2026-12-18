@@ -204,14 +204,13 @@ section.block:nth-of-type(odd) { background: var(--bg-2); }
                     <a class="btn btn-primary" href="{{ $registerUrl }}">{!! $icon('plus') !!}{{ __('landing.hero.cta_join') }}</a>
                     <a class="btn btn-ghost" href="#features">{!! $icon('play') !!}{{ __('landing.hero.cta_how') }}</a>
                 </div>
-                    {{-- Google Play is live. The App Store is not a link until Apple publishes the app. --}}
+                    {{-- Both stores are live. --}}
                     <p class="stores-label">{{ __('landing.app.stores_label') }}</p>
                     <div class="stores">
-                        <div class="store">
-                            <span class="soon">{{ __('landing.app.soon') }}</span>
+                        <a class="store is-live" href="https://apps.apple.com/sa/app/id{{ config('farah.stores.ios_id') }}" target="_blank" rel="noopener">
                             <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.37 12.5c-.02-2.3 1.88-3.4 1.96-3.46-1.07-1.56-2.73-1.78-3.32-1.8-1.41-.14-2.76.83-3.47.83-.72 0-1.82-.81-3-.79-1.54.02-2.96.9-3.76 2.28-1.6 2.78-.41 6.9 1.15 9.16.76 1.1 1.67 2.34 2.86 2.3 1.15-.05 1.58-.74 2.97-.74 1.38 0 1.77.74 2.98.72 1.23-.02 2.01-1.12 2.76-2.23.87-1.28 1.23-2.51 1.25-2.58-.03-.01-2.4-.92-2.42-3.66ZM14.1 5.73c.63-.77 1.06-1.83.94-2.9-.91.04-2.01.61-2.66 1.37-.58.67-1.1 1.76-.96 2.8 1.02.08 2.05-.52 2.68-1.27Z"/></svg>
                             <span><small>{{ __('landing.app.download_on') }}</small><b class="ltr">{{ __('landing.app.app_store') }}</b></span>
-                        </div>
+                        </a>
                         <a class="store is-live" href="https://play.google.com/store/apps/details?id={{ config('farah.stores.android_id') }}" target="_blank" rel="noopener">
                             <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#34A853" d="M3.6 2.2 13.4 12l-9.8 9.8c-.35-.2-.6-.6-.6-1.1V3.3c0-.5.25-.9.6-1.1Z"/><path fill="#FBBC04" d="m16.8 8.6-3.4 3.4 3.4 3.4 3.9-2.2c.8-.45.8-1.6 0-2.05l-3.9-2.55Z"/><path fill="#EA4335" d="M13.4 12 3.6 21.8c.35.2.8.2 1.2 0l12-6.4-3.4-3.4Z"/><path fill="#4285F4" d="M4.8 2.2c-.4-.2-.85-.2-1.2 0L13.4 12l3.4-3.4-12-6.4Z"/></svg>
                             <span><small>{{ __('landing.app.get_it_on') }}</small><b class="ltr">{{ __('landing.app.google_play') }}</b></span>

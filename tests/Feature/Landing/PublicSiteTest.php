@@ -44,7 +44,6 @@ class PublicSiteTest extends TestCase
         $this->assertStringContainsString('"@type":"FAQPage"', $html);
         $this->assertStringContainsString('aria-controls="mnav"', $html);
         $this->assertStringContainsString('<details', $html);
-        $this->assertStringContainsString(__('landing.app.soon', [], 'ar'), $html);
         $this->assertStringContainsString('href="'.url('/terms').'"', $html);
         $this->assertStringContainsString('href="'.url('/contact').'"', $html);
         $this->assertDoesNotMatchRegularExpression('/<img(?![^>]*\balt=)[^>]*>/', $html, 'every image needs alt text');
@@ -281,11 +280,12 @@ class PublicSiteTest extends TestCase
         }
     }
 
-    public function test_google_play_is_a_link_and_the_app_store_is_still_marked_coming_soon(): void
+    public function test_both_app_stores_are_links(): void
     {
         $html = $this->get('/')->assertOk()->getContent();
 
         $this->assertStringContainsString('href="https://play.google.com/store/apps/details?id=sa.farah.farah_app"', $html);
-        $this->assertSame(1, substr_count($html, 'class="soon"'));
+        $this->assertStringContainsString('href="https://apps.apple.com/sa/app/id6846750809"', $html);
+        $this->assertSame(0, substr_count($html, 'class="soon"'));
     }
 }
