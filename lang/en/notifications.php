@@ -3,6 +3,7 @@
 return [
     'order_confirmed' => ['title' => 'Booking confirmed', 'body' => 'Order :number at :venue is confirmed. Show your booking code from the app when you arrive.'],
     'new_order' => ['title' => 'New booking', 'body' => 'You received order :number at :venue.'],
+    'order_refunded' => ['title' => 'Order refunded', 'body' => 'Farah refunded SAR :amount to the customer for order :number at :venue. Open the order to see the cancelled bookings; their times are bookable again.'],
     'payment_failed' => ['title' => 'Payment failed', 'body' => 'Your payment did not go through. You can retry before the reservation expires.'],
     'refund_processed' => ['title' => 'Refund processed', 'body' => 'SAR :amount was refunded for order :number. It may take a few business days to appear.'],
     'refund_to_wallet' => ['title' => 'Added to your wallet', 'body' => 'SAR :amount was added to your Farah wallet for order :number. You can pay with it on your next booking.'],

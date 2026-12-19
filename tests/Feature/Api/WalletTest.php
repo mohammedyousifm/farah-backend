@@ -173,6 +173,18 @@ class WalletTest extends ApiTestCase
         $this->assertSame(0, BookingSlot::count());
         $this->assertSame(1, $customer->notifications()->where('data->key', 'refund_to_wallet')->count());
 
+        // The store is told once, when the refund is done, not when it is asked for: the decision is Farah's.
+        $owner = Order::findOrFail($orderId)->provider->owner;
+        $notice = $owner->notifications()->where('data->key', 'order_refunded')->get();
+        $this->assertCount(1, $notice);
+        $this->assertSame($orderId, $notice->first()->data['data']['order_id'] ?? null);
+        $this->assertSame(0, $owner->notifications()->where('data->key', 'admin_refund_requested')->count());
+
+        // Short references: an order is eight digits, a refund a prefix and six, a booking code eight characters.
+        $this->assertMatchesRegularExpression('/^\d{8}$/', Order::findOrFail($orderId)->number);
+        $this->assertMatchesRegularExpression('/^RF-\d{6}$/', Refund::findOrFail($refundId)->number);
+        $this->assertMatchesRegularExpression('/^[A-HJ-NP-Z2-9]{8}$/', \App\Models\Booking::where('order_id', $orderId)->value('code'));
+
         Sanctum::actingAs($customer);
         $this->getJson('/api/v1/wallet')->assertOk()
             ->assertJsonPath('data.balance', 100)

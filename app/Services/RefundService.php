@@ -380,6 +380,14 @@ class RefundService
             SystemNotification::send($refund->user, $toWallet ? 'refund_to_wallet' : 'refund_processed', ['number' => $order->number, 'amount' => number_format($refund->amount, 2)], ['order_id' => $order->id] + ($toWallet ? ['wallet' => true] : []));
         }
 
+        // The store takes no part in the decision (Farah's team approves or declines), so it hears of a refund
+        // once, when it is done: the amount, and that the order page shows which bookings were given up.
+        if ($refund->status === RefundStatus::Processed && $order->channel === 'online' && $order->provider) {
+            foreach ($order->provider->users()->wherePivot('is_active', true)->get() as $member) {
+                SystemNotification::send($member, 'order_refunded', ['number' => $order->number, 'amount' => number_format($refund->amount, 2), 'venue' => $order->venue?->name_ar], ['order_id' => $order->id]);
+            }
+        }
+
         return $refund;
     }
 

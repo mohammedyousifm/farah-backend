@@ -523,10 +523,10 @@ Staff holding `team.manage` can only add / edit `staff` members with permissions
 | GET | `/provider/finance/ledger` | finance.view | `?type=sale,commission&order_id=&date_from=&date_to=&per_page=` — entries with `state: pending\|available\|in_settlement\|paid_out` |
 | GET | `/provider/finance/settlements` | finance.view | `?status=` |
 | GET | `/provider/finance/settlements/{id}` | finance.view | with ledger `entries` |
-| GET | `/provider/plans` | member | active plans, free plan first |
+| GET | `/provider/plans` | member | active plans, free plan first. `price` is without VAT; each plan also carries `vat_amount` and `total` (what the store pays: price + 15% VAT) |
 | GET | `/provider/subscription` | finance.view | `current`, `free_plan`, `pending`, `history` |
 | POST | `/provider/subscription` | profile.manage | `{plan_id}` chooses a paid plan. Pay it with the next endpoint: the payment starts it, no admin approval |
-| POST | `/provider/subscription/pending/pay` | profile.manage | open an online payment for the pending request: `201 {reference, amount, currency, checkout_url}`. Open `checkout_url`; the plan starts when the gateway confirms the payment. `404` when nothing is pending |
+| POST | `/provider/subscription/pending/pay` | profile.manage | open an online payment for the pending request: `201 {reference, amount, currency, checkout_url}`. `amount` is the plan price plus VAT. After the payment an invoice (`INV-` number, PDF) is issued and e-mailed to the store; it is listed in the store dashboard under Invoices. Open `checkout_url`; the plan starts when the gateway confirms the payment. `404` when nothing is pending |
 | DELETE | `/provider/subscription/pending` | profile.manage | cancel the pending request |
 | GET | `/provider/reviews` | member | `?venue_id=&rating=&replied=0\|1` |
 | POST | `/provider/reviews/{id}/reply` | reviews.reply | `{reply}` |
